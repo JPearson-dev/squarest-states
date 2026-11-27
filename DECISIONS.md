@@ -22,3 +22,24 @@ A running log of project choices and why they were made. Newest at the bottom.
 - **Editor settings:** `.vscode/settings.json` stays gitignored (personal). The shared baseline is
   committed as `.vscode/settings.example.json` for people to copy.
 - **License:** MIT, copyright "Square States contributors".
+
+## 2026-11-27 — Projections
+
+What a projection preserves matters for each metric, so each option answers a different question:
+
+- **Geodesic (3D):** ground truth for area and border length. Width/height/bounding box are not
+  well-defined on a sphere; working definition is length along the state's central meridian and
+  central parallel (to be revisited when implemented).
+- **Local (per state):** Lambert azimuthal equal-area centered on each state's centroid. Distortion
+  is negligible at state scale, it answers the README's "where to center" question, and Alaska isn't
+  wrecked. Chose equal-area over azimuthal equidistant so area-based metrics stay exact.
+- **Albers equal-area conic:** the familiar USGS/Census US map; equal-area keeps "bounding box fill"
+  fair.
+- **Mercator:** what web maps show. Locally correct aspect ratio, but inflates the northern part of
+  each state relative to the southern part.
+- **Equirectangular:** naive lat/long baseline. Keeps CO/WY as exact rectangles but with wrong
+  proportions (CO ≈ 1.75 vs ≈ 1.36 on the ground); useful for showing why naive rankings differ.
+- **Skipped:** Lambert conformal conic (too close to Albers here), world compromise projections
+  (Robinson, Winkel tripel), Albers USA (just Albers with AK/HI moved). State Plane is deferred
+  (see README).
+- **Planned library:** `d3-geo` for projections and spherical measurement, used only in `src/lib`.

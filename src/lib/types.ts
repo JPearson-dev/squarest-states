@@ -8,7 +8,7 @@ export interface State {
   name: string
 }
 
-export type ProjectionId = 'geodesic' | 'mercator'
+export type ProjectionId = 'geodesic' | 'local' | 'albers' | 'mercator' | 'equirectangular'
 
 export interface Projection {
   id: ProjectionId
