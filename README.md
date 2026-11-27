@@ -77,3 +77,19 @@ Explore how square each US state is!
 - header to jump between tables, hide descriptions, and change #/table shown
 - write a paragraph describing motivations for site, and description for each table including calculation and pros and cons. I've seen some lists of the squarest states, but they don't explain their methodology. Some of them seem to rank rectangular states higher than square ones.
   - Ohio's equal width and height is kind of crazy to see when looking at wikipedia
+
+## Development
+
+Requires Node `^22.18` or `>=24.12`.
+
+```sh
+npm install
+npm run dev        # Vite dev server on http://localhost:5173
+npm run test:unit  # Vitest
+npm run lint       # Oxlint + ESLint
+npm run format     # Prettier
+npm run build      # type-check + production build
+```
+
+Calculation and ranking code lives in `src/lib/` (plain TypeScript, no Vue); UI lives in
+`src/App.vue` and `src/components/`. See [DECISIONS.md](DECISIONS.md).
