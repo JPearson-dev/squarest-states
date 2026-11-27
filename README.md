@@ -91,5 +91,13 @@ npm run format     # Prettier
 npm run build      # type-check + production build
 ```
 
+For the recommended editor settings (Prettier on save, file nesting), copy
+`.vscode/settings.example.json` to `.vscode/settings.json`. The real `settings.json` is
+gitignored so personal settings stay local.
+
 Calculation and ranking code lives in `src/lib/` (plain TypeScript, no Vue); UI lives in
 `src/App.vue` and `src/components/`. See [DECISIONS.md](DECISIONS.md).
+
+## License
+
+[MIT](LICENSE)

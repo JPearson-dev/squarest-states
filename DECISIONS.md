@@ -19,3 +19,6 @@ A running log of project choices and why they were made. Newest at the bottom.
   from metric + projection + params so the list is stable while you click around but changes when
   inputs change. Replace with real geometry later; `src/lib/random.ts` can then go.
 - **Scope:** the 50 states only (no DC or territories) for now.
+- **Editor settings:** `.vscode/settings.json` stays gitignored (personal). The shared baseline is
+  committed as `.vscode/settings.example.json` for people to copy.
+- **License:** MIT, copyright "Square States contributors".
