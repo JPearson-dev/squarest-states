@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  computeMetric,
+  BOUNDARY_SOURCE,
   defaultParams,
   getMetric,
-  rank,
   type MetricId,
   type ParamValues,
   type ProjectionId,
 } from '@/lib'
+import { useRanking } from './composables/useRanking'
 import ControlsPanel from './components/ControlsPanel.vue'
 import RankingList from './components/RankingList.vue'
 
@@ -20,12 +20,7 @@ const metric = computed(() => getMetric(metricId.value))
 const params = ref<ParamValues>(defaultParams(metric.value))
 watch(metric, (m) => (params.value = defaultParams(m)))
 
-const ranked = computed(() =>
-  rank(
-    computeMetric(metricId.value, { projection: projection.value, params: params.value }),
-    metric.value.higherIsBetter,
-  ),
-)
+const { ranked, dataInfo, loading, error } = useRanking(metric, projection, params)
 const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.value) : ranked.value))
 </script>
 
@@ -49,9 +44,22 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
       <p class="notice">
         Scores are placeholder random values until the real algorithms are implemented.
       </p>
-      <RankingList :results="shown" />
+      <p v-if="error" class="error" role="alert">Couldn't compute rankings: {{ error }}</p>
+      <p v-else-if="loading && !ranked.length" class="notice">Loading boundary data…</p>
+      <RankingList v-else :results="shown" :class="{ stale: loading }" />
     </section>
   </main>
+
+  <footer>
+    Boundaries: {{ BOUNDARY_SOURCE.name }}, {{ BOUNDARY_SOURCE.year }}, at
+    {{ BOUNDARY_SOURCE.calculation.scale }} scale (detail ≈
+    {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline).
+    <template v-if="dataInfo">
+      {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
+      {{ Math.round(dataInfo.loadMs) }} ms.
+    </template>
+    <a :href="BOUNDARY_SOURCE.url" target="_blank" rel="noopener">Source</a>.
+  </footer>
 </template>
 
 <style scoped>
@@ -67,6 +75,18 @@ header h1 {
   .layout {
     grid-template-columns: 18rem 1fr;
   }
+}
+.error {
+  margin-top: 0;
+  color: #cf222e;
+}
+.stale {
+  opacity: 0.6;
+}
+footer {
+  margin-top: 2rem;
+  font-size: 0.85em;
+  color: var(--color-text-muted);
 }
 .notice {
   margin-top: 0;

@@ -1,11 +1,26 @@
 /**
  * Core domain types. Nothing in `src/lib` may depend on Vue or the DOM.
  */
+import type { MultiPolygon } from 'geojson'
 
 export interface State {
   /** USPS code, e.g. "OH". Used as the stable id. */
   code: string
   name: string
+}
+
+/**
+ * A state's normalized boundary (see `src/lib/boundaries`). Coordinates are [lon, lat] degrees,
+ * contiguous across the antimeridian, with rings oriented for d3-geo.
+ */
+export interface StateBoundary {
+  state: State
+  /** All parts of the state, including islands. */
+  geometry: MultiPolygon
+  /** Census-reported land area, m². */
+  landArea: number
+  /** Census-reported water area, m². */
+  waterArea: number
 }
 
 export type ProjectionId = 'geodesic' | 'local' | 'albers' | 'mercator' | 'equirectangular'

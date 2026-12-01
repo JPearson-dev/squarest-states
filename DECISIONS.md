@@ -25,3 +25,21 @@ What a projection preserves matters for each metric, so each option answers a di
 - **Equirectangular:** naive lat/long baseline. Keeps CO/WY as exact rectangles but with wrong proportions (CO ≈ 1.75 vs ≈ 1.36 on the ground); useful for showing why naive rankings differ.
 - **Skipped:** Lambert conformal conic (too close to Albers here), world compromise projections (Robinson, Winkel tripel), Albers USA (just Albers with AK/HI moved). State Plane is deferred (see README).
 - **Planned library:** `d3-geo` for projections and spherical measurement, used only in `src/lib`.
+
+## 2026-12-01 — Where calculations run
+
+- **In the browser, for now.** The site computes metrics itself from the boundary data, so every option stays interactive. Precomputing at build time is planned as an addition later, not a replacement.
+- **Budget:** about 10⁶ points of work per ranking is the comfortable target, and up to roughly 100× that is acceptable if it's occasionally slow. The 1:500k data is ~280k points (~0.6 MB gzipped TopoJSON), and full TIGER/Line is ~960k (~22 MB as GeoJSON), so both fit.
+
+## 2026-12-01 — Boundary data
+
+- **Source:** US Census Bureau cartographic boundary files (`cb_2024_us_state_*`), public domain. These are clipped at the coastline, which matches "land border". They still include most inland water and some bays, so coastal states measure 5–9% above Census land area, and inland states match it within ~1%. TIGER/Line is not used: its state lines run offshore to the territorial-water limit, so it's a different boundary rather than a more detailed one; keep it in mind for the later "include water territory" option.
+- **Resolution:** 1:500k (~250 m detail, ~280k points) for calculations; 1:20m (~10 km) only for drawing outlines. Border length depends heavily on resolution (Maine and Maryland roughly double between 1:20m and 1:500k), so the scale is shown in the page footer.
+- **Shipping:** `scripts/build-boundaries.mjs` (`npm run data:boundaries`) downloads the zips into `.cache/` (gitignored) and writes TopoJSON to `public/data/`, which is committed so builds don't depend on census.gov. Files are fetched at runtime rather than bundled into the JS. Quantization: 1e7 for the 1:500k file (~4 m grid, 0.85 MB gzipped), 1e5 for outlines (0.03 MB gzipped).
+- **Normalization** (`src/lib/boundaries`), applied once at load:
+  - Every state becomes a MultiPolygon, **keeping all parts** (islands, Michigan's peninsulas, Hawaii). Alternatives: largest part only, or dropping parts below an area threshold. Keeping everything is the neutral choice; a "mainland only" option is in the TODO "Later" list.
+  - **Antimeridian:** Alaska's western Aleutians (+172° to +180°) are shifted by −360°, so Alaska spans −187.5° to −130° and lat/long boxes stay meaningful. This is applied to any state spanning more than 180° of longitude, which is only Alaska. Spherical math is unaffected by longitudes outside ±180°.
+  - **Edges:** treated as straight in lat/long, which is the Census/GIS convention (e.g. the 49th parallel follows the parallel). d3-geo treats edges as great-circle arcs, so long edges are densified to ≤ 0.05° first; the longest raw edge (0.64°) would otherwise bow ~50 m off the parallel. This adds ~5k points. The alternative, treating edges as great circles, was rejected because it doesn't match how these borders are defined.
+  - **Ring orientation:** exterior rings are made clockwise and holes counter-clockwise, as d3-geo requires (the reverse of GeoJSON RFC 7946). No state has holes in the current data, but they're handled.
+  - Parsing fails loudly if any of the 50 states is missing or duplicated. DC and territories are filtered out in the build script.
+- **Web Worker:** the worker loads and parses the 1:500k data once (~200 ms) and computes metrics on request. The UI talks to it through `src/worker/client.ts`; `src/composables/useRanking.ts` discards results from superseded requests. Values posted to the worker must be plain objects, not Vue reactive proxies.

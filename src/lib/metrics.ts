@@ -1,6 +1,12 @@
 import { hashString, seededRandom } from './random'
-import { STATES } from './states'
-import type { ComputeContext, Metric, MetricId, MetricResult, ParamValues } from './types'
+import type {
+  ComputeContext,
+  Metric,
+  MetricId,
+  MetricResult,
+  ParamValues,
+  StateBoundary,
+} from './types'
 
 const ROTATION_PARAM = {
   kind: 'boolean',
@@ -70,10 +76,14 @@ export function defaultParams(metric: Metric): ParamValues {
  * STUB: returns seeded random scores (deterministic per metric + context) until
  * real geometry is wired in.
  */
-export function computeMetric(id: MetricId, ctx: ComputeContext): MetricResult[] {
+export function computeMetric(
+  id: MetricId,
+  boundaries: readonly StateBoundary[],
+  ctx: ComputeContext,
+): MetricResult[] {
   const seedKey = JSON.stringify([id, ctx.projection, Object.entries(ctx.params).sort()])
   const rand = seededRandom(hashString(seedKey))
-  return STATES.map((state) => ({
+  return boundaries.map(({ state }) => ({
     state,
     score: rand(),
     details: {},

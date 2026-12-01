@@ -40,3 +40,6 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Downloaded source data (regenerate with npm run data:boundaries)
+.cache/

@@ -100,6 +100,7 @@ npm run test:unit  # Vitest
 npm run lint       # Oxlint + ESLint
 npm run format     # Prettier
 npm run build      # type-check + production build
+npm run data:boundaries  # re-download Census boundaries into public/data/
 ```
 
 For the recommended editor settings (Prettier on save, file nesting), copy `.vscode/settings.example.json` to `.vscode/settings.json`. The real `settings.json` is gitignored so personal settings stay local.

@@ -1,0 +1,45 @@
+/**
+ * Runs boundary loading and metric calculation off the UI thread. Holds the parsed boundaries
+ * for the life of the page so switching metric or option doesn't reload them.
+ */
+import {
+  CALCULATION_MAX_SEGMENT_DEGREES,
+  computeMetric,
+  countPositions,
+  parseBoundaries,
+  type BoundaryTopology,
+  type StateBoundary,
+} from '@/lib'
+import type { WorkerRequest, WorkerResponse } from './protocol'
+
+let boundaries: StateBoundary[] | undefined
+
+const reply = (msg: WorkerResponse) => self.postMessage(msg)
+
+async function init(id: number, dataUrl: string) {
+  const t0 = performance.now()
+  const res = await fetch(dataUrl)
+  if (!res.ok) throw new Error(`Failed to load boundary data (${res.status} ${res.statusText})`)
+  const topology = (await res.json()) as BoundaryTopology
+  boundaries = parseBoundaries(topology, { maxSegmentDegrees: CALCULATION_MAX_SEGMENT_DEGREES })
+  reply({
+    type: 'ready',
+    id,
+    stateCount: boundaries.length,
+    pointCount: boundaries.reduce((n, b) => n + countPositions(b.geometry), 0),
+    loadMs: performance.now() - t0,
+  })
+}
+
+self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+  const msg = event.data
+  try {
+    if (msg.type === 'init') return await init(msg.id, msg.dataUrl)
+    if (!boundaries) throw new Error('Boundary data is not loaded yet')
+    const t0 = performance.now()
+    const results = computeMetric(msg.metricId, boundaries, msg.ctx)
+    reply({ type: 'results', id: msg.id, results, computeMs: performance.now() - t0 })
+  } catch (err) {
+    reply({ type: 'error', id: msg.id, message: err instanceof Error ? err.message : String(err) })
+  }
+}
