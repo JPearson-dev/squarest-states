@@ -43,3 +43,11 @@ What a projection preserves matters for each metric, so each option answers a di
   - **Ring orientation:** exterior rings are made clockwise and holes counter-clockwise, as d3-geo requires (the reverse of GeoJSON RFC 7946). No state has holes in the current data, but they're handled.
   - Parsing fails loudly if any of the 50 states is missing or duplicated. DC and territories are filtered out in the build script.
 - **Web Worker:** the worker loads and parses the 1:500k data once (~200 ms) and computes metrics on request. The UI talks to it through `src/worker/client.ts`; `src/composables/useRanking.ts` discards results from superseded requests. Values posted to the worker must be plain objects, not Vue reactive proxies.
+
+## 2026-12-01 — Geometry primitives
+
+- **Units:** projections use scale 1 with no translation, so projected coordinates are in Earth radii. Multiply by `EARTH_RADIUS_M` (6,371,008.8 m, the IUGG mean radius) for meters where the projection preserves the quantity. The Earth is treated as a sphere; ellipsoid effects are well under 1% and the same for every metric.
+- **Projection setup** (`src/lib/geometry/projection.ts`): `local` is Lambert azimuthal equal-area centered on the state's spherical centroid. `albers` is the standard US Albers, the same for every state. `mercator` and `equirectangular` are centered on the state's longitude only, which shifts but doesn't reshape them and keeps d3's antimeridian cut away from Alaska. Vertices are projected one by one, without d3's resampling or clipping, because the data is already densified.
+- **Holes:** subtracted from area but counted in perimeter, since a hole's edge is still border. Bounding boxes and hulls use exterior rings only.
+- **Smallest rotated rectangle:** smallest area, per the README. It always has a side along a convex-hull edge, so only those angles are checked.
+- **Smallest rotated square:** not always at a hull-edge angle. Between those angles, width and height vary smoothly, so the minimum is either at a hull-edge angle or where width = height, which is found by bisection. Example: a 4 × 0.1 bar fits a 2.9-side square turned 45°, not a 4-side square aligned with it.

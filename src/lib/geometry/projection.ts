@@ -1,0 +1,84 @@
+/**
+ * Per-state projection setup. Projected coordinates are in Earth radii (scale 1, no translation);
+ * multiply by EARTH_RADIUS_M for meters where the projection preserves the quantity in question.
+ */
+import {
+  geoAlbers,
+  geoAzimuthalEqualArea,
+  geoCentroid,
+  geoEquirectangular,
+  geoMercator,
+  geoProjection,
+  type GeoProjection,
+} from 'd3-geo'
+import type { MultiPolygon } from 'geojson'
+import type { ProjectionId } from '../types'
+import type { PlanarShape, Point } from './planar'
+
+/** Mean Earth radius (IUGG), meters. Spherical model; ellipsoid effects are well under 1%. */
+export const EARTH_RADIUS_M = 6_371_008.8
+
+export type FlatProjectionId = Exclude<ProjectionId, 'geodesic'>
+
+export interface ProjectionOptions {
+  /**
+   * Equirectangular only. `equator` (default) is raw lat/long; `center` uses the state's centroid
+   * latitude, scaling east–west distances by its cosine so proportions are roughly true while
+   * lat/long borders stay straight.
+   */
+  standardParallel?: 'equator' | 'center'
+}
+
+/**
+ * Build the d3 projection for one state.
+ *
+ * - `local`: Lambert azimuthal equal-area centered on the state's spherical centroid.
+ * - `albers`: the standard US Albers (parallels 29.5°/45.5°, central meridian −96°), same for all
+ *   states so results match the familiar US map.
+ * - `mercator` / `equirectangular`: centered on the state's longitude. For cylindrical projections
+ *   that's a pure horizontal shift, so shapes are unchanged, but it keeps d3's antimeridian cut away
+ *   from Alaska.
+ */
+export function makeProjection(
+  id: FlatProjectionId,
+  geometry: MultiPolygon,
+  options: ProjectionOptions = {},
+): GeoProjection {
+  const [lon, lat] = geoCentroid(geometry)
+  switch (id) {
+    case 'local':
+      return geoAzimuthalEqualArea().rotate([-lon, -lat]).scale(1).translate([0, 0])
+    case 'albers':
+      return geoAlbers().scale(1).translate([0, 0])
+    case 'mercator':
+      return geoMercator().rotate([-lon, 0]).scale(1).translate([0, 0])
+    case 'equirectangular': {
+      if (options.standardParallel !== 'center')
+        return geoEquirectangular().rotate([-lon, 0]).scale(1).translate([0, 0])
+      // Equidistant cylindrical with standard parallel φ₀: x = λ·cos φ₀, y = φ.
+      const k = Math.cos((lat * Math.PI) / 180)
+      return geoProjection((λ, φ) => [λ * k, φ])
+        .rotate([-lon, 0])
+        .scale(1)
+        .translate([0, 0])
+    }
+  }
+}
+
+/**
+ * Project every vertex. Boundaries are already densified (see `src/lib/boundaries`), so vertices
+ * are projected individually, with no extra resampling or clipping.
+ *
+ * d3's y axis points down (screen convention); measures here don't depend on orientation.
+ */
+export function projectShape(projection: GeoProjection, geometry: MultiPolygon): PlanarShape {
+  return geometry.coordinates.map((poly) =>
+    poly.map((ring) =>
+      ring.map((p) => {
+        const xy = projection(p as [number, number])
+        if (!xy) throw new Error(`Point ${p} could not be projected`)
+        return xy as Point
+      }),
+    ),
+  )
+}

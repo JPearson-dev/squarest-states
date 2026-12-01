@@ -1,0 +1,18 @@
+export {
+  EARTH_RADIUS_M,
+  makeProjection,
+  projectShape,
+  type FlatProjectionId,
+  type ProjectionOptions,
+} from './projection'
+export { planarArea, planarPerimeter, exteriorPoints, type Point, type PlanarShape } from './planar'
+export {
+  convexHull,
+  boxAtAngle,
+  axisAlignedBox,
+  minAreaRect,
+  minSquare,
+  squareOf,
+  type Box,
+} from './bbox'
+export { sphericalArea, sphericalPerimeter, sphericalExtent } from './spherical'

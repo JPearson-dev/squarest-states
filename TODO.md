@@ -20,13 +20,13 @@ Done; choices are recorded in DECISIONS.md ("Boundary data").
 
 ## 2. Geometry primitives (`src/lib/geometry/`)
 
-- [ ] A projection factory for each `ProjectionId`. `local` centers Lambert azimuthal equal-area on each state's centroid. Center the cylindrical projections (Mercator, equirectangular) on each state's longitude too: it doesn't change their shape, and it keeps d3 from cutting Alaska at the antimeridian. Keep the factory in `src/lib`, away from the UI.
-- [ ] Equirectangular option for the standard parallel: the equator (the naive lat/long baseline) or the state's center latitude, which scales east–west distances by cos(latitude). Lat/long borders stay straight, but proportions are roughly true (Colorado's aspect ratio ≈ 1.36 instead of ≈ 1.75). Projections have no options yet, so this needs projection options alongside metric options in the types and the UI. Don't center on latitude by rotating the globe instead: that turns Mercator and equirectangular into oblique projections close to the local one.
-- [ ] Planar measures on projected coordinates: area, perimeter, and axis-aligned bounding box.
-- [ ] Minimum-area rotated bounding box (convex hull + rotating calipers). Per the README, pick the smallest-area box, not the squarest.
-- [ ] Square bounding box variant (side = max(width, height)), both axis-aligned and rotated.
-- [ ] Geodesic measures: `geoArea` and `geoLength` for area and border length. Implement width/height as length along the central meridian and parallel (the working definition in DECISIONS.md), or revisit that definition.
-- [ ] Unit tests with synthetic shapes (unit square, 2×1 rectangle, L-shape, a shape with a hole) and sanity checks on real states (e.g. Colorado's ground aspect ratio ≈ 1.36, ≈ 1.75 in equirectangular).
+- [x] A projection factory for each `ProjectionId`. `local` centers Lambert azimuthal equal-area on each state's centroid. Center the cylindrical projections (Mercator, equirectangular) on each state's longitude too: it doesn't change their shape, and it keeps d3 from cutting Alaska at the antimeridian. Keep the factory in `src/lib`, away from the UI.
+- [ ] Equirectangular option for the standard parallel (library side done: `makeProjection(..., { standardParallel: 'center' })`; still needs projection options in the types and UI, best done with section 3): the equator (the naive lat/long baseline) or the state's center latitude, which scales east–west distances by cos(latitude). Lat/long borders stay straight, but proportions are roughly true (Colorado's aspect ratio ≈ 1.36 instead of ≈ 1.75). Projections have no options yet, so this needs projection options alongside metric options in the types and the UI. Don't center on latitude by rotating the globe instead: that turns Mercator and equirectangular into oblique projections close to the local one.
+- [x] Planar measures on projected coordinates: area, perimeter, and axis-aligned bounding box.
+- [x] Minimum-area rotated bounding box (convex hull, then the best of the hull-edge angles). Per the README, the smallest-area box, not the squarest.
+- [x] Square bounding box variant, both axis-aligned and rotated. The smallest rotated square isn't always at a hull-edge angle; it can be where width = height, so that case is searched too.
+- [x] Geodesic measures: `geoArea` and `geoLength` for area and border length; width/height use the working definition in DECISIONS.md (latitude span along a meridian, longitude span along the middle parallel).
+- [x] Unit tests with synthetic shapes (unit square, 2×1 rectangle, L-shape, a shape with a hole) and sanity checks on real states (e.g. Colorado's ground aspect ratio ≈ 1.36, ≈ 1.75 in equirectangular).
 
 ## 3. Metrics, first pass (replace the stub)
 
