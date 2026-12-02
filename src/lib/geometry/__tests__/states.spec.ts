@@ -13,6 +13,7 @@ import {
   axisAlignedBox,
   exteriorPoints,
   makeProjection,
+  projectionCenter,
   planarArea,
   projectShape,
   sphericalArea,
@@ -30,7 +31,9 @@ const get = (code: string) => boundaries.find((b) => b.state.code === code)!
 
 const aspect = (code: string, id: FlatProjectionId) => {
   const g = get(code).geometry
-  const box = axisAlignedBox(exteriorPoints(projectShape(makeProjection(id, g), g)))
+  const box = axisAlignedBox(
+    exteriorPoints(projectShape(makeProjection(id, projectionCenter(g)), g)),
+  )
   return box.width / box.height
 }
 
@@ -48,7 +51,9 @@ describe('Colorado aspect ratio (≈ 7° × 4° at 39°N)', () => {
 
   it('is ≈ 1.36 in equirectangular with the standard parallel at the state', () => {
     const g = get('CO').geometry
-    const proj = makeProjection('equirectangular', g, { standardParallel: 'center' })
+    const proj = makeProjection('equirectangular', projectionCenter(g), {
+      standardParallel: 'center',
+    })
     const box = axisAlignedBox(exteriorPoints(projectShape(proj, g)))
     expect(box.width / box.height).toBeCloseTo(1.36, 1)
   })
@@ -58,7 +63,9 @@ describe('equal-area projections', () => {
   it.each(['local', 'albers'] as const)('%s preserves every state’s area within 0.5%%', (id) => {
     const bad = boundaries
       .map((b) => {
-        const flat = planarArea(projectShape(makeProjection(id, b.geometry), b.geometry))
+        const flat = planarArea(
+          projectShape(makeProjection(id, projectionCenter(b.geometry)), b.geometry),
+        )
         return {
           code: b.state.code,
           ratio: (flat * EARTH_RADIUS_M ** 2) / sphericalArea(b.geometry),
@@ -74,7 +81,9 @@ describe('Alaska', () => {
     'is not split by the antimeridian in %s',
     (id) => {
       const g = get('AK').geometry
-      const box = axisAlignedBox(exteriorPoints(projectShape(makeProjection(id, g), g)))
+      const box = axisAlignedBox(
+        exteriorPoints(projectShape(makeProjection(id, projectionCenter(g)), g)),
+      )
       // Alaska is ~58° of longitude wide; a cut would stretch it across the whole map (≥ π radii).
       expect(box.width).toBeLessThan(2)
     },

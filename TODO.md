@@ -21,7 +21,7 @@ Done; choices are recorded in DECISIONS.md ("Boundary data").
 ## 2. Geometry primitives (`src/lib/geometry/`)
 
 - [x] A projection factory for each `ProjectionId`. `local` centers Lambert azimuthal equal-area on each state's centroid. Center the cylindrical projections (Mercator, equirectangular) on each state's longitude too: it doesn't change their shape, and it keeps d3 from cutting Alaska at the antimeridian. Keep the factory in `src/lib`, away from the UI.
-- [ ] Equirectangular option for the standard parallel (library side done: `makeProjection(..., { standardParallel: 'center' })`; still needs projection options in the types and UI, best done with section 3): the equator (the naive lat/long baseline) or the state's center latitude, which scales east–west distances by cos(latitude). Lat/long borders stay straight, but proportions are roughly true (Colorado's aspect ratio ≈ 1.36 instead of ≈ 1.75). Projections have no options yet, so this needs projection options alongside metric options in the types and the UI. Don't center on latitude by rotating the globe instead: that turns Mercator and equirectangular into oblique projections close to the local one.
+- [x] Equirectangular option for the standard parallel: the equator (the naive lat/long baseline) or the state's center latitude, which scales east–west distances by cos(latitude). Lat/long borders stay straight, but proportions are roughly true (Colorado's aspect ratio ≈ 1.36 instead of ≈ 1.75). Projections have no options yet, so this needs projection options alongside metric options in the types and the UI. Don't center on latitude by rotating the globe instead: that turns Mercator and equirectangular into oblique projections close to the local one.
 - [x] Planar measures on projected coordinates: area, perimeter, and axis-aligned bounding box.
 - [x] Minimum-area rotated bounding box (convex hull, then the best of the hull-edge angles). Per the README, the smallest-area box, not the squarest.
 - [x] Square bounding box variant, both axis-aligned and rotated. The smallest rotated square isn't always at a hull-edge angle; it can be where width = height, so that case is searched too.
@@ -32,21 +32,21 @@ Done; choices are recorded in DECISIONS.md ("Boundary data").
 
 Implement simple versions first. Where a choice is still open, expose it as a metric option rather than deciding it now, so the options can be compared once rankings are visible (section 5).
 
-- [ ] Aspect ratio: min/max of the bounding box sides, with the rotation option.
-- [ ] Bounding box fill: area / box area, with rotation and rectangle/square options.
-- [ ] Border vs. ideal square.
-- [ ] Bounding box perimeter vs. ideal square.
-- [ ] Allow a metric to return "not applicable" for a specific state, with a reason (e.g. Alaska under definitions that assume no antimeridian crossing). Rank only the valid results and list the rest separately in the UI.
-- [ ] Fill `MetricResult.details` (width, height, area, perimeter, box corners) for display.
-- [ ] Memoize projected geometry for each state and projection, since several metrics reuse it.
-- [ ] Remove `src/lib/random.ts` and the stub tests, and update the "Stubbed algorithms" entry in DECISIONS.md.
+- [x] Aspect ratio: min/max of the bounding box sides, with the rotation option.
+- [x] Bounding box fill: area / box area, with rotation and rectangle/square options.
+- [x] Border vs. ideal square, with a scoring option: distance from the square's border length, or ratio to it (which also rewards round shapes).
+- [x] Bounding box perimeter vs. ideal square.
+- [x] Allow a metric to return "not applicable" for a specific state, with a reason (e.g. Alaska under definitions that assume no antimeridian crossing). Rank only the valid results and list the rest separately in the UI.
+- [x] Fill `MetricResult.details` (width, height, area, perimeter, box corners) for display.
+- [x] Memoize projected geometry for each state and projection, since several metrics reuse it.
+- [x] Remove `src/lib/random.ts` and the stub tests, and update the "Stubbed algorithms" entry in DECISIONS.md.
 
 ## 4. UI
 
-- [ ] Loading and error states while boundary data loads.
+- [x] Loading and error states while boundary data loads.
 - [ ] Show the key quantities (width, height, area, units) for each result.
 - [ ] Draw a small SVG outline of each state in its row, with the bounding box overlaid (rotated when relevant). Open a larger view in a modal on click.
-- [ ] Remove the "placeholder scores" notice.
+- [x] Remove the "placeholder scores" notice.
 - [ ] Optional: keep picker state in the URL so rankings can be linked.
 
 ## 5. Metric decisions (once rankings can be visualized)
@@ -65,6 +65,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 
 - [ ] Build-time precomputation of metric results (the site keeps computing live as well), for a faster first load or for expensive metrics.
 - [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan, Hawaii and island-heavy coastal states.
+- [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects.
 - [ ] State Plane Coordinate System projection.
 - [ ] "Include water territory" boundary option.
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.

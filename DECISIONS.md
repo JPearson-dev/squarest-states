@@ -8,7 +8,7 @@ A running log of project choices and why they were made. Newest at the bottom.
 - **Layering:** `src/lib/` holds all calculation and ranking code as plain TypeScript with no Vue or DOM dependencies, so it can be unit-tested in isolation and reused (e.g. a CLI or precompute script). UI lives in `src/App.vue` and `src/components/`. ESLint (`app/lib-boundary` in `eslint.config.ts`) fails if `src/lib` imports Vue or UI code. UI imports lib through `@/lib` (the `index.ts` barrel).
 - **Metrics are data-driven:** each metric declares its id, description, direction (`higherIsBetter`) and extra params in `src/lib/metrics.ts`. The UI renders pickers and param controls from this registry, so adding a metric shouldn't need UI changes.
 - **Ranking:** competition ranking ("1, 2, 2, 4"); ties sorted by state name. Each metric is ranked on its own — no cross-metric averaging (per README).
-- **Stubbed algorithms:** `computeMetric` currently returns seeded random scores. The seed is derived from metric + projection + params so the list is stable while you click around but changes when inputs change. Replace with real geometry later; `src/lib/random.ts` can then go.
+- **Stubbed algorithms:** superseded on 2026-12-01; see "Metrics, first pass".
 - **Scope:** the 50 states only (no DC or territories) for now.
 - **Editor settings:** `.vscode/settings.json` stays gitignored (personal). The shared baseline is committed as `.vscode/settings.example.json` for people to copy.
 - **License:** MIT, copyright "Square States contributors".
@@ -51,3 +51,30 @@ What a projection preserves matters for each metric, so each option answers a di
 - **Holes:** subtracted from area but counted in perimeter, since a hole's edge is still border. Bounding boxes and hulls use exterior rings only.
 - **Smallest rotated rectangle:** smallest area, per the README. It always has a side along a convex-hull edge, so only those angles are checked.
 - **Smallest rotated square:** not always at a hull-edge angle. Between those angles, width and height vary smoothly, so the minimum is either at a hull-edge angle or where width = height, which is found by bisection. Example: a 4 × 0.1 bar fits a 2.9-side square turned 45°, not a 4-side square aligned with it.
+
+## 2026-12-01 — Metrics, first pass
+
+- **Measurement cache** (`src/lib/measure.ts`): each state is projected once per projection and option set; hull and boxes are computed on first use. The worker keeps one cache for the session, so after the first request in a projection, switching metric or option is near-instant (well under 100 ms for all 50 states).
+- **Units:** lengths and areas are reported in meters and m² as measured in the chosen projection. For projections that aren't equal-area (Mercator, equirectangular) those aren't true ground values; the metrics only use ratios.
+- **Unavailable results:** a metric returns `score: null` with a reason when it isn't defined for a state under the current options. Unavailable states aren't ranked; the UI lists them grouped by reason. The only current case is rotated boxes in 3D (every state), until that definition is settled (TODO section 5).
+- **Open choices exposed as options rather than decided:** rotation (aspect ratio, box fill, box perimeter), rectangle vs. square box (box fill), and scoring for border length: distance |P − 4√A| / 4√A, or ratio P / 4√A, which also rewards round shapes (a circle scores ≈ 0.886). Box perimeter needs no scoring option: a box's perimeter is never below 4√A, so distance and ratio rank identically.
+- **Projection options:** projections can declare options, like metrics; the first is equirectangular's standard parallel. Note that it can't affect box fill, since stretching x scales the state and its box equally; it changes aspect ratio and the border metrics.
+- **3D border length:** d3's `geoLength` skips each polygon ring's closing edge, so rings are measured as closed lines instead. Found by a synthetic-square test.
+
+## 2026-12-01 — Wikipedia's state dimensions (investigated, not adopted)
+
+Question: can we reproduce the infobox "Length" and "Width" on Wikipedia (e.g. Ohio: 220 mi × 220 mi, 355 km × 355 km) as a metric definition?
+
+Details, edit history and the research script are in [docs/wikipedia.md](docs/wikipedia.md). In short, Ohio's value traces back to one unsourced edit in February 2003 that added overview tables to all 50 states, whose figures match the (now offline) NETSTATE site word for word; NETSTATE's dimensions are rounded to 10 miles and its method is only described as "at its most distant points". The 220 mi figure is a 2006 conversion of that edit's 355 km.
+
+- **No traceable method.** The infobox values (`length_mi`, `width_mi`, `length_km`, `width_km` in `Template:Infobox U.S. state`) are uncited, and the template documentation doesn't define them. The USGS booklet "Elevations and Distances in the United States", cited nearby for elevations, has no dimensions table. NETSTATE gives Ohio the same 220 × 220 mi "at its most distant points", which may be the source.
+- **Values are inconsistent between states.** Compared with our 1:500k data for the 46 states with values (HI, IA, MO and PA have none), allowing length and width to be swapped:
+  - North–south × east–west extent (our 3D width/height): median difference 10%, 16 of 46 within 5%. CO, KS, UT, NV and NC match within 1–2%.
+  - Smallest rotated box (long × short side): median 12%, 11 of 46 within 5%.
+  - Great-circle distance between extreme points: median 28%, 5 of 46 within 5%.
+  - Outliers suggest mixed definitions: California's length (1,220 km) runs along its diagonal (north–south extent is 1,054 km); Minnesota's width is 320 km against ~590 km across; Louisiana and West Virginia are off by 80–100%. Labels are swapped between states (Wyoming's "length" is east–west).
+- **Ohio doesn't match under any definition tried:**
+  - Census land boundary: 397 km north–south × 365 km east–west. Ohio's land does reach 41.98°N at the Pennsylvania line near Conneaut.
+  - Including Lake Erie water to the Canadian border (Wikidata's extreme points, P1332–P1335, which are unreferenced; and the Commons map `Data:Ohio.map`, a 55-point Natural Earth outline): 436 km × 367 km.
+  - 220 mi (355 km) is below all of these.
+- **Decision:** don't add a Wikipedia-style definition. Our 3D width/height (north–south and east–west extent) is the closest consistent reading, and matches the method Brilliant Maps describes using the same 2024 Census files.

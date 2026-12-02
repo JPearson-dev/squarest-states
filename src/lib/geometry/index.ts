@@ -1,6 +1,7 @@
 export {
   EARTH_RADIUS_M,
   makeProjection,
+  projectionCenter,
   projectShape,
   type FlatProjectionId,
   type ProjectionOptions,

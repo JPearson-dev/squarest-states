@@ -3,7 +3,10 @@ import { computed, ref, watch } from 'vue'
 import {
   BOUNDARY_SOURCE,
   defaultParams,
+  defaultProjectionParams,
   getMetric,
+  getProjection,
+  STATES,
   type MetricId,
   type ParamValues,
   type ProjectionId,
@@ -20,7 +23,26 @@ const metric = computed(() => getMetric(metricId.value))
 const params = ref<ParamValues>(defaultParams(metric.value))
 watch(metric, (m) => (params.value = defaultParams(m)))
 
-const { ranked, dataInfo, loading, error } = useRanking(metric, projection, params)
+const projectionInfo = computed(() => getProjection(projection.value))
+const projectionParams = ref<ParamValues>(defaultProjectionParams(projectionInfo.value))
+watch(projectionInfo, (p) => (projectionParams.value = defaultProjectionParams(p)))
+
+const { ranked, unranked, dataInfo, loading, error } = useRanking(
+  metric,
+  projection,
+  projectionParams,
+  params,
+)
+/** Unranked states grouped by reason, since a reason often applies to every state. */
+const unrankedGroups = computed(() => {
+  const groups = new Map<string, string[]>()
+  for (const r of unranked.value)
+    groups.set(r.unavailable, [...(groups.get(r.unavailable) ?? []), r.state.name])
+  return [...groups].map(([reason, names]) => ({
+    reason,
+    who: names.length === STATES.length ? 'All states' : names.join(', '),
+  }))
+})
 const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.value) : ranked.value))
 </script>
 
@@ -36,17 +58,26 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
         v-model:metric-id="metricId"
         v-model:projection="projection"
         v-model:params="params"
+        v-model:projection-params="projectionParams"
         v-model:limit="limit"
         :metric="metric"
+        :projection-info="projectionInfo"
       />
     </aside>
     <section>
-      <p class="notice">
-        Scores are placeholder random values until the real algorithms are implemented.
-      </p>
       <p v-if="error" class="error" role="alert">Couldn't compute rankings: {{ error }}</p>
-      <p v-else-if="loading && !ranked.length" class="notice">Loading boundary data…</p>
-      <RankingList v-else :results="shown" :class="{ stale: loading }" />
+      <p v-else-if="loading && !ranked.length && !unranked.length" class="notice">
+        Loading boundary data…
+      </p>
+      <template v-else>
+        <RankingList v-if="ranked.length" :results="shown" :class="{ stale: loading }" />
+        <details v-if="unranked.length" class="unranked" :open="!ranked.length">
+          <summary>Not ranked ({{ unranked.length }})</summary>
+          <ul>
+            <li v-for="g in unrankedGroups" :key="g.reason">{{ g.who }}: {{ g.reason }}</li>
+          </ul>
+        </details>
+      </template>
     </section>
   </main>
 
@@ -86,6 +117,11 @@ header h1 {
 footer {
   margin-top: 2rem;
   font-size: 0.85em;
+  color: var(--color-text-muted);
+}
+.unranked {
+  margin-top: 1rem;
+  font-size: 0.9em;
   color: var(--color-text-muted);
 }
 .notice {

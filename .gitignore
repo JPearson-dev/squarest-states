@@ -43,3 +43,7 @@ __screenshots__/
 
 # Downloaded source data (regenerate with npm run data:boundaries)
 .cache/
+
+# Python bytecode (from scripts/research)
+__pycache__/
+*.pyc

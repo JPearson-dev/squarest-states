@@ -5,19 +5,18 @@ import {
   type Metric,
   type MetricId,
   type ParamValues,
+  type Projection,
   type ProjectionId,
 } from '@/lib'
+import ParamControls from './ParamControls.vue'
 
-defineProps<{ metric: Metric }>()
+defineProps<{ metric: Metric; projectionInfo: Projection }>()
 
 const metricId = defineModel<MetricId>('metricId', { required: true })
 const projection = defineModel<ProjectionId>('projection', { required: true })
 const params = defineModel<ParamValues>('params', { required: true })
+const projectionParams = defineModel<ParamValues>('projectionParams', { required: true })
 const limit = defineModel<number>('limit', { required: true })
-
-function setParam(key: string, value: boolean | string) {
-  params.value = { ...params.value, [key]: value }
-}
 </script>
 
 <template>
@@ -36,26 +35,10 @@ function setParam(key: string, value: boolean | string) {
         <option v-for="p in PROJECTIONS" :key="p.id" :value="p.id">{{ p.name }}</option>
       </select>
     </label>
+    <p class="hint">{{ projectionInfo.description }}</p>
+    <ParamControls v-model="projectionParams" :params="projectionInfo.params" />
 
-    <template v-for="p in metric.params" :key="p.key">
-      <label v-if="p.kind === 'boolean'" class="inline">
-        <input
-          type="checkbox"
-          :checked="Boolean(params[p.key])"
-          @change="setParam(p.key, ($event.target as HTMLInputElement).checked)"
-        />
-        {{ p.label }}
-      </label>
-      <label v-else>
-        {{ p.label }}
-        <select
-          :value="params[p.key]"
-          @change="setParam(p.key, ($event.target as HTMLSelectElement).value)"
-        >
-          <option v-for="o in p.options" :key="o.value" :value="o.value">{{ o.label }}</option>
-        </select>
-      </label>
-    </template>
+    <ParamControls v-model="params" :params="metric.params" />
 
     <label>
       Show
@@ -74,13 +57,13 @@ function setParam(key: string, value: boolean | string) {
   flex-direction: column;
   gap: 0.75rem;
 }
-label {
+:deep(label) {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   font-weight: 600;
 }
-label.inline {
+:deep(label.inline) {
   flex-direction: row;
   align-items: center;
   font-weight: normal;

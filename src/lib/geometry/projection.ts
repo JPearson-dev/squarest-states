@@ -29,8 +29,13 @@ export interface ProjectionOptions {
   standardParallel?: 'equator' | 'center'
 }
 
+/** The point each state's projection is centered on: its spherical centroid, [lon, lat]. */
+export function projectionCenter(geometry: MultiPolygon): [lon: number, lat: number] {
+  return geoCentroid(geometry)
+}
+
 /**
- * Build the d3 projection for one state.
+ * Build the d3 projection for one state, given its `projectionCenter`.
  *
  * - `local`: Lambert azimuthal equal-area centered on the state's spherical centroid.
  * - `albers`: the standard US Albers (parallels 29.5°/45.5°, central meridian −96°), same for all
@@ -41,10 +46,10 @@ export interface ProjectionOptions {
  */
 export function makeProjection(
   id: FlatProjectionId,
-  geometry: MultiPolygon,
+  center: [lon: number, lat: number],
   options: ProjectionOptions = {},
 ): GeoProjection {
-  const [lon, lat] = geoCentroid(geometry)
+  const [lon, lat] = center
   switch (id) {
     case 'local':
       return geoAzimuthalEqualArea().rotate([-lon, -lat]).scale(1).translate([0, 0])

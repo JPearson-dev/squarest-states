@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { MultiPolygon } from 'geojson'
 import {
   axisAlignedBox,
   convexHull,
@@ -6,6 +7,7 @@ import {
   minSquare,
   planarArea,
   planarPerimeter,
+  sphericalPerimeter,
   type Point,
   type PlanarShape,
 } from '..'
@@ -105,5 +107,26 @@ describe('bounding boxes', () => {
     const s = minSquare(lShape)
     const xs = s.corners.map((c) => c[0])
     expect(Math.min(...xs)).toBeLessThanOrEqual(0 + 1e-9)
+  })
+})
+
+describe('sphericalPerimeter', () => {
+  it('counts every edge of a ring, including the closing one', () => {
+    // A 1° × 1° box at the equator with no densifying: four edges of ≈ 111 km each.
+    const g: MultiPolygon = {
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [0, 0],
+            [0, 1],
+            [1, 1],
+            [1, 0],
+            [0, 0],
+          ],
+        ],
+      ],
+    }
+    expect(sphericalPerimeter(g) / 1000).toBeCloseTo(4 * 111.2, 0)
   })
 })

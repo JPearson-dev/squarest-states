@@ -5,6 +5,7 @@
 import {
   CALCULATION_MAX_SEGMENT_DEGREES,
   computeMetric,
+  MeasureCache,
   countPositions,
   parseBoundaries,
   type BoundaryTopology,
@@ -13,6 +14,8 @@ import {
 import type { WorkerRequest, WorkerResponse } from './protocol'
 
 let boundaries: StateBoundary[] | undefined
+/** Projected geometry, hulls and boxes, reused across requests. */
+const cache = new MeasureCache()
 
 const reply = (msg: WorkerResponse) => self.postMessage(msg)
 
@@ -37,7 +40,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     if (msg.type === 'init') return await init(msg.id, msg.dataUrl)
     if (!boundaries) throw new Error('Boundary data is not loaded yet')
     const t0 = performance.now()
-    const results = computeMetric(msg.metricId, boundaries, msg.ctx)
+    const results = computeMetric(msg.metricId, boundaries, msg.ctx, cache)
     reply({ type: 'results', id: msg.id, results, computeMs: performance.now() - t0 })
   } catch (err) {
     reply({ type: 'error', id: msg.id, message: err instanceof Error ? err.message : String(err) })

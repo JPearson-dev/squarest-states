@@ -1,5 +1,12 @@
 import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
-import { rank, type Metric, type ParamValues, type ProjectionId, type RankedResult } from '@/lib'
+import {
+  rank,
+  unavailable,
+  type Metric,
+  type ParamValues,
+  type ProjectionId,
+  type RankedResult,
+} from '@/lib'
 import { ComputeClient, type DataInfo } from '@/worker/client'
 
 /**
@@ -9,12 +16,14 @@ import { ComputeClient, type DataInfo } from '@/worker/client'
 export function useRanking(
   metric: Ref<Metric>,
   projection: Ref<ProjectionId>,
+  projectionParams: Ref<ParamValues>,
   params: Ref<ParamValues>,
 ) {
   const client = new ComputeClient()
   onScopeDispose(() => client.terminate())
 
   const ranked = shallowRef<RankedResult[]>([])
+  const unranked = shallowRef<ReturnType<typeof unavailable>>([])
   const dataInfo = shallowRef<DataInfo>()
   const loading = ref(true)
   const error = ref<string>()
@@ -26,15 +35,20 @@ export function useRanking(
   )
 
   watch(
-    [metric, projection, params],
-    async ([m, p, ps]) => {
+    [metric, projection, projectionParams, params],
+    async ([m, p, pps, ps]) => {
       const request = ++latest
       loading.value = true
       try {
         // Copy params out of Vue's reactive proxy: proxies can't be posted to a worker.
-        const { results } = await client.compute(m.id, { projection: p, params: { ...ps } })
+        const { results } = await client.compute(m.id, {
+          projection: p,
+          projectionParams: { ...pps },
+          params: { ...ps },
+        })
         if (request !== latest) return
         ranked.value = rank(results, m.higherIsBetter)
+        unranked.value = unavailable(results)
         error.value = undefined
       } catch (err) {
         if (request !== latest) return
@@ -46,5 +60,5 @@ export function useRanking(
     { immediate: true },
   )
 
-  return { ranked, dataInfo, loading, error }
+  return { ranked, unranked, dataInfo, loading, error }
 }
