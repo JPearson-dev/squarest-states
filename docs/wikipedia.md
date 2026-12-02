@@ -27,7 +27,7 @@ State counts used below:
 
 The article currently _displays_ 221 mi (355 km), but the stored value is still `width_mi = 220`: the infobox passes both values to [`Module:ConvertIB`](https://en.wikipedia.org/wiki/Module:ConvertIB), which shows miles converted from the km value (355 km = 220.6 mi). So 221 is a display effect, not an edit.
 
-So the number goes back to one unsourced edit in February 2003, and that edit's data matches NETSTATE (below). NETSTATE gives 220 mi; 220 mi is 354 km, which the 2003 edit gives as 355 km (rounded to 5 km). The 2006 miles, 220, match NETSTATE directly rather than a conversion of 355 km, which fits MJCdetroit having used NETSTATE a few months earlier (see the 2005 discussion below).
+So the number goes back to one unsourced edit in February 2003, and that edit's data matches NETSTATE (below). NETSTATE gives 220 mi; 220 mi is 354 km, which the 2003 edit gives as 355 km (rounded to 5 km). The 2006 miles, 220, match NETSTATE directly rather than a conversion of 355 km, which fits MJCdetroit having used NETSTATE a few months earlier (see the 2005 discussion below). For how 355 km compares with Ohio's measured extents and Wikidata's coordinates, see [Ohio measured extents](#ohio) and [Wikidata](#wikidata).
 
 ### The 2003 edit
 
@@ -156,7 +156,9 @@ Findings:
 - **Width:** the best match is the **single cross-section through the middle** (median 1.03–1.04 on the cardinal axis, 29 of 49 within 10%). The full extent across the axis is too wide (median 0.90 on cardinal and min-rect), and averages (area ÷ length, median cross-section) are too narrow for NETSTATE (medians 1.15–1.34 on cardinal and min-rect, 1.35–1.47 on diameter; NETSTATE's figure is larger than the average width). Whether a cross-section includes gaps makes little difference.
 - This is consistent with someone measuring a map with a ruler: length end to end, width across somewhere near the middle, rounded to 10 miles. It can't prove that. Even the best method misses 20 of 49 states by more than 10%. Allowing any axis and any width method per state, 9 states' shorter figure still fits none (DE, FL, KY, MI, MN, NH, NC, RI, VT), and for 14 no single axis fits both figures (those 9 plus AK, CA, MO, NY, OH). Florida's 500 × 160, for example, looks like the length and width of the peninsula alone.
 
-### Infobox values: stored vs rendered
+## Current Wikipedia infoboxes
+
+### Stored vs rendered
 
 The infobox stores a miles and a km value for each dimension. Where both are plain numbers, the rendered page shows miles **converted from the km value** ([`Module:ConvertIB`](https://en.wikipedia.org/wiki/Module:ConvertIB)), so the two can differ. Pennsylvania stores no km, so its stored miles are shown; Missouri's km fields are `{{convert}}` of its miles, so they always agree. In 26 of the 49 states with values, a stored number renders differently (27 counting Minnesota's "about 400" shown as 400). Most differences are 1–5 mi: rounding in the conversion (Georgia, Kentucky, North Carolina) or km and mi that were rounded separately (Nevada, Wisconsin). Bigger ones are where the stored km and mi disagree: Indiana stores 278 × 149 mi but 432 × 232 km, so it displays 268 × 144; Louisiana's width is 130 mi but 231 km (displays 144); Washington's length 240 mi but 400 km (displays 250); Massachusetts' length 190 mi but 296 km (displays 184). The comparisons in this document use the stored miles unless they say otherwise.
 
@@ -215,9 +217,9 @@ Only four states cite a source for these values in the infobox: Kansas cites NET
 | WI | 311 × 260 | 507 × 427 | 315 × 265 | 310 × 260 |  |
 | WY | 371.8 × 279 | 599 × 451 | 372 × 280 | 360 × 280 |  |
 
-## Infobox values vs measured extents
+### Values vs measured extents
 
-### Ohio
+#### Ohio
 
 North–south is the latitude span; east–west is the longitude span at the middle latitude, both on a sphere.
 
@@ -228,9 +230,9 @@ North–south is the latitude span; east–west is the longitude span at the mid
 | Commons `Data:Ohio.map` (55-point outline, includes Lake Erie) | 434 km      | 365 km    |
 | Wikipedia infobox                                              | 355 km      | 355 km    |
 
-The north–south difference is Lake Erie. Wikidata's northernmost point is in the lake at the Canadian border (42.33°N), while Ohio's northernmost land is at the Pennsylvania line near Conneaut (41.98°N), which the Census file includes, so the land figure isn't cut short. East–west is the same in all three. The infobox's 355 km is below every version.
+The north–south difference is Lake Erie. Wikidata's northernmost point is in the lake at the Canadian border (42.33°N; coordinates and map details under [Wikidata](#wikidata)), while Ohio's northernmost land is at the Pennsylvania line near Conneaut (41.98°N), which the Census file includes, so the land figure isn't cut short. East–west is the same in all three. The infobox's 355 km ([Ohio edit history](#ohio-full-history-of-355-km--220-mi)) is below every version.
 
-### All states
+#### All states
 
 Stored infobox miles vs the measured north–south × east–west extent, for the 47 states with two plain numbers. Each pair is assigned to north–south/east–west the same way as the NETSTATE table (the order with the smaller total error), and a state's difference is that of its worse side: median 9%; 16 within 5%, 25 within 10%. The largest differences:
 
@@ -241,7 +243,7 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 
 ## Wikidata
 
-- Ohio ([Q1397](https://www.wikidata.org/wiki/Q1397)) has northernmost/southernmost/easternmost/westernmost points (P1332–P1335), all without references: north 42.33°N 80.52°W, in Lake Erie at the Ohio–Pennsylvania–Ontario corner, so these include water; south 38.40°N 82.55°W; east 40.00°N 80.52°W; west 39.11°N 84.82°W. Those give the 436 × 365 km above.
+- Ohio ([Q1397](https://www.wikidata.org/wiki/Q1397)) has northernmost/southernmost/easternmost/westernmost points (P1332–P1335), all without references: north 42.33°N 80.52°W, in Lake Erie at the Ohio–Pennsylvania–Ontario corner, so these include water; south 38.40°N 82.55°W; east 40.00°N 80.52°W; west 39.11°N 84.82°W. Those give the [436 × 365 km above](#ohio).
 - Its geoshape (P3896) is [Data:Ohio.map](https://commons.wikimedia.org/wiki/Data:Ohio.map): a 55-point outline from Natural Earth Admin 1, also including Lake Erie.
 
 ## Where to ask
