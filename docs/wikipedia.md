@@ -235,10 +235,32 @@ Across all states, the infobox values match "greatest north–south × east–we
 - [WikiProject United States](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_United_States) and its [state-level projects](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_United_States/State-level_WikiProjects) (the old WikiProject U.S. states redirects there), e.g. [WikiProject Ohio](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Ohio).
 - [WikiProject Geography](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Geography); on Wikidata, [WikiProject Country subdivision](https://www.wikidata.org/wiki/Wikidata:WikiProject_Country_subdivision).
 
+## Proposing an Update
+
+- The current definitions on the 50 states are from varied places and methods. Some are from NETSTATE, while others are from various almanacs or other sources, including an indirect self-reference. They should be more consistently defined, correctly sourced, and the measurements should be replicatible.
+- WP:CALC allows routine calculations from sourced data. This could include using the N,S,E,W-most lattidudes and longitudes and calculating their distance.
+  - Something clever, even it matches NETSTATE and is relatively easy to calculate, would likely count as original research. For instance: "Width across the main axis at the midpoint".
+  - A published secondary source might be preferable, if one exists.
+  - Some choices are unavoidable:
+    - Whether to include water or not (Maintainer's choice: not)
+    - How to calculate the East-West dimension
+      - The issue is that we want the largest "legitimate" width, which might vary by state. Averages won't work. Picking the max of multiple metrics risks the worst behavior of each method. Picking the second best of multiple metrics risks skipping an actually good definition. A per-state human choice risks accusation of original research or bias. Even with an automated choice between multiple rules, the choice of where those rules are applied could be difficult to justify.
+      - Candidate: Place a line at every lattitude and pick the largest, including any portion of that line that might pass outside of the state. (Maintainer's choice)
+      - Candidate: A pair of longitudes have a distance that varies by lattitude. Pick longitudes by east and west-most extents, then measure halfway between north- and south-most lattitudes.
+      - Candidate: Something that is more shape-aware and might "round off" small things in a corner or where the width doesn't represent width at any given longitude. For instance, Missouri, Florida, and California are sort of diagonal. Anything that tries to round off of any side risks missing a the reasonable width definition. For instance, Oklahoma's panhandle makes a lot of sense to include, even though it isn't used for most of the north-south length.
+    - Which exact data to use: TIGER or cartographic files (Maintainer's choice: higher detail)
+    - Level of rounding (Maintainer's choice: nearest mile and nearest kilometer)
+- Process
+  - Draft a propoal as a separate .md file
+  - Get agreement: propose method on `Template talk:Infobox U.S. state` and notify `WikiProject United States`. Use table(s) of knowledge, options, etc.
+  - Make edits manually
+
 ## Open questions
 
 - Which edits replaced NETSTATE's values in the states that no longer match, and what sources did they use? Running the script over those states would show this.
 - Where did NETSTATE get its figures? Its pages don't cite sources for dimensions; older almanacs are a likely origin.
+- Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
+- Are there existing, durablely accessible secondary sources of good quality and clear methodology?
 
 ## Appendix: timeline of relevant edits and discussions
 
