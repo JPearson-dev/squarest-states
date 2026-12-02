@@ -60,6 +60,12 @@ Explore how square each US state is!
   - The box would have the same area as the state. So this might not say much, especially if constrained to a square. But it might mean something for rectangular states.
     - Maybe we compare the two rectangular boxes?
 - Check for circle-ness/roundness or triangle-ness instead of squareness
+- For 3D, consider putting the state at the top of a globe and letting the user spin it, with a reference next to it for how the state is oriented. The zoom on the globe shows the curvature of the earth covered by the state along the current viewing angle relative to the state's center of mass or similar.
+  - In theory this could be a single arc, or an arc through the full viewing area with a section of it in a different color.
+  - But showing some 3d details could be useful. Perhaps you can see how far "down" the state goes in the middle of that arc. We could consider other poles that intersect (or don't!) the state and views that aren't directly from the side, but I think that would be easiest to make sense of. It can be explored.
+  - There's also a question of how much neighboring states should be shown or labelled.
+  - Modes related to this could be controlled by settings, some of which would be a visible mutliple-choice-toggle, or in settings for a particular view.
+  - How and when to show other map views isn't yet decided anyways.
 
 ## UI
 
