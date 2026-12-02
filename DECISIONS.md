@@ -12,7 +12,7 @@ A running log of project choices and why they were made. Newest at the bottom.
 - **Scope:** the 50 states only (no DC or territories) for now.
 - **Editor settings:** `.vscode/settings.json` stays gitignored (personal). The shared baseline is committed as `.vscode/settings.example.json` for people to copy.
 - **License:** MIT, copyright "Square States contributors".
-- **Markdown formatting:** no hard line wraps; one line per paragraph or list item. Editing a wrapped paragraph usually rewraps most of it anyway, so wrapping doesn't shrink diffs. Prettier enforces this (`proseWrap: never` for `*.md`, run by `npm run format`), and markdownlint's line-length rule (MD013) is off.
+- **Markdown formatting:** no hard line wraps; one line per paragraph or list item. Editing a wrapped paragraph usually rewraps most of it anyway, so wrapping doesn't shrink diffs. Prettier enforces this (`proseWrap: never` for `*.md`, run by `npm run format`), and markdownlint's line-length rule (MD013) is off. Table column style (MD060) is also off because Prettier formats tables, and its output for empty cells conflicts with MD060; column count (MD056) stays on since it catches broken tables.
 
 ## 2026-11-27 — Projections
 

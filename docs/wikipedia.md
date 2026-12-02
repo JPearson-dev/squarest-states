@@ -119,31 +119,31 @@ To test what NETSTATE's "long" and "wide" might mean, the script measures each s
 - **Widths:** the full extent across the axis; area ÷ length (the average width); the median of 200 cross-sections taken perpendicular to the axis; and the single cross-section through the middle of the length. Each cross-section is measured two ways: only the parts inside the state, or from first entry to last exit (including gaps such as bays or the space between two lobes).
 - These use the 1:20m outlines (the projection is centered using the 1:500k extents). At NETSTATE's 10-mile rounding, the outline detail doesn't matter.
 
-Columns: median of NETSTATE ÷ method, count within 10%, count within 10 mi (NETSTATE rounds to 10 mi).
+The longer NETSTATE figure is compared with each axis's length, the shorter with each width method. Ratio is NETSTATE ÷ method; NETSTATE rounds to 10 mi.
 
-| Axis | Quantity | NETSTATE longer figure vs length | NETSTATE shorter figure vs width |
-| --- | --- | --- | --- |
-| cardinal | length | median 0.98 | 39/49 | 22/49 |  |
-| cardinal | full extent across axis |  | median 0.90 | 24/49 | 19/49 |
-| cardinal | area ÷ length |  | median 1.28 | 12/49 | 6/49 |
-| cardinal | median cross-section (inside only) |  | median 1.15 | 20/49 | 16/49 |
-| cardinal | median cross-section (entry to exit) |  | median 1.15 | 21/49 | 17/49 |
-| cardinal | cross-section at middle (inside only) |  | median 1.03 | 28/49 | 22/49 |
-| cardinal | cross-section at middle (entry to exit) |  | median 1.03 | 29/49 | 23/49 |
-| min-rect | length | median 0.98 | 37/49 | 20/49 |  |
-| min-rect | full extent across axis |  | median 0.90 | 25/49 | 21/49 |
-| min-rect | area ÷ length |  | median 1.34 | 10/49 | 5/49 |
-| min-rect | median cross-section (inside only) |  | median 1.19 | 19/49 | 16/49 |
-| min-rect | median cross-section (entry to exit) |  | median 1.19 | 20/49 | 18/49 |
-| min-rect | cross-section at middle (inside only) |  | median 1.06 | 25/49 | 23/49 |
-| min-rect | cross-section at middle (entry to exit) |  | median 1.06 | 25/49 | 23/49 |
-| diameter | length | median 0.88 | 17/49 | 10/49 |  |
-| diameter | full extent across axis |  | median 0.73 | 5/49 | 2/49 |
-| diameter | area ÷ length |  | median 1.47 | 1/49 | 4/49 |
-| diameter | median cross-section (inside only) |  | median 1.37 | 10/49 | 8/49 |
-| diameter | median cross-section (entry to exit) |  | median 1.37 | 10/49 | 8/49 |
-| diameter | cross-section at middle (inside only) |  | median 1.01 | 16/49 | 8/49 |
-| diameter | cross-section at middle (entry to exit) |  | median 1.01 | 15/49 | 8/49 |
+| Axis | Quantity | NETSTATE figure | Median ratio | Within 10% | Within 10 mi |
+| --- | --- | --- | --- | --- | --- |
+| cardinal | length | longer | 0.98 | 39/49 | 22/49 |
+| cardinal | full extent across axis | shorter | 0.90 | 24/49 | 19/49 |
+| cardinal | area ÷ length | shorter | 1.28 | 12/49 | 6/49 |
+| cardinal | median cross-section (inside only) | shorter | 1.15 | 20/49 | 16/49 |
+| cardinal | median cross-section (entry to exit) | shorter | 1.15 | 21/49 | 17/49 |
+| cardinal | cross-section at middle (inside only) | shorter | 1.03 | 28/49 | 22/49 |
+| cardinal | cross-section at middle (entry to exit) | shorter | 1.03 | 29/49 | 23/49 |
+| min-rect | length | longer | 0.98 | 37/49 | 20/49 |
+| min-rect | full extent across axis | shorter | 0.90 | 25/49 | 21/49 |
+| min-rect | area ÷ length | shorter | 1.34 | 10/49 | 5/49 |
+| min-rect | median cross-section (inside only) | shorter | 1.19 | 19/49 | 16/49 |
+| min-rect | median cross-section (entry to exit) | shorter | 1.19 | 20/49 | 18/49 |
+| min-rect | cross-section at middle (inside only) | shorter | 1.06 | 25/49 | 23/49 |
+| min-rect | cross-section at middle (entry to exit) | shorter | 1.06 | 25/49 | 23/49 |
+| diameter | length | longer | 0.88 | 17/49 | 10/49 |
+| diameter | full extent across axis | shorter | 0.73 | 5/49 | 2/49 |
+| diameter | area ÷ length | shorter | 1.47 | 1/49 | 4/49 |
+| diameter | median cross-section (inside only) | shorter | 1.37 | 10/49 | 8/49 |
+| diameter | median cross-section (entry to exit) | shorter | 1.37 | 10/49 | 8/49 |
+| diameter | cross-section at middle (inside only) | shorter | 1.01 | 16/49 | 8/49 |
+| diameter | cross-section at middle (entry to exit) | shorter | 1.01 | 15/49 | 8/49 |
 
 Findings:
 

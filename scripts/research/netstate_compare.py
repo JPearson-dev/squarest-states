@@ -306,7 +306,7 @@ def summarize(pairs: list[tuple[float, float]]) -> str:
     ratios = [a / b for a, b in pairs]
     w10 = sum(abs(r - 1) <= 0.10 for r in ratios)
     w10mi = sum(abs(a - b) <= 10 for a, b in pairs)
-    return f"median {st.median(ratios):.2f} | {w10}/{len(pairs)} | {w10mi}/{len(pairs)}"
+    return f"{st.median(ratios):.2f} | {w10}/{len(pairs)} | {w10mi}/{len(pairs)}"
 
 
 def main():
@@ -363,9 +363,9 @@ def main():
     # Method experiment: NETSTATE's longer figure vs length, shorter figure vs each width method.
     with_both = [r for r in rows if ("wide" in r["netstate"] or "ew" in r["netstate"])]
     print(f"\n## Reproducing NETSTATE's figures ({len(with_both)} states with two figures)\n")
-    print("Columns: median of NETSTATE ÷ method, count within 10%, count within 10 mi (NETSTATE rounds to 10 mi).\n")
-    print("| Axis | Quantity | NETSTATE longer figure vs length | NETSTATE shorter figure vs width |")
-    print("| --- | --- | --- | --- |")
+    print("The longer NETSTATE figure is compared with each axis's length, the shorter with each width method. Ratio is NETSTATE ÷ method; NETSTATE rounds to 10 mi.\n")
+    print("| Axis | Quantity | NETSTATE figure | Median ratio | Within 10% | Within 10 mi |")
+    print("| --- | --- | --- | --- | --- | --- |")
     for axis in ("cardinal", "min-rect", "diameter"):
         keys = [k for k in with_both[0]["methods"][axis] if k.startswith("width")]
         longs = []
@@ -373,14 +373,14 @@ def main():
             n = r["netstate"]
             a, b = (n["ew"], n["ns"]) if "ew" in n else (n["long"], n["wide"])
             longs.append((max(a, b), r["methods"][axis]["length"]))
-        print(f"| {axis} | length | {summarize(longs)} | |")
+        print(f"| {axis} | length | longer | {summarize(longs)} |")
         for k in keys:
             shorts = []
             for r in with_both:
                 n = r["netstate"]
                 a, b = (n["ew"], n["ns"]) if "ew" in n else (n["long"], n["wide"])
                 shorts.append((min(a, b), r["methods"][axis][k]))
-            print(f"| {axis} | {k.removeprefix('width: ')} | | {summarize(shorts)} |")
+            print(f"| {axis} | {k.removeprefix('width: ')} | shorter | {summarize(shorts)} |")
 
 
 if __name__ == "__main__":
