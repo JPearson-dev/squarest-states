@@ -72,7 +72,7 @@ Details, edit history and the research script are in [docs/wikipedia.md](docs/wi
   - North–south × east–west extent (our 3D width/height): median difference 10%, 16 of 46 within 5%. CO, KS, UT, NV and NC match within 1–2%.
   - Smallest rotated box (long × short side): median 12%, 11 of 46 within 5%.
   - Great-circle distance between extreme points: median 28%, 5 of 46 within 5%.
-  - Outliers suggest mixed definitions: California's length (1,220 km) runs along its diagonal (north–south extent is 1,054 km); Minnesota's width is 320 km against ~590 km across; Louisiana and West Virginia are off by 80–100%. Labels are swapped between states (Wyoming's "length" is east–west).
+  - Outliers suggest mixed definitions: California's length (1,220 km) runs along its diagonal (north–south extent is 1,054 km); Minnesota's width is 320 km against ~590 km across; for Louisiana and West Virginia the measured extent is 1.8–2× the infobox value. Labels are swapped between states (Wyoming's "length" is east–west).
 - **Ohio doesn't match under any definition tried:**
   - Census land boundary: 397 km north–south × 365 km east–west. Ohio's land does reach 41.98°N at the Pennsylvania line near Conneaut.
   - Including Lake Erie water to the Canadian border (Wikidata's extreme points, P1332–P1335, which are unreferenced; and the Commons map `Data:Ohio.map`, a 55-point Natural Earth outline): 436 km × 367 km.

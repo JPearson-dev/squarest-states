@@ -27,7 +27,7 @@ import urllib.parse
 import urllib.request
 
 API = "https://en.wikipedia.org/w/api.php"
-UA = {"User-Agent": "square-states-research/0.1 (wikipedia infobox history; low volume)"}
+UA = {"User-Agent": "square-states-research/0.1 (automated research script, run via Claude Code; wikipedia infobox history; low volume)"}
 TITLES = {"Georgia": "Georgia (U.S. state)", "Washington": "Washington (state)", "New York": "New York (state)"}
 
 # Infobox parameter names have changed over the years (e.g. WidthMi → width_mi).
