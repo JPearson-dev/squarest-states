@@ -414,13 +414,15 @@ def main():
             if a is None or b is None:
                 continue
             m = r["measured"]
-            d1 = max(abs(a / m["ns"] - 1), abs(b / m["ew"] - 1))
-            d2 = max(abs(a / m["ew"] - 1), abs(b / m["ns"] - 1))
-            diffs.append((min(d1, d2), r["code"], (a, b) if d1 <= d2 else (b, a), (m["ns"], m["ew"])))
+            # Pair sides as in the NETSTATE table (smaller total error), then report the worse side.
+            e1 = (abs(a / m["ns"] - 1), abs(b / m["ew"] - 1))
+            e2 = (abs(b / m["ns"] - 1), abs(a / m["ew"] - 1))
+            (ns, ew), e = ((a, b), e1) if sum(e1) <= sum(e2) else ((b, a), e2)
+            diffs.append((max(e), r["code"], (ns, ew), (m["ns"], m["ew"])))
         diffs.sort()
-        print(f"\nStored values vs measured N–S × E–W extent (either order; worse of the two sides), {len(diffs)} states with two plain numbers: "
+        print(f"\nStored values vs measured N–S × E–W extent (paired by smaller total error, as above; worse of the two sides), {len(diffs)} states with two plain numbers: "
               f"median {st.median(d for d, *_ in diffs):.0%}, within 5%: {sum(d <= 0.05 for d, *_ in diffs)}, within 10%: {sum(d <= 0.10 for d, *_ in diffs)}.")
-        print("Worst: " + "; ".join(f"{c} stored {x:g} × {y:g} vs measured {mx:.0f} × {my:.0f}" for d, c, (x, y), (mx, my) in diffs[-6:]))
+        print("Worst (N–S × E–W): " + "; ".join(f"{c} stored {x:g} × {y:g} vs measured {mx:.0f} × {my:.0f}" for d, c, (x, y), (mx, my) in diffs[-8:]))
 
     # Method experiment: NETSTATE's longer figure vs length, shorter figure vs each width method.
     with_both = [r for r in rows if ("wide" in r["netstate"] or "ew" in r["netstate"])]

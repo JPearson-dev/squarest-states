@@ -53,7 +53,7 @@ NETSTATE (netstate.com) was a state-facts website. It's offline now: HTTPS doesn
 NETSTATE pages also give each state's latitude and longitude range, so its dimensions can be checked against both its own coordinates and our measurement (Census 1:500k land boundary; north–south = latitude span × 69.05 mi/°, east–west = longitude span × 69.17 mi/° × cos(middle latitude)).
 
 - **Its coordinates are accurate:** the extents implied by its own latitude/longitude ranges agree with our measurement within 3% for 41 of 50 states north–south and 40 of 50 east–west (35 of 50 in both; median ratio 0.999 north–south, 0.998 east–west).
-- **Its dimensions weren't computed from those coordinates with a wrong formula.** Measuring east–west with equator-length degrees (ignoring cos(latitude)) would overstate widths by about 10% in Florida, 30% at 40°N and 50% along the northern border (about 2× in Alaska). No state's figures follow that pattern; the only near-fits are coincidences (Arizona's north–south figure happens to be close, and Florida's 500 is about as close to the correct width).
+- **Its dimensions weren't computed from those coordinates with a wrong formula.** Measuring east–west with equator-length degrees (ignoring cos(latitude)) would overstate widths by about 10% in Florida, 30% at 40°N and 50% along the northern border (about 2× in Alaska). No state's figures follow that pattern; the only near-fits are coincidences (Arizona's uncorrected east–west span, about 400 mi, happens to equal its north–south figure, not its 310 mi east–west one; Florida's 500 is about as close to the correct width as to the uncorrected one).
 - **Its longer dimension usually matches the true extent; its shorter one is often too small.** Each NETSTATE figure is paired with a measured direction (see the caveat below), then grouped by whether that direction is the state's longer or shorter measured side. Longer side: median ratio 0.99, 38 of 49 within 10%. Shorter side: median ratio 0.91, and 21 of 49 more than 10% short (California 250 vs 566 mi, West Virginia 130 vs 265, Michigan 240 vs 392, Missouri 240 vs 362). The shortfall happens whichever way the shorter side runs: north–south in 28 states (median 0.93, 10 more than 10% short), east–west in 21 (median 0.87, 11 short).
 - This fits "length" being the longest dimension (sometimes along the state's main axis, e.g. California's 770 mi diagonal) and "width" being a typical width across it, not the full bounding extent. NETSTATE doesn't say.
 - Caveat: most pages say only "long" and "wide", so each pair was assigned to north–south/east–west by whichever order fits the measured extents best (marked * where the page states the direction: Oklahoma and Pennsylvania). That pairing can put NETSTATE's longer figure on the shorter measured side, as for Alaska, Missouri, Rhode Island and West Virginia.
@@ -232,11 +232,11 @@ The north–south difference is Lake Erie. Wikidata's northernmost point is in t
 
 ### All states
 
-Stored infobox miles vs the measured north–south × east–west extent, for the 47 states with two plain numbers, allowing the two to be swapped and taking the worse of the two sides: median difference 9%; 16 within 5%, 25 within 10%. The largest differences:
+Stored infobox miles vs the measured north–south × east–west extent, for the 47 states with two plain numbers. Each pair is assigned to north–south/east–west the same way as the NETSTATE table (the order with the smaller total error), and a state's difference is that of its worse side: median 9%; 16 within 5%, 25 within 10%. The largest differences:
 
 - California's 760 mi length runs along its diagonal (north–south extent is 654 mi), and its 250 mi width is under half the 566 mi east–west extent.
-- Louisiana's 130 mi and West Virginia's 130 mi widths are about half the measured 282 and 237 mi (2.2× and 1.8×).
-- Missouri 300 × 240 vs 362 × 319 measured; New Hampshire's 68 mi width vs 97; Delaware's 30 vs 40.
+- Louisiana's 130 mi is about half its 282 mi north–south extent (2.2×), and West Virginia's 130 mi about half its 265 mi east–west extent (2.0×).
+- Missouri's 240 mi vs 362 mi east–west (1.5×); New Hampshire's 68 mi vs 97; Delaware's 30 vs 40; Florida's 361 vs 465; Oregon's 360 vs 297 north–south.
 - Minnesota (not in the 47) gives a width range, 200–350 mi; its east–west extent is 369 mi.
 
 ## Wikidata
@@ -257,7 +257,7 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
   - Something clever, even it matches NETSTATE and is relatively easy to calculate, would likely count as original research. For instance: "Width across the main axis at the midpoint".
   - A published secondary source might be preferable, if one exists.
   - Some choices are unavoidable:
-    - Whether to include water or not (Maintainer's choice: not). It matters: Ohio is 397 km north–south on land and 436 km to the Canadian border in Lake Erie.
+    - Whether to include all water, inland water, oceanic water, or follow the cartographic map's choices (generally: excludes great lakes and oceans). It matters: Ohio is 397 km north–south on land and 436 km to the Canadian border in Lake Erie. (Maintainer's choice: cartographic, since most people look at maps that show land boundaries. Personally, I think of the water as a "bonus" off of the shoreline, since coastal waters almost always are defined roughly by the coast and then competing claims. Existing precedent exists for showing area including and excluding water in the infobox. Some states have 3mi vs 9mi off shore of ocean territory.)
     - How to calculate the East-West dimension
       - The issue is that we want the largest "legitimate" width, which might vary by state. Averages won't work. Picking the max of multiple metrics risks the worst behavior of each method. Picking the second best of multiple metrics risks skipping an actually good definition. A per-state human choice risks accusation of original research or bias. Even with an automated choice between multiple rules, the choice of where those rules are applied could be difficult to justify.
       - Candidate: Place a line at every latitude and pick the largest, including any portion of that line that might pass outside of the state. (Maintainer's choice)
@@ -270,6 +270,8 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
   - Draft a proposal as a separate .md file
   - Get agreement: propose method on `Template talk:Infobox U.S. state` and notify `WikiProject United States`. Use table(s) of knowledge, options, etc.
   - Make edits manually
+  - Note: it's possible that even raising the topic will cause the fields to be dropped from the info table. The fact that nobody noticed the errors in general for so long might be used as proof of this. On the other hand, a general idea of a state's size makes a lot of sense to keep there, at least to me.
+    - Approach in proposal: Default to updating the field values using a defined method. Alternatives are removing the fields and adding missing sources when it matches a known source or stating it is unknown.
 
 ## Open questions
 
@@ -293,11 +295,11 @@ Timestamps are UTC from the page histories. "rev" links open the diff for that r
 | 2003-02 (around 2003-02-19; not confirmed) | Wikipedia:WikiProject U.S. states | Sfmontyo and others | Structure page defines width/length as "the greatest width/length of the state" | [archive](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_U.S._states/Archive1#Structure) |
 | 2004-09-07 | Ohio | Ed g2s | Table converted to `Template:US state` (`Width = 355`) | [rev 5705358](https://en.wikipedia.org/w/index.php?diff=5705358&oldid=prev) |
 | 2004-12-08 | Minnesota | Rick Block | Minnesota converted to `Template:US state`, giving it template width/length fields (Ohio's conversion, above, was earlier) | [rev 8261161](https://en.wikipedia.org/w/index.php?diff=8261161&oldid=prev) |
+| 2005 to 2023 | Iowa | various | Values present (`Width = 320`, `Length = 500` in 2005; later `LengthUS = 199`, `310`, `width_mi = 200`, then `240`) with labels swapped several times; sampled by year, individual edits not traced | — |
 | 2005-04-11 to 2005-04-29 | WikiProject talk, "units in the infoboxes" | Rick Block, Gene Nygaard | Rick Block asks whether NETSTATE is good enough (2005-04-28 04:28); Gene Nygaard says the figures were converted from miles, mostly incorrectly; Rick Block traces Colorado to Sfmontyo, source unknown (2005-04-29 14:25) | [Archive 2](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes) |
 | 2005-06-16 02:46 | WikiProject talk, "width, length, mean elevation" | Rick Block | Asks where the figures came from; no replies | [Archive 2](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#width,_length,_mean_elevation) |
 | 2006-01-19 19:29 | "units in the infoboxes" thread | MJCdetroit | Filled in Rick Block's width/length/mean-elevation table from NETSTATE "for lack of a better one" | [Archive 2](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes) |
 | 2006-05-05 | Ohio | MJCdetroit | Added miles `WidthUS = 220`, `LengthUS = 220` ("Infobox and conversions per WP:MOSNUM") | [rev 51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev) |
 | 2007-10-07 06:50 | WikiProject talk, "Source for latitude and longitude?" | SEWilco | "probably come from United States Geological Survey data"; no source found | [Archive 1](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive1#Source_for_latitude_and_longitude?) |
-| 2005 to 2023 | Iowa | various | Values present (`Width = 320`, `Length = 500` in 2005; later `LengthUS = 199`, `310`, `width_mi = 200`, then `240`) with labels swapped several times; sampled by year, individual edits not traced | — |
 | 2019-08-19 | Ohio | TerraCyprus | Parameters renamed to `width_mi`/`width_km`; values unchanged | [rev 911601591](https://en.wikipedia.org/w/index.php?diff=911601591&oldid=prev) |
 | 2023-07-28 | Iowa | Anastasia270 | `width_mi` (240) and the other dimension values blanked, no edit summary; the empty fields were removed later (edit not traced) | [rev 1167623428](https://en.wikipedia.org/w/index.php?diff=1167623428&oldid=prev) |

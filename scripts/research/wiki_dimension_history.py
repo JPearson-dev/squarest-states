@@ -32,7 +32,9 @@ TITLES = {"Georgia": "Georgia (U.S. state)", "Washington": "Washington (state)",
 
 # Infobox parameter names have changed over the years: Template:US state (2004–2006) used bare
 # Width/Length for km and WidthUS/LengthUS for miles; today's template uses width_km/width_mi.
-FIELD_RE = re.compile(r"\|\s*(?P<name>(?:width|length)(?:[_ ]?(?:mi|km)|us)?)\s*=\s*(?P<value>[^|\n]*)", re.I)
+# Bare Width/Length must be capitalized: some infoboxes have an unrelated lowercase `| width =`
+# (image or map size) above the dimension fields.
+FIELD_RE = re.compile(r"\|\s*(?P<name>(?i:(?:width|length)(?:[_ ]?(?:mi|km)|us))|Width|Length)\s*=\s*(?P<value>[^|\n]*)")
 
 
 def api(params: dict) -> dict:
@@ -87,7 +89,8 @@ def fields(text: str) -> dict[str, str]:
         dim = "width" if name.startswith("width") else "length"
         unit = "mi" if name.endswith(("mi", "us")) else "km"  # bare Width/Length was km
         key = f"{dim}_{unit}"
-        value = re.sub(r"<ref.*?(</ref>|/>)|<!--.*?-->|\{\{.*?\}\}", "", m["value"], flags=re.S).strip()
+        # The value stops at the first "|", which can cut a ref in half; drop any remainder too.
+        value = re.sub(r"<ref.*?(</ref>|/>)|<!--.*?-->|\{\{.*?\}\}|<ref.*", "", m["value"], flags=re.S).strip()
         found.setdefault(key, value)
     return found
 
