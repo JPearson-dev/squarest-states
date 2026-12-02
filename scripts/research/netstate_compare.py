@@ -4,7 +4,10 @@ Compare NETSTATE's state dimensions (via Wayback Machine captures) with measured
 current Wikipedia infobox values (stored and rendered), and several "length × width" methods.
 
 Usage:
-    python3 scripts/research/netstate_compare.py [--no-wiki] > /tmp/netstate.md
+    python3 scripts/research/netstate_compare.py [--no-wiki] [--detail] > out.md
+
+--detail runs the length/width method experiment on the 1:500k boundaries instead of the 1:20m
+outlines. It's much slower in pure Python (minutes rather than seconds).
 
 Downloads are cached in .cache/research/ (gitignored), so re-runs are offline and fast.
 Measurements use the repo's committed boundary files in public/data/. Standard library only.
@@ -279,18 +282,32 @@ def wikipedia(code: str, title: str) -> dict:
     q = urllib.parse.quote(title.replace(" ", "_"))
     raw = fetch(f"https://en.wikipedia.org/w/index.php?title={q}&action=raw", f"wiki/{code}.wikitext", 0.5)
     rendered = plain(fetch(f"https://en.wikipedia.org/api/rest_v1/page/html/{q}", f"wiki/{code}.html", 0.5))
-    out = {"stored": {}, "rendered": {}, "cited": {}}
+    out = {"stored": {}, "stored_km": {}, "rendered": {}, "cited": {}}
     for dim in ("length", "width"):
+        if m := re.search(rf"^\s*\|\s*{dim}_km\s*=(.*?)(?=^\s*\||^\s*\}}\}})", raw, re.M | re.S | re.I):
+            out["stored_km"][dim] = re.sub(r"<ref[^>]*?/>|<ref.*?</ref>|<!--.*?-->", "", m[1], flags=re.S).strip()
         # The field's text runs until the next line that starts a new parameter ("|"); refs can span lines.
         if m := re.search(rf"^\s*\|\s*{dim}_mi\s*=(.*?)(?=^\s*\||^\s*\}}\}})", raw, re.M | re.S | re.I):
             seg = m[1]
             out["stored"][dim] = re.sub(r"<ref[^>]*?/>|<ref.*?</ref>|<!--.*?-->", "", seg, flags=re.S).strip()
             if "<ref" in seg:
-                cite = re.search(r"\|\s*(?:title|website|publisher)\s*=\s*([^|}]+)", seg) or re.search(r'<ref name="?([^">/]+)', seg)
-                out["cited"][dim] = cite[1].strip() if cite else "yes"
+                out["cited"][dim] = citation(seg, raw)
         if m := re.search(rf"\b{dim.capitalize()}\s+([^()]*?)\s*mi\b", rendered):
             out["rendered"][dim] = m[1].strip()
     return out
+
+
+def citation(seg: str, raw: str) -> str:
+    """Title and website/publisher of the first ref in `seg`, following a named ref to its definition."""
+    body = seg
+    if not re.search(r"\|\s*title\s*=", seg):
+        if (m := re.search(r'<ref name\s*=\s*"?([^">/]+?)"?\s*/?>', seg)) and \
+                (d := re.search(rf'<ref name\s*=\s*"?{re.escape(m[1])}"?\s*>(.*?)</ref>', raw, re.S)):
+            body = d[1]
+    title = re.search(r"\|\s*title\s*=\s*([^|}]+)", body)
+    site = re.search(r"\|\s*(?:website|publisher|work)\s*=\s*([^|}]+)", body)
+    parts = [x[1].strip() for x in (title, site) if x]
+    return ", ".join(parts) or "yes"
 
 
 def num(s: str | None) -> float | None:
@@ -311,6 +328,7 @@ def summarize(pairs: list[tuple[float, float]]) -> str:
 
 def main():
     use_wiki = "--no-wiki" not in sys.argv
+    detail = "--detail" in sys.argv
     calc = load_states(ROOT / "public/data/states-500k.topo.json")
     display = load_states(ROOT / "public/data/states-20m.topo.json")
     rows = []
@@ -319,7 +337,7 @@ def main():
         rows.append({
             "code": code,
             "measured": e,
-            "methods": length_width_methods(display[code], e["center"]),
+            "methods": length_width_methods((calc if detail else display)[code], e["center"]),
             "netstate": netstate(code),
             "wiki": wikipedia(code, title) if use_wiki else None,
         })
@@ -328,10 +346,16 @@ def main():
     print("NETSTATE figures are assigned to north–south/east–west by whichever order best fits the measured extents, except where the page states the direction (marked *).\n")
     print("| State | NETSTATE N–S (mi) | NETSTATE E–W (mi) | Measured N–S | Measured E–W | NETSTATE ÷ measured, N–S | NETSTATE ÷ measured, E–W | From NETSTATE's own lat/long, N–S × E–W |")
     print("| --- | --- | --- | --- | --- | --- | --- | --- |")
-    longer, shorter = [], []
+    longer, shorter, by_dir, own_ok = [], [], {"ns": [], "ew": []}, {"ns": 0, "ew": 0, "both": 0, "n": 0}
     for r in rows:
         n, m = r["netstate"], r["measured"]
         own = f"{n['own']['ns']:.0f} × {n['own']['ew']:.0f}" if "own" in n else "—"
+        if "own" in n:
+            ok = {k: abs(n["own"][k] / m[k] - 1) <= 0.03 for k in ("ns", "ew")}
+            own_ok["n"] += 1
+            own_ok["ns"] += ok["ns"]
+            own_ok["ew"] += ok["ew"]
+            own_ok["both"] += ok["ns"] and ok["ew"]
         if "ew" in n:
             ns, ew, mark = n["ns"], n["ew"], "*"
         elif "wide" in n:
@@ -346,19 +370,57 @@ def main():
         rn, rw = ns / m["ns"], ew / m["ew"]
         (longer if m["ns"] >= m["ew"] else shorter).append(rn)
         (shorter if m["ns"] >= m["ew"] else longer).append(rw)
+        by_dir["ns" if m["ns"] < m["ew"] else "ew"].append(rn if m["ns"] < m["ew"] else rw)
         print(f"| {r['code']} | {ns:,}{mark} | {ew:,}{mark} | {m['ns']:.0f} | {m['ew']:.0f} | {rn:.2f} | {rw:.2f} | {own} |")
     print(f"\nLonger measured side: median ratio {st.median(longer):.2f}, {sum(abs(x - 1) <= 0.1 for x in longer)}/{len(longer)} within 10%. "
           f"Shorter measured side: median ratio {st.median(shorter):.2f}, {sum(x < 0.9 for x in shorter)}/{len(shorter)} more than 10% short.")
+    for k, label in (("ns", "north–south"), ("ew", "east–west")):
+        v = by_dir[k]
+        print(f"Shorter side runs {label}: {len(v)} states, median ratio {st.median(v):.2f}, {sum(x < 0.9 for x in v)} more than 10% short.")
+    print(f"\nNETSTATE's own lat/long ranges vs measured, within 3%: north–south {own_ok['ns']}/{own_ok['n']}, east–west {own_ok['ew']}/{own_ok['n']}, both {own_ok['both']}/{own_ok['n']}.")
+    nums = []
+    for n in (r["netstate"] for r in rows):
+        if "ew" in n:
+            nums += [n["ew"], n["ns"]]
+        elif "wide" in n:
+            nums += [n["long"], n["wide"]]
+        elif "long" in n:
+            nums.append(n["long"])
+    print(f"NETSTATE figures that are multiples of 10 mi: {sum(x % 10 == 0 for x in nums)}/{len(nums)}.")
 
     if use_wiki:
         print("\n## Wikipedia infobox: stored vs rendered (miles)\n")
-        print("| State | Stored length × width | Rendered length × width | NETSTATE long × wide | Cited source (stored values) |")
-        print("| --- | --- | --- | --- | --- |")
+        print("| State | Stored mi, length × width | Stored km, length × width | Rendered mi, length × width | NETSTATE long × wide (mi) | Cited source |")
+        print("| --- | --- | --- | --- | --- | --- |")
         for r in rows:
             s, d, n = r["wiki"]["stored"], r["wiki"]["rendered"], r["netstate"]
             nd = f"{max(n['ew'], n['ns'])} × {min(n['ew'], n['ns'])}" if "ew" in n else (f"{n['long']} × {n['wide']}" if "wide" in n else "—")
             cited = "; ".join(sorted(set(r["wiki"]["cited"].values()))) or ""
-            print(f"| {r['code']} | {s.get('length', '—') or '—'} × {s.get('width', '—') or '—'} | {d.get('length', '—')} × {d.get('width', '—')} | {nd} | {cited} |")
+            k = r["wiki"]["stored_km"]
+            km = re.sub(r"\{\{convert\|([\d,.]+)\|mi\|km[^}]*\}\}", r"(\1 mi converted)", f"{k.get('length', '—') or '—'} × {k.get('width', '—') or '—'}")
+            print(f"| {r['code']} | {s.get('length', '—') or '—'} × {s.get('width', '—') or '—'} | {km} | {d.get('length', '—')} × {d.get('width', '—')} | {nd} | {cited} |")
+        differ = [r["code"] for r in rows if r["wiki"]["stored"] and
+                  any(r["wiki"]["stored"].get(x) != r["wiki"]["rendered"].get(x) for x in ("length", "width"))]
+        numeric = [r["code"] for r in rows if r["wiki"]["stored"] and
+                   any(num(r["wiki"]["stored"].get(x)) is not None and num(r["wiki"]["stored"].get(x)) != num(r["wiki"]["rendered"].get(x))
+                       for x in ("length", "width"))]
+        print(f"\nRendered text differs from stored: {len(differ)} states ({', '.join(differ)}); "
+              f"a plain stored number renders differently: {len(numeric)}.")
+
+        # Stored values vs measured north–south × east–west extent, either order.
+        diffs = []
+        for r in rows:
+            a, b = (num(r["wiki"]["stored"].get(x)) for x in ("length", "width"))
+            if a is None or b is None:
+                continue
+            m = r["measured"]
+            d1 = max(abs(a / m["ns"] - 1), abs(b / m["ew"] - 1))
+            d2 = max(abs(a / m["ew"] - 1), abs(b / m["ns"] - 1))
+            diffs.append((min(d1, d2), r["code"], (a, b) if d1 <= d2 else (b, a), (m["ns"], m["ew"])))
+        diffs.sort()
+        print(f"\nStored values vs measured N–S × E–W extent (either order; worse of the two sides), {len(diffs)} states with two plain numbers: "
+              f"median {st.median(d for d, *_ in diffs):.0%}, within 5%: {sum(d <= 0.05 for d, *_ in diffs)}, within 10%: {sum(d <= 0.10 for d, *_ in diffs)}.")
+        print("Worst: " + "; ".join(f"{c} stored {x:g} × {y:g} vs measured {mx:.0f} × {my:.0f}" for d, c, (x, y), (mx, my) in diffs[-6:]))
 
     # Method experiment: NETSTATE's longer figure vs length, shorter figure vs each width method.
     with_both = [r for r in rows if ("wide" in r["netstate"] or "ew" in r["netstate"])]
@@ -381,6 +443,23 @@ def main():
                 a, b = (n["ew"], n["ns"]) if "ew" in n else (n["long"], n["wide"])
                 shorts.append((min(a, b), r["methods"][axis][k]))
             print(f"| {axis} | {k.removeprefix('width: ')} | shorter | {summarize(shorts)} |")
+
+    def close(a, b):
+        return abs(a / b - 1) <= 0.10
+
+    no_width, no_pair = [], []
+    for r in with_both:
+        n = r["netstate"]
+        a, b = (n["ew"], n["ns"]) if "ew" in n else (n["long"], n["wide"])
+        lo, hi = min(a, b), max(a, b)
+        ms = r["methods"]
+        if not any(close(lo, v) for ax in ms.values() for k, v in ax.items() if k.startswith("width")):
+            no_width.append(r["code"])
+        if not any(close(hi, ax["length"]) and any(close(lo, v) for k, v in ax.items() if k.startswith("width"))
+                   for ax in ms.values()):
+            no_pair.append(r["code"])
+    print(f"\nShorter figure not within 10% of any width method on any axis: {len(no_width)} ({', '.join(no_width)}).")
+    print(f"No single axis fits both figures within 10% (length, and any width method): {len(no_pair)} ({', '.join(no_pair)}).")
 
 
 if __name__ == "__main__":

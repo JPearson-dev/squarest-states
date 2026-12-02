@@ -30,8 +30,9 @@ API = "https://en.wikipedia.org/w/api.php"
 UA = {"User-Agent": "square-states-research/0.1 (automated research script, run via Claude Code; wikipedia infobox history; low volume)"}
 TITLES = {"Georgia": "Georgia (U.S. state)", "Washington": "Washington (state)", "New York": "New York (state)"}
 
-# Infobox parameter names have changed over the years (e.g. WidthMi → width_mi).
-FIELD_RE = re.compile(r"\|\s*(?P<name>(?:width|length)[_ ]?(?:mi|km)?|(?:Width|Length)(?:Mi|KM|Km)?)\s*=\s*(?P<value>[^|\n]*)", re.I)
+# Infobox parameter names have changed over the years: Template:US state (2004–2006) used bare
+# Width/Length for km and WidthUS/LengthUS for miles; today's template uses width_km/width_mi.
+FIELD_RE = re.compile(r"\|\s*(?P<name>(?:width|length)(?:[_ ]?(?:mi|km)|us)?)\s*=\s*(?P<value>[^|\n]*)", re.I)
 
 
 def api(params: dict) -> dict:
@@ -84,7 +85,7 @@ def fields(text: str) -> dict[str, str]:
     for m in FIELD_RE.finditer(text[:20000]):  # infobox is near the top
         name = m["name"].lower().replace(" ", "_")
         dim = "width" if name.startswith("width") else "length"
-        unit = "km" if "km" in name else "mi"  # bare "width" was historically miles
+        unit = "mi" if name.endswith(("mi", "us")) else "km"  # bare Width/Length was km
         key = f"{dim}_{unit}"
         value = re.sub(r"<ref.*?(</ref>|/>)|<!--.*?-->|\{\{.*?\}\}", "", m["value"], flags=re.S).strip()
         found.setdefault(key, value)
