@@ -5,6 +5,7 @@ export {
   getProjection,
   defaultProjectionParams,
   projectionOptions,
+  measurementNote,
 } from './projections'
 export { METRICS, getMetric, defaultParams, computeMetric } from './metrics'
 export { rank, unavailable } from './ranking'

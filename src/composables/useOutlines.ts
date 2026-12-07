@@ -3,13 +3,13 @@ import type { MultiPolygon } from 'geojson'
 import { BOUNDARY_SOURCE, parseBoundaries, type BoundaryTopology } from '@/lib'
 
 /**
- * Edge length for display outlines. The 1:20m file has long straight edges (e.g. the 49th
+ * Edge length for display outlines. Simplification leaves long straight edges (e.g. the 49th
  * parallel), which would be drawn as chords in conic or azimuthal projections without this.
  */
 const DISPLAY_MAX_SEGMENT_DEGREES = 0.25
 
 /**
- * Loads the small 1:20m outlines on the main thread for drawing. Failure is non-fatal: rankings
+ * Loads the small simplified outlines on the main thread for drawing. Failure is non-fatal: rankings
  * still work, just without outlines.
  */
 export function useOutlines() {

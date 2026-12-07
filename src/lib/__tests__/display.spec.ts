@@ -59,4 +59,29 @@ describe('drawState', () => {
     expect(d.box).toBeUndefined()
     expect(d.outline).toMatch(/^M/)
   })
+
+  it('marks small isolated parts, but not small parts next to visible ones', () => {
+    const square = (lon: number, lat: number, d: number) => [
+      [
+        [lon, lat],
+        [lon + d, lat],
+        [lon + d, lat + d],
+        [lon, lat + d],
+        [lon, lat],
+      ],
+    ]
+    const shape = (...parts: ReturnType<typeof square>[]): MultiPolygon =>
+      rewindForD3({ type: 'MultiPolygon', coordinates: parts })
+    const none = { center: undefined, box: undefined }
+    // The far islet makes up most of the drawing's extent, so it's marked.
+    const far = drawState(shape(square(-100, 40, 2), square(-90, 40, 0.01)), none, 'local', {})
+    expect(far.markers).toHaveLength(1)
+    // An outlying islet that adds only a little to the extent isn't.
+    const outlying = drawState(shape(square(-100, 40, 2), square(-97, 40, 0.01)), none, 'local', {})
+    expect(outlying.markers).toHaveLength(0)
+    // The small part is repeated for drawing over the box; the large one isn't.
+    expect(far.smallParts.match(/M/g)).toHaveLength(1)
+    const near = drawState(shape(square(-100, 40, 2), square(-97.9, 40, 0.01)), none, 'local', {})
+    expect(near.markers).toHaveLength(0)
+  })
 })

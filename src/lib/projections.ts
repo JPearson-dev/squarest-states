@@ -39,7 +39,7 @@ export const PROJECTIONS: readonly Projection[] = [
     id: 'equirectangular',
     name: 'Equirectangular (raw lat/long)',
     description:
-      'Latitude and longitude used directly as y and x. Lat/long-defined borders stay straight; east-west distances are stretched unless the standard parallel is moved to the state.',
+      'Latitude and longitude used directly as y and x. Lat/long-defined borders stay straight; east-west distances are stretched unless the standard parallel is moved to the state, which also makes each state’s total area nearly true.',
     equalArea: false,
     params: [
       {
@@ -71,4 +71,18 @@ export function projectionOptions(id: ProjectionId, params: ParamValues): Projec
   return id === 'equirectangular' && params.standardParallel === 'center'
     ? { standardParallel: 'center' }
     : {}
+}
+
+/**
+ * How lengths and areas measured in a projection relate to the ground, for display. Empty for
+ * projections where areas are true (lengths are near-true at state scale in those too).
+ */
+export function measurementNote(id: ProjectionId, params: ParamValues): string {
+  if (id === 'mercator')
+    return "Mercator isn't equal-area: it enlarges areas by about 1/cos²(latitude) (about 1.7× at 40°N), so lengths and areas are as they appear on that map, not on the ground."
+  if (id === 'equirectangular' && params.standardParallel === 'center')
+    return "With the standard parallel at the state's center latitude, east–west lengths are true along that latitude and stretched or shrunk away from it, but the errors north and south largely cancel: each state's total area is within 0.2% of true (Alaska 1.2%)."
+  if (id === 'equirectangular')
+    return 'With the equator as the standard parallel, east–west lengths and areas are enlarged by about 1/cos(latitude) (about 1.3× at 40°N), so they are as they appear on that map, not on the ground.'
+  return ''
 }

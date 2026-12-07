@@ -25,8 +25,17 @@ const OUTPUTS = [
   // Used for calculations. Quantization 1e7 over the full lon range (Alaska spans -180..180) gives
   // a grid of about 4 m, well under the source's ~250 m detail.
   { scale: '500k', file: 'states-500k.topo.json', quantization: 1e7 },
-  // Used only for drawing outlines.
-  { scale: '20m', file: 'states-20m.topo.json', quantization: 1e5 },
+  // Used only for drawing outlines: the same data simplified, so outlines have the same parts as
+  // the calculation (Census's own 1:20m file drops small islands such as the Northwestern Hawaiian
+  // Islands). keep-shapes only protects whole features, so each island is split into its own
+  // feature while simplifying and merged back afterwards. Quantization 3e5 (~130 m grid across
+  // Alaska's full longitude range) is the coarsest that doesn't collapse the smallest islets.
+  {
+    scale: '500k',
+    file: 'states-display.topo.json',
+    quantization: 3e5,
+    simplify: '3%',
+  },
 ]
 
 async function download(scale) {
@@ -44,7 +53,7 @@ async function download(scale) {
 await mkdir(CACHE, { recursive: true })
 await mkdir(OUT, { recursive: true })
 
-for (const { scale, file, quantization } of OUTPUTS) {
+for (const { scale, file, quantization, simplify } of OUTPUTS) {
   const zip = await download(scale)
   const out = join(OUT, file)
   await mapshaper.runCommands(
@@ -52,6 +61,9 @@ for (const { scale, file, quantization } of OUTPUTS) {
       `-i "${zip}" name=states`,
       `-filter '${FILTER}'`,
       `-filter-fields ${FIELDS}`,
+      simplify
+        ? `-explode -simplify ${simplify} keep-shapes -dissolve STUSPS copy-fields=NAME,ALAND,AWATER`
+        : '',
       `-o "${out}" format=topojson quantization=${quantization}`,
     ].join(' '),
   )

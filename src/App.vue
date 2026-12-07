@@ -146,6 +146,7 @@ const resultProjectionInfo = computed(() =>
     :drawing="selectedDrawing"
     :metric="metric"
     :projection-info="resultProjectionInfo"
+    :projection-params="resultProjection?.projectionParams ?? projectionParams"
     :units="units"
     @close="selectedCode = undefined"
   />
@@ -154,7 +155,7 @@ const resultProjectionInfo = computed(() =>
     Boundaries: {{ BOUNDARY_SOURCE.name }}, {{ BOUNDARY_SOURCE.year }}, at
     {{ BOUNDARY_SOURCE.calculation.scale }} scale (detail ≈
     {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline);
-    outlines drawn at {{ BOUNDARY_SOURCE.display.scale }}.
+    outlines {{ BOUNDARY_SOURCE.display.description }}.
     <template v-if="dataInfo">
       {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
       {{ Math.round(dataInfo.loadMs) }} ms.

@@ -6,7 +6,7 @@ current Wikipedia infobox values (stored and rendered), and several "length × w
 Usage:
     python3 scripts/research/netstate_compare.py [--no-wiki] [--detail] > out.md
 
---detail runs the length/width method experiment on the 1:500k boundaries instead of the 1:20m
+--detail runs the length/width method experiment on the 1:500k boundaries instead of the simplified
 outlines. It's much slower in pure Python (minutes rather than seconds).
 
 Downloads are cached in .cache/research/ (gitignored), so re-runs are offline and fast.
@@ -330,7 +330,7 @@ def main():
     use_wiki = "--no-wiki" not in sys.argv
     detail = "--detail" in sys.argv
     calc = load_states(ROOT / "public/data/states-500k.topo.json")
-    display = load_states(ROOT / "public/data/states-20m.topo.json")
+    display = load_states(ROOT / "public/data/states-display.topo.json")
     rows = []
     for code, title in STATES:
         e = extents(calc[code])

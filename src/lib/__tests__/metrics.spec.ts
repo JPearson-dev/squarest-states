@@ -90,6 +90,17 @@ describe('metrics on real states', () => {
   const cache = new MeasureCache()
   const co = boundaries.find((b) => b.state.code === 'CO')!
 
+  it('equirectangular centered on the state keeps total area within 0.2% (Alaska 1.5%)', () => {
+    const geo = computeMetric('bbox-fill', boundaries, ctx('geodesic'), cache)
+    const centered = ctx('equirectangular', {}, { standardParallel: 'center' })
+    const eq = computeMetric('bbox-fill', boundaries, centered, cache)
+    const off = eq.filter((r, i) => {
+      const err = Math.abs(r.details.area! / geo[i]!.details.area! - 1)
+      return err > (r.state.code === 'AK' ? 0.015 : 0.002)
+    })
+    expect(off.map((r) => r.state.code)).toEqual([])
+  })
+
   it.each(METRICS.flatMap((m) => PROJECTION_IDS.map((p) => [m.id, p] as const)))(
     '%s in %s scores all 50 states with finite numbers',
     (id, p) => {

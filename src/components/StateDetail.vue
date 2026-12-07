@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { Metric, MetricResult, Projection, StateDrawing } from '@/lib'
+import {
+  measurementNote,
+  type Metric,
+  type MetricResult,
+  type ParamValues,
+  type Projection,
+  type StateDrawing,
+} from '@/lib'
 import { detailRows, type Units } from '@/ui/format'
 import StateOutline from './StateOutline.vue'
 
@@ -9,8 +16,20 @@ const props = defineProps<{
   drawing?: StateDrawing
   metric: Metric
   projectionInfo: Projection
+  projectionParams: ParamValues
   units: Units
 }>()
+
+/** "Name projection (option: value, …)" for the options the projection has. */
+function projectionLabel(p: Projection, values: ParamValues): string {
+  const opts = p.params.map((def) => {
+    const v = values[def.key] ?? def.default
+    const shown =
+      def.kind === 'choice' ? def.options.find((o) => o.value === v)?.label : v ? 'yes' : 'no'
+    return `${def.label.toLowerCase()}: ${shown}`
+  })
+  return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
+}
 const emit = defineEmits<{ close: [] }>()
 
 const dialog = ref<HTMLDialogElement>()
@@ -60,14 +79,14 @@ function onClick(e: MouseEvent) {
         </template>
       </dl>
       <p class="note">
-        Measured in the {{ projectionInfo.name }} projection<template
-          v-if="!projectionInfo.equalArea"
-          >, which isn't equal-area: lengths and areas are as they appear on that map, not on the
-          ground</template
-        >. The outline is drawn from simplified 1:20m boundaries; the box comes from the 1:500k data
-        used for the calculation<template v-if="projectionInfo.id === 'geodesic'"
+        Measured in the {{ projectionLabel(projectionInfo, projectionParams) }}.
+        {{ measurementNote(projectionInfo.id, projectionParams) }}
+        The outline is the 1:500k boundary simplified for drawing; the box is computed from the full
+        1:500k data<template v-if="projectionInfo.id === 'geodesic'"
           >, and is a latitude/longitude box shown in the local projection</template
-        >.
+        >.<template v-if="drawing?.markers.length">
+          Dotted gray circles mark remote islands hard to see at this scale.</template
+        >
       </p>
     </div>
   </dialog>

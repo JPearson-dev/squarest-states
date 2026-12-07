@@ -6,6 +6,9 @@ export const BOUNDARY_SOURCE = {
   license: 'Public domain (US federal government work)',
   /** Used for calculations. */
   calculation: { scale: '1:500,000', detailMeters: 250, path: 'data/states-500k.topo.json' },
-  /** Used only for drawing outlines. */
-  display: { scale: '1:20,000,000', detailMeters: 10_000, path: 'data/states-20m.topo.json' },
+  /** Used only for drawing outlines: the calculation data simplified, keeping every island. */
+  display: {
+    description: 'simplified from the same data (every island kept)',
+    path: 'data/states-display.topo.json',
+  },
 } as const

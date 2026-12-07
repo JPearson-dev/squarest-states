@@ -122,7 +122,7 @@ To test what NETSTATE's "long" and "wide" might mean, the script measures each s
 - **Axes:** _cardinal_ (whichever of north–south or east–west is longer), _min-rect_ (long side of the smallest-area rotated rectangle), _diameter_ (the line between the two farthest-apart points).
 - **Length:** the state's full extent along the axis.
 - **Widths:** the full extent across the axis; area ÷ length (the average width); the median of 200 cross-sections taken perpendicular to the axis; and the single cross-section through the middle of the length. Each cross-section is measured two ways: only the parts inside the state, or from first entry to last exit (including gaps such as bays or the space between two lobes).
-- The table uses the 1:500k boundaries (`--detail`). The faster default, the 1:20m outlines, gives medians within 0.03 and counts within 2 of these, so outline detail doesn't change the findings.
+- The table uses the 1:500k boundaries (`--detail`). The faster default, the simplified display outlines (`public/data/states-display.topo.json`), gives medians within 0.02 and counts within 1 of these, and the Census 1:20m file gave medians within 0.03 and counts within 2, so outline detail doesn't change the findings.
 
 The longer NETSTATE figure is compared with each axis's length, the shorter with each width method. Ratio is NETSTATE ÷ method; NETSTATE rounds to 10 mi.
 
