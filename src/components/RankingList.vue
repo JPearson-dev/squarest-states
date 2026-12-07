@@ -1,15 +1,37 @@
 <script setup lang="ts">
-import type { RankedResult } from '@/lib'
+import type { RankedResult, StateDrawing } from '@/lib'
+import { summarize, type Units } from '@/ui/format'
+import StateOutline from './StateOutline.vue'
 
-defineProps<{ results: RankedResult[] }>()
+withDefaults(
+  defineProps<{
+    results: RankedResult[]
+    drawings?: Map<string, StateDrawing>
+    units?: Units
+  }>(),
+  { drawings: () => new Map(), units: 'metric' },
+)
+const emit = defineEmits<{ select: [code: string] }>()
 </script>
 
 <template>
   <ol class="ranking">
     <li v-for="r in results" :key="r.state.code">
-      <span class="rank">{{ r.rank }}</span>
-      <span class="name">{{ r.state.name }}</span>
-      <span class="score">{{ r.score.toFixed(3) }}</span>
+      <button type="button" class="row" @click="emit('select', r.state.code)">
+        <span class="rank">{{ r.rank }}</span>
+        <span class="thumb">
+          <StateOutline
+            v-if="drawings.get(r.state.code)"
+            :drawing="drawings.get(r.state.code)!"
+            :label="`Outline of ${r.state.name}`"
+          />
+        </span>
+        <span class="name">
+          {{ r.state.name }}
+          <small class="summary">{{ summarize(r.details, units) }}</small>
+        </span>
+        <span class="score">{{ r.score.toFixed(3) }}</span>
+      </button>
     </li>
   </ol>
 </template>
@@ -21,15 +43,41 @@ defineProps<{ results: RankedResult[] }>()
   margin: 0;
 }
 li {
-  display: grid;
-  grid-template-columns: 2.5rem 1fr auto;
-  gap: 0.5rem;
-  padding: 0.4rem 0.5rem;
   border-bottom: 1px solid var(--color-border);
+}
+.row {
+  display: grid;
+  grid-template-columns: 2rem 3rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover,
+.row:focus-visible {
+  background: var(--color-hover);
 }
 .rank {
   color: var(--color-text-muted);
   text-align: right;
+}
+.thumb {
+  width: 3rem;
+  height: 3rem;
+}
+.name {
+  display: flex;
+  flex-direction: column;
+}
+.summary {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .score {
   font-variant-numeric: tabular-nums;

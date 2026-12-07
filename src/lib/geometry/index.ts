@@ -16,4 +16,11 @@ export {
   squareOf,
   type Box,
 } from './bbox'
-export { sphericalArea, sphericalPerimeter, sphericalExtent } from './spherical'
+export {
+  sphericalArea,
+  sphericalPerimeter,
+  sphericalExtent,
+  sphericalBounds,
+  latLonBoxRing,
+  type LonLatBounds,
+} from './spherical'

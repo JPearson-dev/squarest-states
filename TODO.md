@@ -44,10 +44,11 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 ## 4. UI
 
 - [x] Loading and error states while boundary data loads.
-- [ ] Show the key quantities (width, height, area, units) for each result.
-- [ ] Draw a small SVG outline of each state in its row, with the bounding box overlaid (rotated when relevant). Open a larger view in a modal on click.
+- [x] Show the key quantities (width, height, area, units) for each result.
+- [x] Draw a small SVG outline of each state in its row, with the bounding box overlaid (rotated when relevant). Open a larger view in a modal on click.
 - [x] Remove the "placeholder scores" notice.
-- [ ] Optional: keep picker state in the URL so rankings can be linked.
+- [x] Optional: keep picker state in the URL so rankings can be linked.
+- [ ] Outlines for the "Not ranked" states (e.g. clickable names opening the same view).
 
 ## 5. Metric decisions (once rankings can be visualized)
 

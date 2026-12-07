@@ -17,4 +17,14 @@ describe('RankingList', () => {
     expect(rows[0]!.text()).toContain('Ohio')
     expect(rows[0]!.text()).toContain('0.987')
   })
+
+  it('emits the state code when a row is clicked', async () => {
+    const wrapper = mount(RankingList, {
+      props: {
+        results: [{ state: { code: 'OH', name: 'Ohio' }, score: 1, details: {}, rank: 1 }],
+      },
+    })
+    await wrapper.find('button').trigger('click')
+    expect(wrapper.emitted('select')).toEqual([['OH']])
+  })
 })

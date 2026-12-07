@@ -3,6 +3,9 @@
   --color-text: #1f2328;
   --color-text-muted: #656d76;
   --color-border: #d8dee4;
+  --color-hover: #f6f8fa;
+  --color-accent: #cf4a00;
+  --color-state-fill: #ddf4ff;
   color-scheme: light;
 }
 
@@ -12,6 +15,9 @@
     --color-text: #e6edf3;
     --color-text-muted: #8d96a0;
     --color-border: #30363d;
+    --color-hover: #161b22;
+    --color-accent: #ff9b54;
+    --color-state-fill: #0c2d4a;
     color-scheme: dark;
   }
 }

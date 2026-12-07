@@ -29,6 +29,8 @@ export interface Projection {
   id: ProjectionId
   name: string
   description: string
+  /** Whether areas measured in this projection are true ground areas. */
+  equalArea: boolean
   params: Param[]
 }
 
@@ -64,29 +66,35 @@ export interface ComputeContext {
   params: ParamValues
 }
 
-/** Named quantities for display. Lengths in meters, areas in m² (as measured in the projection). */
+/**
+ * Named quantities for display. Lengths in meters, areas in m², as measured in the projection
+ * (true ground values only where the projection preserves them).
+ */
 export interface ResultDetails {
-  width?: number
-  height?: number
   area?: number
+  /** Border length. */
   perimeter?: number
+  /** Bounding box side lengths: width is the box's horizontal (or first) side. */
   boxWidth?: number
   boxHeight?: number
-  [key: string]: number | undefined
+  boxPerimeter?: number
+  /** Border length of a square with the state's area, 4·√area. */
+  idealPerimeter?: number
 }
 
 /** A bounding box to draw over the state's outline. */
-export interface ResultBox {
-  /** Corners in projected units (Earth radii), in the projection rebuilt from `center`. */
-  corners: [number, number][]
-  /** [lon, lat] the projection was centered on; pass to `makeProjection` to draw outlines. */
-  center: [number, number]
-}
+export type ResultBox =
+  /** Corners in projected units (Earth radii) of the result's projection, built from `center`. */
+  | { kind: 'planar'; corners: [number, number][] }
+  /** Geodesic: a closed [lon, lat] ring (a latitude/longitude box, densified along parallels). */
+  | { kind: 'lonlat'; ring: [number, number][] }
 
 /** Output of a metric for one state, before ranking. */
 export type MetricResult = {
   state: State
   details: ResultDetails
+  /** [lon, lat] the state's projection is centered on (see `makeProjection`); for drawing. */
+  center?: [number, number]
   box?: ResultBox
 } & (
   | { score: number; unavailable?: undefined }

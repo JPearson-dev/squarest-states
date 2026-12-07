@@ -1,9 +1,15 @@
 export * from './types'
 export { STATES } from './states'
-export { PROJECTIONS, getProjection, defaultProjectionParams } from './projections'
+export {
+  PROJECTIONS,
+  getProjection,
+  defaultProjectionParams,
+  projectionOptions,
+} from './projections'
 export { METRICS, getMetric, defaultParams, computeMetric } from './metrics'
 export { rank, unavailable } from './ranking'
 export { MeasureCache, type Measured, type MeasuredBox } from './measure'
+export { drawState, displayProjection, type StateDrawing } from './display'
 export {
   BOUNDARY_SOURCE,
   parseBoundaries,

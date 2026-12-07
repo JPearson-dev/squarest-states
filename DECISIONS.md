@@ -74,3 +74,12 @@ Details, edit history and the research script are in [docs/wikipedia.md](docs/wi
   - Including Lake Erie water to the Canadian border (Wikidata's extreme points, P1332–P1335, which are unreferenced; and the Commons map `Data:Ohio.map`, a 55-point Natural Earth outline): 434–436 km × 365 km.
   - 220 mi (355 km) is below all of these.
 - **Decision:** don't add a Wikipedia-style definition. Our 3D width/height (north–south and east–west extent) is the closest consistent reading, and matches the method Brilliant Maps describes using the same 2024 Census files.
+
+## 2026-12-02 — UI, first pass
+
+- **Outlines** are drawn from the 1:20m file, loaded on the main thread (0.03 MB gzipped) and densified to 0.25° so long straight lat/long edges curve correctly in conic and azimuthal projections. A failed load only hides the outlines. The 1:20m outline can sit slightly inside or outside the box computed from 1:500k data; the detail view says which data each comes from.
+- **Same projection as the metric:** each result carries the [lon, lat] center its projection used, so the UI rebuilds the identical projection and the box (planar corners from the worker) lines up with the outline. Drawing uses the projection the current results were computed in, not the picker's value, which runs ahead while a new projection computes. Path building is a pure function in `src/lib/display.ts`.
+- **3D:** there is no flat map, so states are drawn in the local equal-area projection, and the 3D box is drawn as what it is, a latitude/longitude box (parallels densified), so it appears curved. Its "width" is measured along the middle parallel, which the drawing makes visible (e.g. Alaska).
+- **Quantities:** every box metric reports box width, height and area, so rows look the same across metrics; the border metric reports border length and area. Values use 3 significant figures, in km or miles (a picker option). Non-equal-area projections are flagged in the detail view, since their lengths and areas aren't ground values.
+- **Detail view:** a native `<dialog>` (Escape and backdrop click close it), showing a larger outline, all quantities and data notes.
+- **URL state:** metric, projection, their options, row limit and units are kept in the query string with `history.replaceState` (no history entry per change). Defaults are left out; unknown or invalid values fall back to defaults. Option keys are shared between metric and projection options, which is fine while their names don't collide.

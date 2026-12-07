@@ -4,35 +4,59 @@ import {
   BOUNDARY_SOURCE,
   defaultParams,
   defaultProjectionParams,
+  drawState,
   getMetric,
   getProjection,
   STATES,
-  type MetricId,
-  type ParamValues,
-  type ProjectionId,
+  type MetricResult,
+  type StateDrawing,
 } from '@/lib'
+import { useOutlines } from './composables/useOutlines'
 import { useRanking } from './composables/useRanking'
+import { readState, writeState } from './ui/urlState'
 import ControlsPanel from './components/ControlsPanel.vue'
 import RankingList from './components/RankingList.vue'
+import StateDetail from './components/StateDetail.vue'
 
-const metricId = ref<MetricId>('aspect-ratio')
-const projection = ref<ProjectionId>('geodesic')
-const limit = ref(10)
+// Picker state starts from the URL, so rankings can be linked.
+const initial = readState(new URLSearchParams(location.search))
+const metricId = ref(initial.metricId)
+const projection = ref(initial.projection)
+const limit = ref(initial.limit)
+const units = ref(initial.units)
 
 const metric = computed(() => getMetric(metricId.value))
-const params = ref<ParamValues>(defaultParams(metric.value))
+const params = ref(initial.params)
 watch(metric, (m) => (params.value = defaultParams(m)))
 
 const projectionInfo = computed(() => getProjection(projection.value))
-const projectionParams = ref<ParamValues>(defaultProjectionParams(projectionInfo.value))
+const projectionParams = ref(initial.projectionParams)
 watch(projectionInfo, (p) => (projectionParams.value = defaultProjectionParams(p)))
 
-const { ranked, unranked, dataInfo, loading, error } = useRanking(
+watch(
+  [metricId, projection, params, projectionParams, limit, units],
+  () => {
+    const q = writeState({
+      metricId: metricId.value,
+      projection: projection.value,
+      params: params.value,
+      projectionParams: projectionParams.value,
+      limit: limit.value,
+      units: units.value,
+    }).toString()
+    history.replaceState(history.state, '', q ? `?${q}` : location.pathname)
+  },
+  { deep: true },
+)
+
+const { ranked, unranked, resultProjection, dataInfo, loading, error } = useRanking(
   metric,
   projection,
   projectionParams,
   params,
 )
+const { outlines } = useOutlines()
+
 /** Unranked states grouped by reason, since a reason often applies to every state. */
 const unrankedGroups = computed(() => {
   const groups = new Map<string, string[]>()
@@ -44,6 +68,34 @@ const unrankedGroups = computed(() => {
   }))
 })
 const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.value) : ranked.value))
+
+// Draw in the projection the results came from, not the picker's: they differ while a new
+// projection is computing, and boxes only line up with outlines in their own projection.
+function draw(r: MetricResult): StateDrawing | undefined {
+  const outline = outlines.value.get(r.state.code)
+  const p = resultProjection.value
+  return outline && p && drawState(outline, r, p.projection, p.projectionParams)
+}
+const drawings = computed(() => {
+  const map = new Map<string, StateDrawing>()
+  for (const r of shown.value) {
+    const d = draw(r)
+    if (d) map.set(r.state.code, d)
+  }
+  return map
+})
+
+const selectedCode = ref<string>()
+const selected = computed(
+  () =>
+    selectedCode.value &&
+    (ranked.value.find((r) => r.state.code === selectedCode.value) ??
+      unranked.value.find((r) => r.state.code === selectedCode.value)),
+)
+const selectedDrawing = computed(() => (selected.value ? draw(selected.value) : undefined))
+const resultProjectionInfo = computed(() =>
+  resultProjection.value ? getProjection(resultProjection.value.projection) : projectionInfo.value,
+)
 </script>
 
 <template>
@@ -60,6 +112,7 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
         v-model:params="params"
         v-model:projection-params="projectionParams"
         v-model:limit="limit"
+        v-model:units="units"
         :metric="metric"
         :projection-info="projectionInfo"
       />
@@ -70,7 +123,14 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
         Loading boundary data…
       </p>
       <template v-else>
-        <RankingList v-if="ranked.length" :results="shown" :class="{ stale: loading }" />
+        <RankingList
+          v-if="ranked.length"
+          :results="shown"
+          :drawings="drawings"
+          :units="units"
+          :class="{ stale: loading }"
+          @select="selectedCode = $event"
+        />
         <details v-if="unranked.length" class="unranked" :open="!ranked.length">
           <summary>Not ranked ({{ unranked.length }})</summary>
           <ul>
@@ -81,10 +141,20 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
     </section>
   </main>
 
+  <StateDetail
+    :result="selected || undefined"
+    :drawing="selectedDrawing"
+    :metric="metric"
+    :projection-info="resultProjectionInfo"
+    :units="units"
+    @close="selectedCode = undefined"
+  />
+
   <footer>
     Boundaries: {{ BOUNDARY_SOURCE.name }}, {{ BOUNDARY_SOURCE.year }}, at
     {{ BOUNDARY_SOURCE.calculation.scale }} scale (detail ≈
-    {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline).
+    {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline);
+    outlines drawn at {{ BOUNDARY_SOURCE.display.scale }}.
     <template v-if="dataInfo">
       {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
       {{ Math.round(dataInfo.loadMs) }} ms.

@@ -9,6 +9,7 @@ import {
   axisAlignedBox,
   convexHull,
   exteriorPoints,
+  latLonBoxRing,
   makeProjection,
   minAreaRect,
   minSquare,
@@ -17,24 +18,26 @@ import {
   projectShape,
   projectionCenter,
   sphericalArea,
+  sphericalBounds,
   sphericalExtent,
   sphericalPerimeter,
   squareOf,
   type Box,
   type Point,
-  type ProjectionOptions,
 } from './geometry'
-import type { ParamValues, ProjectionId, StateBoundary } from './types'
+import { projectionOptions } from './projections'
+import type { ParamValues, ProjectionId, ResultBox, StateBoundary } from './types'
 
 export interface MeasuredBox {
   width: number
   height: number
-  /** Projected corners (Earth radii) and projection center, for drawing; flat projections only. */
-  corners?: [number, number][]
-  center?: [number, number]
+  /** The box's outline for drawing (see `ResultBox`). */
+  shape: ResultBox
 }
 
 export interface Measured {
+  /** [lon, lat] the state's projection is centered on. */
+  readonly center: [number, number]
   /** m² */
   area: number
   /** m */
@@ -46,7 +49,7 @@ export interface Measured {
 const R = EARTH_RADIUS_M
 
 class FlatMeasured implements Measured {
-  private readonly center: [number, number]
+  readonly center: [number, number]
   private readonly shape
   private _area?: number
   private _perimeter?: number
@@ -56,10 +59,13 @@ class FlatMeasured implements Measured {
   constructor(
     geometry: StateBoundary['geometry'],
     id: Exclude<ProjectionId, 'geodesic'>,
-    options: ProjectionOptions,
+    params: ParamValues,
   ) {
     this.center = projectionCenter(geometry)
-    this.shape = projectShape(makeProjection(id, this.center, options), geometry)
+    this.shape = projectShape(
+      makeProjection(id, this.center, projectionOptions(id, params)),
+      geometry,
+    )
   }
 
   get area() {
@@ -84,8 +90,7 @@ class FlatMeasured implements Measured {
       cached = {
         width: b.width * R,
         height: b.height * R,
-        corners: b.corners.map(([x, y]) => [x, y]),
-        center: this.center,
+        shape: { kind: 'planar', corners: b.corners.map(([x, y]) => [x, y]) },
       }
       this.boxes.set(key, cached)
     }
@@ -97,8 +102,13 @@ class SphericalMeasured implements Measured {
   private _area?: number
   private _perimeter?: number
   private _extent?: { width: number; height: number }
+  private _center?: [number, number]
 
   constructor(private readonly geometry: StateBoundary['geometry']) {}
+
+  get center() {
+    return (this._center ??= projectionCenter(this.geometry))
+  }
 
   get area() {
     return (this._area ??= sphericalArea(this.geometry))
@@ -112,7 +122,11 @@ class SphericalMeasured implements Measured {
     if (rotated) return { unavailable: 'Rotated bounding boxes are not defined in 3D yet.' }
     const e = (this._extent ??= sphericalExtent(this.geometry))
     const side = Math.max(e.width, e.height)
-    return square ? { width: side, height: side } : { ...e }
+    const shape: ResultBox = {
+      kind: 'lonlat',
+      ring: latLonBoxRing(sphericalBounds(this.geometry), square),
+    }
+    return square ? { width: side, height: side, shape } : { ...e, shape }
   }
 }
 
@@ -120,17 +134,14 @@ export class MeasureCache {
   private readonly entries = new Map<string, Measured>()
 
   get(boundary: StateBoundary, projection: ProjectionId, projectionParams: ParamValues): Measured {
-    const options: ProjectionOptions =
-      projection === 'equirectangular' && projectionParams.standardParallel === 'center'
-        ? { standardParallel: 'center' }
-        : {}
+    const options = projectionOptions(projection, projectionParams)
     const key = `${boundary.state.code}|${projection}|${JSON.stringify(options)}`
     let m = this.entries.get(key)
     if (!m) {
       m =
         projection === 'geodesic'
           ? new SphericalMeasured(boundary.geometry)
-          : new FlatMeasured(boundary.geometry, projection, options)
+          : new FlatMeasured(boundary.geometry, projection, projectionParams)
       this.entries.set(key, m)
     }
     return m

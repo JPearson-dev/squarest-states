@@ -8,6 +8,7 @@ import {
   type Projection,
   type ProjectionId,
 } from '@/lib'
+import type { Units } from '@/ui/format'
 import ParamControls from './ParamControls.vue'
 
 defineProps<{ metric: Metric; projectionInfo: Projection }>()
@@ -17,6 +18,7 @@ const projection = defineModel<ProjectionId>('projection', { required: true })
 const params = defineModel<ParamValues>('params', { required: true })
 const projectionParams = defineModel<ParamValues>('projectionParams', { required: true })
 const limit = defineModel<number>('limit', { required: true })
+const units = defineModel<Units>('units', { required: true })
 </script>
 
 <template>
@@ -46,6 +48,14 @@ const limit = defineModel<number>('limit', { required: true })
         <option :value="5">Top 5</option>
         <option :value="10">Top 10</option>
         <option :value="0">All</option>
+      </select>
+    </label>
+
+    <label>
+      Units
+      <select v-model="units">
+        <option value="metric">Kilometers</option>
+        <option value="us">Miles</option>
       </select>
     </label>
   </form>

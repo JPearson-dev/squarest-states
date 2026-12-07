@@ -121,7 +121,7 @@ describe('metrics on real states', () => {
 
   it('includes a drawable box for flat projections', () => {
     const [r] = computeMetric('aspect-ratio', [co], ctx('albers'), cache)
-    expect(r!.box?.corners).toHaveLength(4)
-    expect(r!.box?.center).toHaveLength(2)
+    expect(r!.box?.kind === 'planar' && r!.box.corners).toHaveLength(4)
+    expect(r!.center).toHaveLength(2)
   })
 })

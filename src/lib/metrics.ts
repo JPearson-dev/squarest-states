@@ -93,7 +93,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     if ('unavailable' in b) return b
     return {
       score: Math.min(b.width, b.height) / Math.max(b.width, b.height),
-      details: { width: b.width, height: b.height },
+      details: { area: m.area, ...boxDetails(b) },
       box: b,
     }
   },
@@ -141,8 +141,12 @@ export function computeMetric(
     const r = scorer(measured, ctx.params)
     if ('unavailable' in r)
       return { state: boundary.state, score: null, unavailable: r.unavailable, details: {} }
-    const box =
-      r.box?.corners && r.box.center ? { corners: r.box.corners, center: r.box.center } : undefined
-    return { state: boundary.state, score: r.score, details: r.details, box }
+    return {
+      state: boundary.state,
+      score: r.score,
+      details: r.details,
+      center: measured.center,
+      box: r.box?.shape,
+    }
   })
 }

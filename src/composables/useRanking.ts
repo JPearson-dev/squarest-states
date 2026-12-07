@@ -24,6 +24,8 @@ export function useRanking(
 
   const ranked = shallowRef<RankedResult[]>([])
   const unranked = shallowRef<ReturnType<typeof unavailable>>([])
+  /** The projection the current results were computed in (lags the inputs while computing). */
+  const resultProjection = shallowRef<{ projection: ProjectionId; projectionParams: ParamValues }>()
   const dataInfo = shallowRef<DataInfo>()
   const loading = ref(true)
   const error = ref<string>()
@@ -41,12 +43,14 @@ export function useRanking(
       loading.value = true
       try {
         // Copy params out of Vue's reactive proxy: proxies can't be posted to a worker.
+        const projectionParams = { ...pps }
         const { results } = await client.compute(m.id, {
           projection: p,
-          projectionParams: { ...pps },
+          projectionParams,
           params: { ...ps },
         })
         if (request !== latest) return
+        resultProjection.value = { projection: p, projectionParams }
         ranked.value = rank(results, m.higherIsBetter)
         unranked.value = unavailable(results)
         error.value = undefined
@@ -60,5 +64,5 @@ export function useRanking(
     { immediate: true },
   )
 
-  return { ranked, unranked, dataInfo, loading, error }
+  return { ranked, unranked, resultProjection, dataInfo, loading, error }
 }
