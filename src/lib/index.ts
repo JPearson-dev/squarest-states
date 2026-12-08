@@ -10,7 +10,13 @@ export {
 export { METRICS, getMetric, defaultParams, computeMetric } from './metrics'
 export { rank, unavailable } from './ranking'
 export { MeasureCache, type Measured, type MeasuredBox } from './measure'
-export { drawState, displayProjection, type StateDrawing } from './display'
+export {
+  drawState,
+  displayProjection,
+  type DrawOptions,
+  type Graticule,
+  type StateDrawing,
+} from './display'
 export {
   BOUNDARY_SOURCE,
   parseBoundaries,

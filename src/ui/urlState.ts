@@ -5,6 +5,7 @@
 import {
   METRICS,
   PROJECTIONS,
+  STATES,
   defaultParams,
   defaultProjectionParams,
   getMetric,
@@ -24,6 +25,8 @@ export interface PickerState {
   /** Rows to show; 0 = all. */
   limit: number
   units: Units
+  /** USPS code of the state whose detail view is open. */
+  selected?: string
 }
 
 export const DEFAULT_STATE: Omit<PickerState, 'params' | 'projectionParams'> = {
@@ -72,6 +75,7 @@ export function readState(q: URLSearchParams): PickerState {
     projectionParams: readParams(proj.params, defaultProjectionParams(proj), q),
     limit: show !== null && show in LIMITS ? LIMITS[show]! : DEFAULT_STATE.limit,
     units: units === 'us' || units === 'metric' ? units : DEFAULT_STATE.units,
+    selected: STATES.find((s) => s.code === q.get('state')?.toUpperCase())?.code,
   }
 }
 
@@ -83,5 +87,6 @@ export function writeState(s: PickerState): URLSearchParams {
   writeParams(getProjection(s.projection).params, s.projectionParams, q)
   if (s.limit !== DEFAULT_STATE.limit) q.set('show', s.limit === 0 ? 'all' : String(s.limit))
   if (s.units !== DEFAULT_STATE.units) q.set('units', s.units)
+  if (s.selected) q.set('state', s.selected)
   return q
 }

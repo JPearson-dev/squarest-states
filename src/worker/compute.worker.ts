@@ -2,15 +2,18 @@
  * Runs boundary loading and metric calculation off the UI thread. Holds the parsed boundaries
  * for the life of the page so switching metric or option doesn't reload them.
  */
+// Import the specific modules, not the `@/lib` barrel: in dev, a change to any module the worker
+// imports makes Vite reload the whole page (workers can't be hot-updated), so going through the
+// barrel would turn every edit to UI-only lib code (e.g. display.ts) into a full reload.
 import {
   CALCULATION_MAX_SEGMENT_DEGREES,
-  computeMetric,
-  MeasureCache,
   countPositions,
   parseBoundaries,
   type BoundaryTopology,
-  type StateBoundary,
-} from '@/lib'
+} from '@/lib/boundaries'
+import { MeasureCache } from '@/lib/measure'
+import { computeMetric } from '@/lib/metrics'
+import type { StateBoundary } from '@/lib/types'
 import type { WorkerRequest, WorkerResponse } from './protocol'
 
 let boundaries: StateBoundary[] | undefined

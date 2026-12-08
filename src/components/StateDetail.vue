@@ -31,12 +31,14 @@ function projectionLabel(p: Projection, values: ParamValues): string {
   return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
 }
 const emit = defineEmits<{ close: [] }>()
+/** Show latitude/longitude lines; kept by the parent so it persists across states. */
+const graticule = defineModel<boolean>('graticule', { default: false })
 
 const dialog = ref<HTMLDialogElement>()
+// Also watches the element, so a selection restored from the URL opens once the dialog mounts.
 watch(
-  () => props.result,
-  (r) => {
-    const el = dialog.value
+  [() => props.result, dialog],
+  ([r, el]) => {
     if (!el) return
     // jsdom (tests) doesn't implement showModal.
     if (r && !el.open) el.showModal?.()
@@ -65,6 +67,13 @@ function onClick(e: MouseEvent) {
         <strong>{{ result.score === null ? 'not ranked' : result.score.toFixed(4) }}</strong>
         <template v-if="result.unavailable"> — {{ result.unavailable }}</template>
       </p>
+      <label class="toggle">
+        <input v-model="graticule" type="checkbox" /> Latitude and longitude lines<template
+          v-if="graticule && drawing?.graticule"
+        >
+          (every {{ drawing.graticule.step }}°)</template
+        >
+      </label>
       <div class="figure">
         <StateOutline
           v-if="drawing"
@@ -128,6 +137,11 @@ h2 {
 }
 .score {
   margin: 0.25rem 0 0.75rem;
+}
+.toggle {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.9em;
 }
 .figure {
   height: min(22rem, 60vh);

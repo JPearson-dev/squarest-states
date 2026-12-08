@@ -84,4 +84,45 @@ describe('drawState', () => {
     const near = drawState(shape(square(-100, 40, 2), square(-97.9, 40, 0.01)), none, 'local', {})
     expect(near.markers).toHaveLength(0)
   })
+
+  it('adds latitude/longitude lines only when asked, labelled in degrees', () => {
+    const none = { center: undefined, box: undefined }
+    expect(drawState(geometry, none, 'local', {}).graticule).toBeUndefined()
+    const g = drawState(geometry, none, 'albers', {}, { graticule: true }).graticule!
+    // About 1.5° across, so lines every 0.25° (at most 8 across).
+    expect(g.step).toBe(0.25)
+    const texts = g.labels.map((l) => l.text)
+    expect(texts).toContain('40°N')
+    expect(texts).toContain('40.5°N')
+    expect(texts.some((t) => /^\d+(\.\d+)?°W$/.test(t))).toBe(true)
+  })
+
+  it('wraps unwrapped longitudes past 180° back into east longitudes', () => {
+    // Like Alaska's western Aleutians, stored as < −180°.
+    const west: MultiPolygon = rewindForD3({
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [-183, 52],
+            [-178, 52],
+            [-178, 54],
+            [-183, 54],
+            [-183, 52],
+          ],
+        ],
+      ],
+    })
+    const g = drawState(
+      west,
+      { center: undefined, box: undefined },
+      'local',
+      {},
+      { graticule: true },
+    ).graticule!
+    const texts = g.labels.map((l) => l.text)
+    expect(texts).toContain('177°E')
+    expect(texts).toContain('180°')
+    expect(texts).toContain('179°W')
+  })
 })

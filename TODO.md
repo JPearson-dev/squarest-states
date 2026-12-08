@@ -48,7 +48,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [x] Draw a small SVG outline of each state in its row, with the bounding box overlaid (rotated when relevant). Open a larger view in a modal on click.
 - [x] Remove the "placeholder scores" notice.
 - [x] Optional: keep picker state in the URL so rankings can be linked.
-- [ ] Control on modal to show longitude and latitude. Might have options for both major and minor lines. Probably use consistent definitions despite differing sizes of states, but might hide the major lines if not relevant for a particular projection.
+- [x] Control on modal to show longitude and latitude. Might have options for both major and minor lines. Probably use consistent definitions despite differing sizes of states, but might hide the major lines if not relevant for a particular projection.
 - [ ] Consider option to show the state with it's bounding box on a national map.
 
 ## 5. Metric decisions (once rankings can be visualized)

@@ -8,12 +8,14 @@ import {
   getMetric,
   getProjection,
   STATES,
+  type DrawOptions,
   type MetricResult,
   type StateDrawing,
 } from '@/lib'
 import { useOutlines } from './composables/useOutlines'
 import { useRanking } from './composables/useRanking'
 import { readState, writeState } from './ui/urlState'
+import { useStoredFlag } from './ui/storedFlag'
 import ControlsPanel from './components/ControlsPanel.vue'
 import RankingList from './components/RankingList.vue'
 import StateDetail from './components/StateDetail.vue'
@@ -24,6 +26,8 @@ const metricId = ref(initial.metricId)
 const projection = ref(initial.projection)
 const limit = ref(initial.limit)
 const units = ref(initial.units)
+/** The state whose detail view is open; in the URL so it survives reloads and can be linked. */
+const selectedCode = ref(initial.selected)
 
 const metric = computed(() => getMetric(metricId.value))
 const params = ref(initial.params)
@@ -34,7 +38,7 @@ const projectionParams = ref(initial.projectionParams)
 watch(projectionInfo, (p) => (projectionParams.value = defaultProjectionParams(p)))
 
 watch(
-  [metricId, projection, params, projectionParams, limit, units],
+  [metricId, projection, params, projectionParams, limit, units, selectedCode],
   () => {
     const q = writeState({
       metricId: metricId.value,
@@ -43,6 +47,7 @@ watch(
       projectionParams: projectionParams.value,
       limit: limit.value,
       units: units.value,
+      selected: selectedCode.value,
     }).toString()
     history.replaceState(history.state, '', q ? `?${q}` : location.pathname)
   },
@@ -71,10 +76,10 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
 
 // Draw in the projection the results came from, not the picker's: they differ while a new
 // projection is computing, and boxes only line up with outlines in their own projection.
-function draw(r: MetricResult): StateDrawing | undefined {
+function draw(r: MetricResult, options?: DrawOptions): StateDrawing | undefined {
   const outline = outlines.value.get(r.state.code)
   const p = resultProjection.value
-  return outline && p && drawState(outline, r, p.projection, p.projectionParams)
+  return outline && p && drawState(outline, r, p.projection, p.projectionParams, options)
 }
 const drawings = computed(() => {
   const map = new Map<string, StateDrawing>()
@@ -85,14 +90,16 @@ const drawings = computed(() => {
   return map
 })
 
-const selectedCode = ref<string>()
 const selected = computed(
   () =>
     selectedCode.value &&
     (ranked.value.find((r) => r.state.code === selectedCode.value) ??
       unranked.value.find((r) => r.state.code === selectedCode.value)),
 )
-const selectedDrawing = computed(() => (selected.value ? draw(selected.value) : undefined))
+const showGraticule = useStoredFlag('graticule')
+const selectedDrawing = computed(() =>
+  selected.value ? draw(selected.value, { graticule: showGraticule.value }) : undefined,
+)
 const resultProjectionInfo = computed(() =>
   resultProjection.value ? getProjection(resultProjection.value.projection) : projectionInfo.value,
 )
@@ -147,6 +154,7 @@ const resultProjectionInfo = computed(() =>
     :metric="metric"
     :projection-info="resultProjectionInfo"
     :projection-params="resultProjection?.projectionParams ?? projectionParams"
+    v-model:graticule="showGraticule"
     :units="units"
     @close="selectedCode = undefined"
   />

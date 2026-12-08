@@ -24,6 +24,7 @@ const emit = defineEmits<{ select: [code: string] }>()
             v-if="drawings.get(r.state.code)"
             :drawing="drawings.get(r.state.code)!"
             :label="`Outline of ${r.state.name}`"
+            compact
           />
         </span>
         <span class="name">
