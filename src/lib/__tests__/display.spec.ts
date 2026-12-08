@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MultiPolygon } from 'geojson'
 import { computeMetric } from '../metrics'
-import { drawState } from '../display'
+import { drawState, thin } from '../display'
 import { rewindForD3 } from '../boundaries/normalize'
 import type { StateBoundary } from '../types'
 
@@ -124,5 +124,59 @@ describe('drawState', () => {
     expect(texts).toContain('177°E')
     expect(texts).toContain('180°')
     expect(texts).toContain('179°W')
+  })
+})
+
+describe('thin', () => {
+  it('drops points within the tolerance of the last kept point, keeping the ring closed', () => {
+    const ring: [number, number][] = [
+      [0, 0],
+      [0.1, 0],
+      [1, 0],
+      [1, 0.05],
+      [1, 1],
+      [0, 1],
+      [0, 0],
+    ]
+    expect(thin(ring, 0.5)).toEqual([
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [0, 0],
+    ])
+  })
+
+  it('keeps rings that would collapse below a triangle whole', () => {
+    const islet: [number, number][] = [
+      [0, 0],
+      [0.01, 0],
+      [0.01, 0.01],
+      [0, 0.01],
+      [0, 0],
+    ]
+    expect(thin(islet, 1)).toEqual(islet)
+  })
+
+  it('thins dense outlines when drawState is given a detail level', () => {
+    const dense: MultiPolygon = rewindForD3({
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            ...Array.from({ length: 201 }, (_, i) => [-100 + i * 0.01, 40] as [number, number]),
+            [-98, 41],
+            [-100, 41],
+            [-100, 40],
+          ],
+        ],
+      ],
+    })
+    const points = (d: string) => d.match(/[ML]/g)!.length
+    const r = { center: [-99, 40.5] as [number, number] }
+    const full = drawState(dense, r, 'local', {})
+    const thinned = drawState(dense, r, 'local', {}, { detail: 20 })
+    expect(points(full.outline)).toBeGreaterThan(200)
+    expect(points(thinned.outline)).toBeLessThan(40)
   })
 })

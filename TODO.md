@@ -70,6 +70,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [ ] Build-time precomputation of metric results (the site keeps computing live as well), for a faster first load or for expensive metrics.
 - [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan, Hawaii and island-heavy coastal states.
 - [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects.
+- [ ] Show official figures next to computed ones, e.g. Census land and water area (ALAND/AWATER, already in the boundary data) beside the computed area.
 - [ ] State Plane Coordinate System projection.
 - [ ] "Include water territory" boundary option.
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.

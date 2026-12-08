@@ -22,11 +22,11 @@ export type FlatProjectionId = Exclude<ProjectionId, 'geodesic'>
 
 export interface ProjectionOptions {
   /**
-   * Equirectangular only. `equator` (default) is raw lat/long; `center` uses the state's centroid
+   * Equirectangular only. `equator` (default) is raw lat/long; `centroid` uses the state's centroid
    * latitude, scaling east–west distances by its cosine so proportions are roughly true while
    * lat/long borders stay straight.
    */
-  standardParallel?: 'equator' | 'center'
+  standardParallel?: 'equator' | 'centroid'
 }
 
 /** The point each state's projection is centered on: its spherical centroid, [lon, lat]. */
@@ -58,7 +58,7 @@ export function makeProjection(
     case 'mercator':
       return geoMercator().rotate([-lon, 0]).scale(1).translate([0, 0])
     case 'equirectangular': {
-      if (options.standardParallel !== 'center')
+      if (options.standardParallel !== 'centroid')
         return geoEquirectangular().rotate([-lon, 0]).scale(1).translate([0, 0])
       // Equidistant cylindrical with standard parallel φ₀: x = λ·cos φ₀, y = φ.
       const k = Math.cos((lat * Math.PI) / 180)

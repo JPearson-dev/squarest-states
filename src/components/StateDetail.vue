@@ -8,7 +8,9 @@ import {
   type Projection,
   type StateDrawing,
 } from '@/lib'
+import { boxNote } from '@/ui/boxNote'
 import { detailRows, type Units } from '@/ui/format'
+import HoverTip from './HoverTip.vue'
 import StateOutline from './StateOutline.vue'
 
 const props = defineProps<{
@@ -84,15 +86,20 @@ function onClick(e: MouseEvent) {
       <dl>
         <template v-for="row in detailRows(result.details, units)" :key="row.label">
           <dt>{{ row.label }}</dt>
-          <dd>{{ row.value }}</dd>
+          <dd>
+            <HoverTip :tip="row.exact">{{ row.value }}</HoverTip>
+          </dd>
         </template>
       </dl>
       <p class="note">
         Measured in the {{ projectionLabel(projectionInfo, projectionParams) }}.
         {{ measurementNote(projectionInfo.id, projectionParams) }}
-        The outline is the 1:500k boundary simplified for drawing; the box is computed from the full
-        1:500k data<template v-if="projectionInfo.id === 'geodesic'"
-          >, and is a latitude/longitude box shown in the local projection</template
+        <template v-for="(part, i) in boxNote(result, projectionInfo.id, projectionParams, units)" :key="i"
+          ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{ part.text }}</HoverTip
+          ><template v-else>{{ part.text }}</template></template
+        >
+        The outline and box both come from the 1:500k data<template v-if="projectionInfo.id === 'geodesic'"
+          >; the box is drawn in the local projection</template
         >.<template v-if="drawing?.markers.length">
           Dotted gray circles mark remote islands hard to see at this scale.</template
         >

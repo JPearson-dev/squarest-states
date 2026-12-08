@@ -42,6 +42,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   try {
     if (msg.type === 'init') return await init(msg.id, msg.dataUrl)
     if (!boundaries) throw new Error('Boundary data is not loaded yet')
+    if (msg.type === 'outline') {
+      const b = boundaries.find((s) => s.state.code === msg.code)
+      if (!b) throw new Error(`Unknown state ${msg.code}`)
+      return reply({ type: 'outline', id: msg.id, geometry: b.geometry })
+    }
     const t0 = performance.now()
     const results = computeMetric(msg.metricId, boundaries, msg.ctx, cache)
     reply({ type: 'results', id: msg.id, results, computeMs: performance.now() - t0 })

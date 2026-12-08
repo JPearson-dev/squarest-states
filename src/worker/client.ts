@@ -1,4 +1,5 @@
 /** Promise-based wrapper around the compute worker, for use from the UI. */
+import type { MultiPolygon } from 'geojson'
 import { BOUNDARY_SOURCE, type ComputeContext, type MetricId, type MetricResult } from '@/lib'
 import type { WorkerRequest, WorkerResponse } from './protocol'
 
@@ -48,6 +49,14 @@ export class ComputeClient {
     const r = await this.send({ type: 'compute', id: 0, metricId, ctx })
     if (r.type !== 'results') throw new Error(`Unexpected reply: ${r.type}`)
     return { results: r.results, computeMs: r.computeMs }
+  }
+
+  /** A state's full-resolution boundary, as used for calculations. */
+  async outline(code: string): Promise<MultiPolygon> {
+    await this.ready
+    const r = await this.send({ type: 'outline', id: 0, code })
+    if (r.type !== 'outline') throw new Error(`Unexpected reply: ${r.type}`)
+    return r.geometry
   }
 
   terminate() {

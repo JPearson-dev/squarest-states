@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import { boxNote as boxNoteParts, dms } from '../boxNote'
+
+/** The note's text, joined. */
+const boxNote = (...args: Parameters<typeof boxNoteParts>) =>
+  boxNoteParts(...args)
+    .map((p) => p.text)
+    .join('')
+
+const lonlat = (south: number, north: number) => ({
+  kind: 'lonlat' as const,
+  ring: [
+    [-10, north],
+    [10, north],
+    [10, south],
+    [-10, south],
+    [-10, north],
+  ] as [number, number][],
+})
+const planar = (corners: [number, number][]) => ({ kind: 'planar' as const, corners })
+const axisBox = planar([
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+])
+
+describe('boxNote', () => {
+  it('names the middle parallel in 3D and the widths along the box edges', () => {
+    const note = boxNote(
+      { box: lonlat(50, 70), center: [0, 60], details: { boxWidth: 1000e3, boxHeight: 1 } },
+      'geodesic',
+      {},
+      'metric',
+    )
+    expect(note).toContain('along 60.0°N')
+    // Scales with cos(latitude): cos 50° / cos 60° ≈ 1.286, cos 70° / cos 60° ≈ 0.684.
+    expect(note).toContain('(50.0°N) it would be 1,286 km')
+    expect(note).toContain('(70.0°N) 684 km')
+  })
+
+  it('gives the Albers scale and tilt at the center', () => {
+    const note = boxNote(
+      { box: axisBox, center: [-152.4, 63.9], details: { boxWidth: 1, boxHeight: 1 } },
+      'albers',
+      {},
+      'us',
+    )
+    expect(note).toMatch(/stretched by about 18%/)
+    expect(note).toMatch(/turned about 34° from north/)
+  })
+
+  it('leaves out the Albers tilt near 96°W and says when the box is rotated', () => {
+    const rotated = planar([
+      [0, 0],
+      [1, 1],
+      [0, 2],
+      [-1, 1],
+    ])
+    const note = boxNote(
+      { box: rotated, center: [-98, 39], details: { boxWidth: 1, boxHeight: 1 } },
+      'albers',
+      {},
+      'us',
+    )
+    expect(note).toContain("rotated box's sides")
+    expect(note).not.toContain('turned')
+  })
+
+  it('gives the stretch for raw lat/long and is empty without a box', () => {
+    const r = { box: axisBox, center: [0, 60] as [number, number], details: { boxWidth: 1 } }
+    expect(boxNote(r, 'equirectangular', {}, 'us')).toContain('appear 2.0× their ground length')
+    expect(boxNote({ details: {} }, 'local', {}, 'us')).toBe('')
+  })
+
+  it('gives coordinates a hover tip with their unrounded value', () => {
+    const parts = boxNoteParts(
+      { box: lonlat(51.2167, 71.3953), center: [0, 60], details: { boxWidth: 3e6, boxHeight: 1 } },
+      'geodesic',
+      {},
+      'us',
+    )
+    expect(parts.find((p) => p.text === '61.3°N')?.title).toBe('61°18′22″N (61.3060°N)')
+    // Three latitudes and the two edge widths.
+    expect(parts.filter((p) => p.title)).toHaveLength(5)
+    expect(parts.find((p) => p.text.endsWith(' mi'))?.title).toMatch(/^[\d,]+\.\d+ mi$/)
+  })
+
+  it('defines centroid in a prose tip', () => {
+    const parts = boxNoteParts(
+      { box: axisBox, center: [-105.5, 39], details: { boxWidth: 1, boxHeight: 1 } },
+      'local',
+      {},
+      'us',
+    )
+    const centroid = parts.find((p) => p.text === 'centroid')
+    expect(centroid).toMatchObject({ prose: true, title: expect.stringMatching(/center of its area/) })
+    expect(parts.find((p) => p.text === '39.0°N')?.prose).toBeUndefined()
+  })
+
+  it('carries rounding through minutes and seconds', () => {
+    expect(dms(59.99999)).toBe('60°00′00″')
+    expect(dms(-0.5)).toBe('0°30′00″')
+  })
+})

@@ -52,7 +52,7 @@ describe('Colorado aspect ratio (≈ 7° × 4° at 39°N)', () => {
   it('is ≈ 1.36 in equirectangular with the standard parallel at the state', () => {
     const g = get('CO').geometry
     const proj = makeProjection('equirectangular', projectionCenter(g), {
-      standardParallel: 'center',
+      standardParallel: 'centroid',
     })
     const box = axisAlignedBox(exteriorPoints(projectShape(proj, g)))
     expect(box.width / box.height).toBeCloseTo(1.36, 1)

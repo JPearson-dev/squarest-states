@@ -7,7 +7,7 @@ export const PROJECTIONS: readonly Projection[] = [
     id: 'geodesic',
     name: '3D (geodesic)',
     description:
-      'Measure on the globe itself, with no flattening. Width and height are measured along the central meridian and parallel.',
+      "Measure on the globe itself, with no flattening. Height is the latitude span; width is the longitude span measured along the parallel halfway between the state's northern and southern extremes.",
     equalArea: true,
     params: [],
   },
@@ -48,7 +48,7 @@ export const PROJECTIONS: readonly Projection[] = [
         label: 'Standard parallel',
         options: [
           { value: 'equator', label: 'Equator (raw lat/long)' },
-          { value: 'center', label: "State's center latitude" },
+          { value: 'centroid', label: "State's centroid latitude" },
         ],
         default: 'equator',
       },
@@ -68,8 +68,8 @@ export function defaultProjectionParams(projection: Projection): ParamValues {
 
 /** Translate a projection's UI params into geometry options. */
 export function projectionOptions(id: ProjectionId, params: ParamValues): ProjectionOptions {
-  return id === 'equirectangular' && params.standardParallel === 'center'
-    ? { standardParallel: 'center' }
+  return id === 'equirectangular' && params.standardParallel === 'centroid'
+    ? { standardParallel: 'centroid' }
     : {}
 }
 
@@ -80,8 +80,8 @@ export function projectionOptions(id: ProjectionId, params: ParamValues): Projec
 export function measurementNote(id: ProjectionId, params: ParamValues): string {
   if (id === 'mercator')
     return "Mercator isn't equal-area: it enlarges areas by about 1/cos²(latitude) (about 1.7× at 40°N), so lengths and areas are as they appear on that map, not on the ground."
-  if (id === 'equirectangular' && params.standardParallel === 'center')
-    return "With the standard parallel at the state's center latitude, east–west lengths are true along that latitude and stretched or shrunk away from it, but the errors north and south largely cancel: each state's total area is within 0.2% of true (Alaska 1.2%)."
+  if (id === 'equirectangular' && params.standardParallel === 'centroid')
+    return "With the standard parallel at the latitude of the state's centroid (the center of its area), east–west lengths are true along that latitude and stretched or shrunk away from it, but the errors north and south largely cancel: each state's total area is within 0.2% of true (Alaska 1.2%)."
   if (id === 'equirectangular')
     return 'With the equator as the standard parallel, east–west lengths and areas are enlarged by about 1/cos(latitude) (about 1.3× at 40°N), so they are as they appear on that map, not on the ground.'
   return ''

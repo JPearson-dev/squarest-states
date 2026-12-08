@@ -58,6 +58,11 @@ export interface Graticule {
 export interface DrawOptions {
   /** Add latitude/longitude lines. */
   graticule?: boolean
+  /**
+   * Drop outline points closer than `1 / detail` of the drawing's size to the previous kept
+   * point. Lets full-resolution boundaries be drawn without paths far denser than the screen.
+   */
+  detail?: number
 }
 
 /** Candidate spacings, in degrees; the smallest giving at most `MAX_LINES` across is used. */
@@ -174,8 +179,8 @@ export function drawState(
 ): StateDrawing {
   const center = result.center ?? projectionCenter(outline)
   const proj = displayProjection(projection, center, projectionParams)
-  const parts = projectShape(proj, outline)
-  const rings = parts.flat()
+  let parts = projectShape(proj, outline)
+  let rings = parts.flat()
 
   let boxRing: Point[] | undefined
   if (result.box?.kind === 'planar') boxRing = result.box.corners
@@ -183,6 +188,11 @@ export function drawState(
 
   const { minX, minY, maxX, maxY } = boundsOf(boxRing ? [...rings, boxRing] : rings)
   const size = Math.max(maxX - minX, maxY - minY) || 1
+  if (options.detail) {
+    const tolerance = size / options.detail
+    parts = parts.map((p) => p.map((ring) => thin(ring, tolerance)))
+    rings = parts.flat()
+  }
   const pad = size * 0.04
   // Coordinates are in Earth radii (a state is ~0.01–0.3 across), so round relative to its size.
   const digits = Math.max(0, Math.ceil(-Math.log10(size / 2000)))
@@ -214,6 +224,22 @@ export function drawState(
     ).map(({ cx, cy }) => ({ cx: n(cx), cy: n(cy) })),
     markerRadius: n(size * MARKER_RADIUS),
   }
+}
+
+/**
+ * Drop points within `tolerance` of the last kept point, always keeping the ring's last point.
+ * Rings that would fall below a triangle are kept whole, so tiny islands don't vanish.
+ */
+export function thin(ring: readonly Point[], tolerance: number): Point[] {
+  if (ring.length <= 4) return [...ring]
+  const kept: Point[] = [ring[0]!]
+  for (let i = 1; i < ring.length - 1; i++) {
+    const p = ring[i]!
+    const q = kept[kept.length - 1]!
+    if (Math.abs(p[0] - q[0]) >= tolerance || Math.abs(p[1] - q[1]) >= tolerance) kept.push(p)
+  }
+  kept.push(ring[ring.length - 1]!)
+  return kept.length >= 4 ? kept : [...ring]
 }
 
 /**

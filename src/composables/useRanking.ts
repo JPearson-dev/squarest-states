@@ -64,5 +64,8 @@ export function useRanking(
     { immediate: true },
   )
 
-  return { ranked, unranked, resultProjection, dataInfo, loading, error }
+  /** A state's full-resolution boundary from the worker, for the detail view. */
+  const fullOutline = (code: string) => client.outline(code)
+
+  return { ranked, unranked, resultProjection, dataInfo, loading, error, fullOutline }
 }

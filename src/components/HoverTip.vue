@@ -1,0 +1,184 @@
+<script setup lang="ts">
+/**
+ * Inline text with a custom tooltip: opens 0.1 s after hover (native `title` tips are slow and
+ * inconsistent), on keyboard focus, or pinned open by a click or tap. Escape, or a click
+ * elsewhere, closes it. Positioned in viewport coordinates so it isn't clipped by scrolling
+ * containers such as the detail dialog.
+ */
+import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
+
+const props = defineProps<{
+  tip: string
+  /** Text rather than a value: wraps, and keeps the normal line box for descenders. */
+  prose?: boolean
+}>()
+
+const SHOW_DELAY_MS = 100
+/** Lets the pointer cross the gap between the text and the tip without closing it. */
+const HIDE_DELAY_MS = 150
+const MARGIN = 8
+
+const id = useId()
+const anchor = ref<HTMLElement>()
+const bubble = ref<HTMLElement>()
+const open = ref(false)
+const pinned = ref(false)
+const pos = ref({ left: 0, top: 0, below: false })
+let timer: ReturnType<typeof setTimeout> | undefined
+
+async function place() {
+  const a = anchor.value?.getBoundingClientRect()
+  if (!a) return
+  pos.value = { left: a.left + a.width / 2, top: a.top, below: false }
+  await nextTick()
+  const el = bubble.value
+  if (!el) return
+  if (props.prose) shrinkToText(el)
+  const b = el.getBoundingClientRect()
+  // Keep it on screen: clamp horizontally, and flip below the text if there's no room above.
+  const half = b.width / 2
+  const left = Math.min(Math.max(pos.value.left, MARGIN + half), innerWidth - MARGIN - half)
+  const below = a.top - b.height - MARGIN < 0
+  pos.value = { left, top: below ? a.bottom : a.top, below }
+}
+
+/**
+ * Narrow a wrapped tip to its longest line. Once text wraps, CSS sizes the box to its maximum
+ * width, not to the lines (more visibly so with balanced lines), leaving a gap on the right.
+ */
+function shrinkToText(el: HTMLElement) {
+  el.style.width = ''
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  const rects = [...range.getClientRects()]
+  if (rects.length < 2) return
+  const textWidth = Math.max(...rects.map((r) => r.right)) - Math.min(...rects.map((r) => r.left))
+  const style = getComputedStyle(el)
+  const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+  el.style.width = `${Math.ceil(textWidth + padding)}px`
+}
+
+function setOpen(value: boolean) {
+  open.value = value
+  if (value) {
+    void place()
+    addEventListener('scroll', onScroll, true)
+    addEventListener('resize', onScroll)
+    document.addEventListener('pointerdown', onOutside, true)
+    document.addEventListener('keydown', onKey, true)
+  } else {
+    pinned.value = false
+    removeListeners()
+  }
+}
+
+function later(fn: () => void, ms: number) {
+  clearTimeout(timer)
+  timer = setTimeout(fn, ms)
+}
+const onEnter = () => later(() => setOpen(true), open.value ? 0 : SHOW_DELAY_MS)
+const onLeave = () => later(() => !pinned.value && setOpen(false), HIDE_DELAY_MS)
+function onClick() {
+  clearTimeout(timer)
+  pinned.value = !pinned.value || !open.value
+  setOpen(pinned.value)
+}
+const onScroll = () => void place()
+function onOutside(e: PointerEvent) {
+  if (!anchor.value?.contains(e.target as Node)) setOpen(false)
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return
+  // Close the tip, not the dialog around it.
+  e.stopPropagation()
+  e.preventDefault()
+  setOpen(false)
+}
+function removeListeners() {
+  removeEventListener('scroll', onScroll, true)
+  removeEventListener('resize', onScroll)
+  document.removeEventListener('pointerdown', onOutside, true)
+  document.removeEventListener('keydown', onKey, true)
+}
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  removeListeners()
+})
+</script>
+
+<template>
+  <span
+    ref="anchor"
+    class="tip-anchor"
+    :class="{ pinned }"
+    tabindex="0"
+    :aria-describedby="open ? id : undefined"
+    @mouseenter="onEnter"
+    @mouseleave="onLeave"
+    @focus="setOpen(true)"
+    @blur="!pinned && setOpen(false)"
+    @click="onClick"
+    ><slot /><span
+      v-if="open"
+      :id="id"
+      ref="bubble"
+      role="tooltip"
+      class="tip"
+      :class="{ below: pos.below, prose }"
+      :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
+      @click.stop
+      >{{ tip }}</span
+    ></span
+  >
+</template>
+
+<style scoped>
+.tip-anchor {
+  /* The muted text color, so values in normal text don't get a heavy underline. */
+  text-decoration: underline dotted var(--color-text-muted);
+  text-underline-offset: 0.15em;
+  cursor: help;
+}
+.tip-anchor.pinned {
+  text-decoration-style: solid;
+}
+.tip-anchor:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+.tip {
+  position: fixed;
+  z-index: 10;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  background: var(--color-tip-bg);
+  color: var(--color-tip-text);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  /* Values: center the text on its capitals and digits rather than the font's full line box,
+     which leaves room for descenders below and so made numbers look high. Browsers without
+     text-box fall back to a tight line. Prose tips (below) keep the normal box. */
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: text;
+  user-select: text;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+.tip.prose {
+  padding: 0.3rem 0.5rem;
+  /* A fixed element's width otherwise shrinks to the space right of its left edge. */
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 16px));
+  line-height: 1.35;
+  text-box: none;
+  white-space: normal;
+  text-wrap: balance;
+}
+.tip.below {
+  transform: translate(-50%, 6px);
+}
+</style>

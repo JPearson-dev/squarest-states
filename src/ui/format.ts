@@ -5,13 +5,36 @@ export type Units = 'metric' | 'us'
 
 const M_PER_MI = 1609.344
 const fmt = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 })
+const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const twoDecimals = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 
+const lengthIn = (meters: number, units: Units) =>
+  units === 'us' ? { v: meters / M_PER_MI, unit: 'mi' } : { v: meters / 1000, unit: 'km' }
+const areaIn = (m2: number, units: Units) =>
+  units === 'us' ? { v: m2 / M_PER_MI ** 2, unit: 'mi²' } : { v: m2 / 1e6, unit: 'km²' }
+
+/** Whole units or 3 significant figures, whichever is more precise (1,394 mi; 61.9 km). */
 export function formatLength(meters: number, units: Units): string {
-  return units === 'us' ? `${fmt.format(meters / M_PER_MI)} mi` : `${fmt.format(meters / 1000)} km`
+  const { v, unit } = lengthIn(meters, units)
+  return `${(Math.abs(v) >= 100 ? whole : fmt).format(v)} ${unit}`
 }
 
+/** 3 significant figures (583,000 mi²). */
 export function formatArea(m2: number, units: Units): string {
-  return units === 'us' ? `${fmt.format(m2 / M_PER_MI ** 2)} mi²` : `${fmt.format(m2 / 1e6)} km²`
+  const { v, unit } = areaIn(m2, units)
+  return `${fmt.format(v)} ${unit}`
+}
+
+/** A length with more digits than shown, for hover tips: to 0.01 of the unit. */
+export function exactLength(meters: number, units: Units): string {
+  const { v, unit } = lengthIn(meters, units)
+  return `${twoDecimals.format(v)} ${unit}`
+}
+
+/** An area with more digits than shown, for hover tips: whole units, or 0.01 below 100. */
+export function exactArea(m2: number, units: Units): string {
+  const { v, unit } = areaIn(m2, units)
+  return `${(Math.abs(v) >= 100 ? whole : twoDecimals).format(v)} ${unit}`
 }
 
 /** Box size as "W × H unit". */
@@ -40,10 +63,14 @@ const LABELS: { key: keyof ResultDetails; label: string; kind: 'length' | 'area'
   { key: 'idealPerimeter', label: 'Border of a square with the same area', kind: 'length' },
 ]
 
-/** All available quantities as label/value pairs, in a fixed order. */
-export function detailRows(d: ResultDetails, units: Units): { label: string; value: string }[] {
+/** All available quantities as label/value pairs, in a fixed order, with a more exact value. */
+export function detailRows(
+  d: ResultDetails,
+  units: Units,
+): { label: string; value: string; exact: string }[] {
   return LABELS.filter(({ key }) => d[key] !== undefined).map(({ key, label, kind }) => ({
     label,
     value: kind === 'area' ? formatArea(d[key]!, units) : formatLength(d[key]!, units),
+    exact: kind === 'area' ? exactArea(d[key]!, units) : exactLength(d[key]!, units),
   }))
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
+import type { MultiPolygon } from 'geojson'
 import {
   BOUNDARY_SOURCE,
   defaultParams,
@@ -54,7 +55,7 @@ watch(
   { deep: true },
 )
 
-const { ranked, unranked, resultProjection, dataInfo, loading, error } = useRanking(
+const { ranked, unranked, resultProjection, dataInfo, loading, error, fullOutline } = useRanking(
   metric,
   projection,
   projectionParams,
@@ -76,8 +77,11 @@ const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.valu
 
 // Draw in the projection the results came from, not the picker's: they differ while a new
 // projection is computing, and boxes only line up with outlines in their own projection.
-function draw(r: MetricResult, options?: DrawOptions): StateDrawing | undefined {
-  const outline = outlines.value.get(r.state.code)
+function draw(
+  r: MetricResult,
+  options?: DrawOptions,
+  outline = outlines.value.get(r.state.code),
+): StateDrawing | undefined {
   const p = resultProjection.value
   return outline && p && drawState(outline, r, p.projection, p.projectionParams, options)
 }
@@ -97,9 +101,36 @@ const selected = computed(
       unranked.value.find((r) => r.state.code === selectedCode.value)),
 )
 const showGraticule = useStoredFlag('graticule')
-const selectedDrawing = computed(() =>
-  selected.value ? draw(selected.value, { graticule: showGraticule.value }) : undefined,
+
+/**
+ * The selected state's full-resolution boundary. The simplified display outlines lose too much
+ * of small states (Rhode Island, Delaware) drawn at modal size, so the modal swaps to this once
+ * the worker sends it, thinned to screen resolution.
+ */
+const detailOutline = shallowRef<{ code: string; geometry: MultiPolygon }>()
+watch(
+  selectedCode,
+  (code) => {
+    if (!code || detailOutline.value?.code === code) return
+    fullOutline(code).then(
+      (geometry) => {
+        if (selectedCode.value === code) detailOutline.value = { code, geometry }
+      },
+      () => {}, // keep the simplified outline
+    )
+  },
+  { immediate: true },
 )
+/** Points closer than this fraction of the drawing are merged: about half a device pixel at 2× in the modal. */
+const DETAIL_RESOLUTION = 1500
+const selectedDrawing = computed(() => {
+  const r = selected.value
+  if (!r) return undefined
+  const full = detailOutline.value?.code === r.state.code ? detailOutline.value.geometry : undefined
+  return full
+    ? draw(r, { graticule: showGraticule.value, detail: DETAIL_RESOLUTION }, full)
+    : draw(r, { graticule: showGraticule.value })
+})
 const resultProjectionInfo = computed(() =>
   resultProjection.value ? getProjection(resultProjection.value.projection) : projectionInfo.value,
 )
@@ -163,12 +194,15 @@ const resultProjectionInfo = computed(() =>
     Boundaries: {{ BOUNDARY_SOURCE.name }}, {{ BOUNDARY_SOURCE.year }}, at
     {{ BOUNDARY_SOURCE.calculation.scale }} scale (detail ≈
     {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline);
-    outlines {{ BOUNDARY_SOURCE.display.description }}.
+    list outlines {{ BOUNDARY_SOURCE.display.description }}.
     <template v-if="dataInfo">
       {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
       {{ Math.round(dataInfo.loadMs) }} ms.
     </template>
-    <a :href="BOUNDARY_SOURCE.url" target="_blank" rel="noopener">Source</a>.
+    <a :href="BOUNDARY_SOURCE.url" target="_blank" rel="noopener">Source</a>. Lengths are shown to
+    whole units or 3 significant figures, whichever is more precise, and areas to 3 significant
+    figures; that's rounding for display, not the data's precision, and calculations use unrounded
+    values. Hover over or tap a value in a state's details to see it with more digits.
   </footer>
 </template>
 

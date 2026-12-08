@@ -92,7 +92,7 @@ describe('metrics on real states', () => {
 
   it('equirectangular centered on the state keeps total area within 0.2% (Alaska 1.5%)', () => {
     const geo = computeMetric('bbox-fill', boundaries, ctx('geodesic'), cache)
-    const centered = ctx('equirectangular', {}, { standardParallel: 'center' })
+    const centered = ctx('equirectangular', {}, { standardParallel: 'centroid' })
     const eq = computeMetric('bbox-fill', boundaries, centered, cache)
     const off = eq.filter((r, i) => {
       const err = Math.abs(r.details.area! / geo[i]!.details.area! - 1)
@@ -120,7 +120,7 @@ describe('metrics on real states', () => {
   it('gives Colorado an aspect ratio of ≈ 1/1.36 locally and ≈ 1/1.75 in raw lat/long', () => {
     expect(scoreOf('aspect-ratio', co, ctx('local'))).toBeCloseTo(1 / 1.36, 1)
     expect(scoreOf('aspect-ratio', co, ctx('equirectangular'))).toBeCloseTo(1 / 1.75, 1)
-    const centered = ctx('equirectangular', {}, { standardParallel: 'center' })
+    const centered = ctx('equirectangular', {}, { standardParallel: 'centroid' })
     expect(scoreOf('aspect-ratio', co, centered)).toBeCloseTo(1 / 1.36, 1)
   })
 

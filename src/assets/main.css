@@ -7,6 +7,8 @@
   --color-accent: #cf4a00;
   --color-state-fill: #ddf4ff;
   --color-state-edge: #6ea8d6;
+  --color-tip-bg: #59636e;
+  --color-tip-text: #fff;
   color-scheme: light;
 }
 
@@ -20,6 +22,8 @@
     --color-accent: #ff9b54;
     --color-state-fill: #0c2d4a;
     --color-state-edge: #4f86b3;
+    --color-tip-bg: #3d444d;
+    --color-tip-text: #f0f6fc;
     color-scheme: dark;
   }
 }
