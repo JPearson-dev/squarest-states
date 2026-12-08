@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { RankedResult, StateDrawing } from '@/lib'
-import { summarize, type Units } from '@/ui/format'
+import type { MetricResult, RankedResult, ResultDetails, StateDrawing } from '@/lib'
+import { summaryParts, type Units } from '@/ui/format'
+import MapMark from './MapMark.vue'
 import StateOutline from './StateOutline.vue'
 
 withDefaults(
@@ -8,8 +9,10 @@ withDefaults(
     results: RankedResult[]
     drawings?: Map<string, StateDrawing>
     units?: Units
+    /** Which of a result's values are map values (see `mapQuantities`), labeled as such. */
+    mapValues?: (r: MetricResult) => ReadonlySet<keyof ResultDetails>
   }>(),
-  { drawings: () => new Map(), units: 'metric' },
+  { drawings: () => new Map(), units: 'metric', mapValues: () => new Set<keyof ResultDetails>() },
 )
 const emit = defineEmits<{ select: [code: string] }>()
 </script>
@@ -29,7 +32,10 @@ const emit = defineEmits<{ select: [code: string] }>()
         </span>
         <span class="name">
           {{ r.state.name }}
-          <small class="summary">{{ summarize(r.details, units) }}</small>
+          <small class="summary"
+            ><template v-for="(p, i) in summaryParts(r.details, units, mapValues(r))" :key="i"
+              ><template v-if="i"> · </template>{{ p.text }}<MapMark v-if="p.map" /></template
+          ></small>
         </span>
         <span class="score">{{ r.score.toFixed(3) }}</span>
       </button>

@@ -62,7 +62,11 @@ export function makeProjection(
         return geoEquirectangular().rotate([-lon, 0]).scale(1).translate([0, 0])
       // Equidistant cylindrical with standard parallel φ₀: x = λ·cos φ₀, y = φ.
       const k = Math.cos((lat * Math.PI) / 180)
-      return geoProjection((λ, φ) => [λ * k, φ])
+      const raw = Object.assign((λ: number, φ: number): [number, number] => [λ * k, φ], {
+        // Needed to map lengths back onto the globe (see `globeLengths`).
+        invert: (x: number, y: number): [number, number] => [x / k, y],
+      })
+      return geoProjection(raw)
         .rotate([-lon, 0])
         .scale(1)
         .translate([0, 0])

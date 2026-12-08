@@ -69,10 +69,11 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
 - [ ] Build-time precomputation of metric results (the site keeps computing live as well), for a faster first load or for expensive metrics.
 - [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan, Hawaii and island-heavy coastal states.
-- [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects.
-- [ ] Show official figures next to computed ones, e.g. Census land and water area (ALAND/AWATER, already in the boundary data) beside the computed area.
+- [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects. Partly done: the detail view's tips give the box's middle lines, sides and perimeter on the globe (`src/lib/globeLengths.ts`); drawing the reprojected box on a globe view is still open.
+- [x] Show official figures next to computed ones, e.g. Census land and water area (ALAND/AWATER, already in the boundary data) beside the computed area. Done in the area hover tips in the detail view.
 - [ ] State Plane Coordinate System projection.
 - [ ] "Include water territory" boundary option.
+  - [ ] Potentially multiple definitions available: ocean territory, ocean eez, great lakes, internal lakes and waterways
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
 - [ ] A table with many rankings.
 - [ ] A curated home page of analyses.

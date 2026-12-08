@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { areaKind, mapQuantities } from '@/lib'
+import { areaNote, mapAreaSummary } from '../areaNote'
+import { detailRows, summarize } from '../format'
+
+const KM2 = 1e6
+const official = { land: 140_000 * KM2, water: 10_000 * KM2 }
+
+describe('areas', () => {
+  it('classifies projections by what their areas mean', () => {
+    expect(areaKind('geodesic', {})).toBe('ground')
+    expect(areaKind('albers', {})).toBe('ground')
+    expect(areaKind('mercator', {})).toBe('map')
+    expect(areaKind('equirectangular', {})).toBe('map')
+    expect(areaKind('equirectangular', { standardParallel: 'centroid' })).toBe('near-ground')
+  })
+
+  it('labels map areas in the list summary', () => {
+    expect(summarize({ area: 300_000 * KM2 }, 'metric', new Set(['area']))).toBe('300,000 km² (map)')
+    expect(summarize({ area: 300_000 * KM2 }, 'metric')).toBe('300,000 km²')
+  })
+
+  it('shows calculated and Census areas in the area tip', () => {
+    const [row] = detailRows({ area: 145_000.4 * KM2 }, 'metric', { kind: 'ground', official })
+    expect(row).toMatchObject({ label: 'Area', value: '145,000 km²' })
+    expect(row!.exact).toBe(
+      'Calculated: 145,000 km²\nCensus land: 140,000 km²\nCensus land + water: 150,000 km²',
+    )
+  })
+
+  it('labels a map area and follows it with the area on the globe', () => {
+    const rows = detailRows(
+      { area: 290_000 * KM2, boxWidth: 1000e3, boxHeight: 500e3 },
+      'metric',
+      { kind: 'map', ground: 145_000 * KM2, official },
+      mapQuantities('equirectangular', {}),
+    )
+    expect(rows.map((r) => [r.label, r.map])).toEqual([
+      ['Box width', true],
+      ['Box height', false],
+      ['Area', true],
+      ['Area on the globe', false],
+    ])
+    expect(rows[0]!.exact).toBe('1,000 km on the map')
+    rows.splice(0, 2)
+    expect(rows[0]).toMatchObject({ map: true, exact: '290,000 km² on the map\n2.00× the area on the globe' })
+    expect(rows[1]!.exact).toMatch(/^Calculated: 145,000 km²\nCensus land/)
+  })
+
+  it('lists map values per projection', () => {
+    expect([...mapQuantities('mercator', {})]).toContain('boxHeight')
+    expect([...mapQuantities('equirectangular', {})]).not.toContain('boxHeight')
+    expect([...mapQuantities('equirectangular', {}, true)]).toContain('boxHeight')
+    // Centred equirectangular measures box sides along real lines; its borders are map lengths.
+    expect([...mapQuantities('equirectangular', { standardParallel: 'centroid' })].sort()).toEqual([
+      'boxPerimeter',
+      'perimeter',
+    ])
+    // Equal-area maps: true areas, map lengths.
+    expect([...mapQuantities('local', {})]).not.toContain('area')
+    expect([...mapQuantities('albers', {})]).toContain('boxWidth')
+    expect(mapQuantities('geodesic', {}).size).toBe(0)
+  })
+
+  it('summarizes the range of map-area factors', () => {
+    const r = (name: string, area: number) => ({
+      state: { code: name, name },
+      score: 1,
+      details: { area },
+      groundArea: 1,
+    })
+    const results = [r('Hawaii', 1.14), r('Alaska', 5.41), r('Ohio', 1.72)]
+    expect(mapAreaSummary(results, 'mercator')).toMatch(/^Lengths and areas/)
+    expect(mapAreaSummary(results, 'mercator')).toMatch(/1\.1× \(Hawaii\) to 5\.4× \(Alaska\)/)
+    expect(mapAreaSummary(results, 'equirectangular')).toMatch(/box heights unless the box is rotated/)
+    expect(mapAreaSummary([], 'mercator')).not.toMatch(/×/)
+  })
+
+  it('explains map areas in the detail view', () => {
+    const note = areaNote({ details: { area: 2 }, groundArea: 1, officialArea: official }, 'map')
+    expect(note).toMatch(/2\.00× the area on the globe/)
+    expect(note).toMatch(/Census land area/)
+    expect(areaNote({ details: {} }, 'ground')).toBe('')
+  })
+})

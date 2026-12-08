@@ -96,6 +96,15 @@ export type MetricResult = {
   /** [lon, lat] the state's projection is centered on (see `makeProjection`); for drawing. */
   center?: [number, number]
   box?: ResultBox
+  /**
+   * The state's area on the globe, m², whatever the projection: what `details.area` should be
+   * compared with in projections whose areas aren't true (see `areaKind`).
+   */
+  groundArea?: number
+  /** The state's border length on the globe, m, for comparison with map border lengths. */
+  groundPerimeter?: number
+  /** Census-reported areas, m², for comparison with the calculated ones. */
+  officialArea?: { land: number; water: number }
 } & (
   | { score: number; unavailable?: undefined }
   /** The metric isn't defined for this state under these options; `unavailable` says why. */

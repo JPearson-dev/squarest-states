@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
       ref="bubble"
       role="tooltip"
       class="tip"
-      :class="{ below: pos.below, prose }"
+      :class="{ below: pos.below, prose, lines: tip.includes('\n') }"
       :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
       @click.stop
       >{{ tip }}</span
@@ -167,6 +167,11 @@ onBeforeUnmount(() => {
   cursor: text;
   user-select: text;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+}
+/* Several values, one per line ("Calculated: …", "Census land: …"). */
+.tip.lines {
+  white-space: pre;
+  line-height: 1.45;
 }
 .tip.prose {
   padding: 0.3rem 0.5rem;

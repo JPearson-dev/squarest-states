@@ -11,7 +11,12 @@ import {
 import type { Units } from '@/ui/format'
 import ParamControls from './ParamControls.vue'
 
-defineProps<{ metric: Metric; projectionInfo: Projection }>()
+defineProps<{
+  metric: Metric
+  projectionInfo: Projection
+  /** Explains the projection's areas when they aren't real ones (see `areaKind`). */
+  areaSummary?: string
+}>()
 
 const metricId = defineModel<MetricId>('metricId', { required: true })
 const projection = defineModel<ProjectionId>('projection', { required: true })
@@ -38,6 +43,7 @@ const units = defineModel<Units>('units', { required: true })
       </select>
     </label>
     <p class="hint">{{ projectionInfo.description }}</p>
+    <p v-if="areaSummary" class="hint">{{ areaSummary }}</p>
     <ParamControls v-model="projectionParams" :params="projectionInfo.params" />
 
     <ParamControls v-model="params" :params="metric.params" />

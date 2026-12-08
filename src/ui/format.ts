@@ -1,5 +1,5 @@
 /** Display formatting for measured quantities. */
-import type { ResultDetails } from '@/lib'
+import type { GlobeLengths, ResultDetails } from '@/lib'
 
 export type Units = 'metric' | 'us'
 
@@ -44,14 +44,97 @@ export function formatBox(width: number, height: number, units: Units): string {
   return `${w.split(' ')[0]} × ${h.split(' ')[0]} ${unit}`
 }
 
-/** One-line summary for a ranking row: box size and area, or border and area. */
-export function summarize(d: ResultDetails, units: Units): string {
-  const parts: string[] = []
+const NONE: ReadonlySet<keyof ResultDetails> = new Set()
+
+/**
+ * Summary for a ranking row: box size and area, or border and area. `map` marks map values (see
+ * `mapQuantities`), measured on the flat map rather than the globe; a box is marked if either
+ * side is. Shown joined with " · ".
+ */
+export function summaryParts(
+  d: ResultDetails,
+  units: Units,
+  map = NONE,
+): { text: string; map: boolean }[] {
+  const parts: { text: string; map: boolean }[] = []
   if (d.boxWidth !== undefined && d.boxHeight !== undefined)
-    parts.push(formatBox(d.boxWidth, d.boxHeight, units))
-  else if (d.perimeter !== undefined) parts.push(`border ${formatLength(d.perimeter, units)}`)
-  if (d.area !== undefined) parts.push(formatArea(d.area, units))
-  return parts.join(' · ')
+    parts.push({
+      text: formatBox(d.boxWidth, d.boxHeight, units),
+      map: map.has('boxWidth') || map.has('boxHeight'),
+    })
+  else if (d.perimeter !== undefined)
+    parts.push({ text: `border ${formatLength(d.perimeter, units)}`, map: map.has('perimeter') })
+  if (d.area !== undefined) parts.push({ text: formatArea(d.area, units), map: map.has('area') })
+  return parts
+}
+
+/** `summaryParts` as text, with map values marked "(map)". */
+export function summarize(d: ResultDetails, units: Units, map = NONE): string {
+  return summaryParts(d, units, map)
+    .map((p) => p.text + (p.map ? ' (map)' : ''))
+    .join(' · ')
+}
+
+/** Lengths on the globe matching a result's map lengths, for hover tips. */
+export interface GlobeContext {
+  lengths?: GlobeLengths
+  /** Border length on the globe, m. */
+  perimeter?: number
+}
+
+/** Hover tip for a length: more digits, and for a map length what it is on the globe. */
+function lengthTip(
+  key: keyof ResultDetails,
+  v: number,
+  isMap: boolean,
+  globe: GlobeContext,
+  units: Units,
+): string {
+  if (!isMap) return exactLength(v, units)
+  const onMap = `${exactLength(v, units)} on the map`
+  const side = key === 'boxWidth' || key === 'boxHeight' ? globe.lengths?.[key] : undefined
+  if (side)
+    return (
+      `${onMap}\nOn the globe, the box's middle line is` +
+      `\n  ${exactLength(side.along, units)} along its curve` +
+      `\n  ${exactLength(side.straight, units)} straight (great circle)`
+    )
+  if (key === 'boxPerimeter' && globe.lengths)
+    return `${onMap}\nOn the globe: ${exactLength(globe.lengths.boxPerimeter, units)} along its sides`
+  if (key === 'perimeter' && globe.perimeter)
+    return `${onMap}\nOn the globe: ${exactLength(globe.perimeter, units)}`
+  return onMap
+}
+
+/** What the result's area means, and what to compare it with. */
+export interface AreaContext {
+  kind: 'ground' | 'near-ground' | 'map'
+  /** The state's area on the globe, m². */
+  ground?: number
+  /** Census-reported areas, m². */
+  official?: { land: number; water: number }
+}
+
+const officialLines = (official: AreaContext['official'], units: Units) =>
+  official
+    ? `\nCensus land: ${exactArea(official.land, units)}` +
+      `\nCensus land + water: ${exactArea(official.land + official.water, units)}`
+    : ''
+
+/** Hover tip for an area: the calculated value with more digits, and what to compare it with. */
+function areaTip(area: number, ctx: AreaContext, units: Units): string {
+  if (ctx.kind === 'map')
+    return (
+      `${exactArea(area, units)} on the map` +
+      (ctx.ground ? `\n${(area / ctx.ground).toFixed(2)}× the area on the globe` : '')
+    )
+  return (
+    `Calculated: ${exactArea(area, units)}` +
+    (ctx.kind === 'near-ground' && ctx.ground
+      ? `\nOn the globe: ${exactArea(ctx.ground, units)}`
+      : '') +
+    officialLines(ctx.official, units)
+  )
 }
 
 const LABELS: { key: keyof ResultDetails; label: string; kind: 'length' | 'area' }[] = [
@@ -63,14 +146,39 @@ const LABELS: { key: keyof ResultDetails; label: string; kind: 'length' | 'area'
   { key: 'idealPerimeter', label: 'Border of a square with the same area', kind: 'length' },
 ]
 
-/** All available quantities as label/value pairs, in a fixed order, with a more exact value. */
+/**
+ * All available quantities as label/value pairs, in a fixed order, with a hover tip (`exact`):
+ * more digits, for the area what to compare it with, and for map lengths their globe lengths.
+ * `map` flags map values (see `mapQuantities`); a map area is followed by the area on the globe.
+ */
 export function detailRows(
   d: ResultDetails,
   units: Units,
-): { label: string; value: string; exact: string }[] {
-  return LABELS.filter(({ key }) => d[key] !== undefined).map(({ key, label, kind }) => ({
-    label,
-    value: kind === 'area' ? formatArea(d[key]!, units) : formatLength(d[key]!, units),
-    exact: kind === 'area' ? exactArea(d[key]!, units) : exactLength(d[key]!, units),
-  }))
+  area: AreaContext = { kind: 'ground' },
+  map = NONE,
+  globe: GlobeContext = {},
+): { label: string; value: string; exact: string; map?: boolean }[] {
+  return LABELS.filter(({ key }) => d[key] !== undefined).flatMap(({ key, label, kind }) => {
+    const v = d[key]!
+    const isMap = map.has(key)
+    const row = {
+      label,
+      value: kind === 'area' ? formatArea(v, units) : formatLength(v, units),
+      exact:
+        kind === 'area'
+          ? areaTip(v, isMap ? { ...area, kind: 'map' } : area, units)
+          : lengthTip(key, v, isMap, globe, units),
+      map: isMap,
+    }
+    if (key !== 'area' || !isMap || !area.ground) return [row]
+    return [
+      row,
+      {
+        label: 'Area on the globe',
+        value: formatArea(area.ground, units),
+        exact: areaTip(area.ground, { ...area, kind: 'ground' }, units),
+        map: false,
+      },
+    ]
+  })
 }

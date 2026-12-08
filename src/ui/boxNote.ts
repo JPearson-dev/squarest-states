@@ -67,7 +67,7 @@ const percent = (factor: number) => `${Math.abs(Math.round((factor - 1) * 100))}
 const times = (factor: number) => `${factor.toFixed(1)}×`
 
 /** True when the planar box's sides aren't along the map axes (a rotated box). */
-function isRotated(corners: readonly [number, number][]): boolean {
+export function isRotated(corners: readonly [number, number][]): boolean {
   const [a, b] = corners as [[number, number], [number, number]]
   const dx = Math.abs(b[0] - a[0])
   const dy = Math.abs(b[1] - a[1])
@@ -155,7 +155,11 @@ function boxNoteText(
       if (params.standardParallel !== 'centroid')
         return (
           `${sides}. North–south lengths are true; east–west lengths are true only at the ` +
-          `equator and appear ${times(secant)} their ground length at the state's ${CENTROID} (${lat(φ)}).`
+          `equator and appear ${times(secant)} their ground length at the state's ${CENTROID} (${lat(φ)}).` +
+          (rotated
+            ? ' The box is rotated, so its height runs partly east–west and is a map value too, ' +
+              'not a north–south length.'
+            : '')
         )
       // y is −latitude in radians here, so the box's middle parallel comes straight from it.
       const ys = box.corners.map(([, y]) => y)

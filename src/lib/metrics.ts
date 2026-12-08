@@ -138,15 +138,22 @@ export function computeMetric(
   const scorer = SCORERS[id]
   return boundaries.map((boundary) => {
     const measured = cache.get(boundary, ctx.projection, ctx.projectionParams)
+    const globe = cache.get(boundary, 'geodesic', {})
+    const areas = {
+      groundArea: globe.area,
+      groundPerimeter: globe.perimeter,
+      officialArea: { land: boundary.landArea, water: boundary.waterArea },
+    }
     const r = scorer(measured, ctx.params)
     if ('unavailable' in r)
-      return { state: boundary.state, score: null, unavailable: r.unavailable, details: {} }
+      return { state: boundary.state, score: null, unavailable: r.unavailable, details: {}, ...areas }
     return {
       state: boundary.state,
       score: r.score,
       details: r.details,
       center: measured.center,
       box: r.box?.shape,
+      ...areas,
     }
   })
 }

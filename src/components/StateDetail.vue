@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import {
+  areaKind,
+  globeLengths,
   measurementNote,
   type Metric,
   type MetricResult,
@@ -8,9 +10,11 @@ import {
   type Projection,
   type StateDrawing,
 } from '@/lib'
+import { areaNote, mapValuesOf } from '@/ui/areaNote'
 import { boxNote } from '@/ui/boxNote'
 import { detailRows, type Units } from '@/ui/format'
 import HoverTip from './HoverTip.vue'
+import MapMark from './MapMark.vue'
 import StateOutline from './StateOutline.vue'
 
 const props = defineProps<{
@@ -33,6 +37,19 @@ function projectionLabel(p: Projection, values: ParamValues): string {
   return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
 }
 const emit = defineEmits<{ close: [] }>()
+
+const globeContext = (r: MetricResult) => ({
+  lengths: globeLengths(r, props.projectionInfo.id, props.projectionParams),
+  perimeter: r.groundPerimeter,
+})
+const hasMapValues = (r: MetricResult) =>
+  mapValuesOf(r, props.projectionInfo.id, props.projectionParams).size > 0
+
+const areaContext = (r: MetricResult) => ({
+  kind: areaKind(props.projectionInfo.id, props.projectionParams),
+  ground: r.groundArea,
+  official: r.officialArea,
+})
 /** Show latitude/longitude lines; kept by the parent so it persists across states. */
 const graticule = defineModel<boolean>('graticule', { default: false })
 
@@ -88,10 +105,19 @@ function onClick(e: MouseEvent) {
         />
       </div>
       <dl>
-        <template v-for="row in detailRows(result.details, units)" :key="row.label">
-          <dt>{{ row.label }}</dt>
+        <template
+          v-for="row in detailRows(
+            result.details,
+            units,
+            areaContext(result),
+            mapValuesOf(result, projectionInfo.id, projectionParams),
+            globeContext(result),
+          )"
+          :key="row.label"
+        >
+          <dt>{{ row.label }}<MapMark v-if="row.map" /></dt>
           <dd>
-            <HoverTip :tip="row.exact">{{ row.value }}</HoverTip>
+            <HoverTip :tip="row.exact" :class="{ map: row.map }">{{ row.value }}</HoverTip>
           </dd>
         </template>
       </dl>
@@ -102,6 +128,11 @@ function onClick(e: MouseEvent) {
           ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{ part.text }}</HoverTip
           ><template v-else>{{ part.text }}</template></template
         >
+        {{ areaNote(result, areaContext(result).kind) }}
+        <template v-if="hasMapValues(result)"
+          >Values marked <MapMark bare /> are measured on this flat map; their tips give the matching
+          lengths on the globe.
+        </template>
         The outline and box both come from the 1:500k data<template v-if="projectionInfo.id === 'geodesic'"
           >; the box is drawn in the local projection</template
         >.<template v-if="drawing?.markers.length">
@@ -183,6 +214,10 @@ dt {
 }
 dd {
   margin: 0;
+}
+/* Map areas aren't real areas (see areaNote.ts): set apart, in addition to their label. */
+dd .map {
+  font-style: italic;
 }
 .note {
   margin: 0;

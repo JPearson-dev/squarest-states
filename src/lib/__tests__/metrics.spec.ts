@@ -10,6 +10,7 @@ import { densify, rewindForD3 } from '../boundaries/normalize'
 import { BOUNDARY_SOURCE } from '../boundaries/source'
 import { MeasureCache } from '../measure'
 import { METRICS, computeMetric, defaultParams } from '../metrics'
+import { globeLengths } from '../globeLengths'
 import { rank, unavailable } from '../ranking'
 import type { ComputeContext, MetricId, ProjectionId, StateBoundary } from '../types'
 
@@ -128,6 +129,24 @@ describe('metrics on real states', () => {
     const c = ctx('local', { scoring: 'ratio' })
     const results = computeMetric('border-vs-square', boundaries, c, cache)
     expect(results.filter((r) => r.score! < Math.sqrt(Math.PI) / 2 - 1e-3)).toEqual([])
+  })
+
+  it('maps flat boxes back onto the globe', () => {
+    const ak = boundaries.find((b) => b.state.code === 'AK')!
+    const [geo] = computeMetric('aspect-ratio', [ak], ctx('geodesic'), cache)
+    // Raw lat/long: the box's middle line is the middle parallel, which 3D measures along.
+    const [eq] = computeMetric('aspect-ratio', [ak], ctx('equirectangular'), cache)
+    const g = globeLengths(eq!, 'equirectangular', {})!
+    expect(Math.abs(g.boxWidth.along / geo!.details.boxWidth! - 1)).toBeLessThan(0.001)
+    // A parallel isn't a great circle, so the straight distance is shorter.
+    expect(g.boxWidth.straight).toBeLessThan(g.boxWidth.along)
+    // Its height is a meridian, true in both senses.
+    expect(Math.abs(g.boxHeight.along / eq!.details.boxHeight! - 1)).toBeLessThan(0.001)
+    // Local: map lengths are within about 1% of the globe for a mid-sized state.
+    const [loc] = computeMetric('aspect-ratio', [co], ctx('local'), cache)
+    const l = globeLengths(loc!, 'local', {})!
+    expect(Math.abs(l.boxWidth.along / loc!.details.boxWidth! - 1)).toBeLessThan(0.01)
+    expect(globeLengths(geo!, 'geodesic', {})).toBeUndefined()
   })
 
   it('includes a drawable box for flat projections', () => {

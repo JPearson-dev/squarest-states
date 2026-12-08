@@ -7,6 +7,7 @@ import {
   defaultProjectionParams,
   drawState,
   getMetric,
+  areaKind,
   getProjection,
   STATES,
   type DrawOptions,
@@ -17,6 +18,8 @@ import { useOutlines } from './composables/useOutlines'
 import { useRanking } from './composables/useRanking'
 import { readState, writeState } from './ui/urlState'
 import { useStoredFlag } from './ui/storedFlag'
+import { mapAreaSummary, mapValuesBanner, mapValuesOf } from './ui/areaNote'
+import MapMark from './components/MapMark.vue'
 import ControlsPanel from './components/ControlsPanel.vue'
 import RankingList from './components/RankingList.vue'
 import StateDetail from './components/StateDetail.vue'
@@ -131,6 +134,30 @@ const selectedDrawing = computed(() => {
     ? draw(r, { graticule: showGraticule.value, detail: DETAIL_RESOLUTION }, full)
     : draw(r, { graticule: showGraticule.value })
 })
+/** Whether the shown results' areas are map areas, not real ones. */
+const mapAreas = computed(
+  () =>
+    !!resultProjection.value &&
+    areaKind(resultProjection.value.projection, resultProjection.value.projectionParams) === 'map',
+)
+const banner = computed(() =>
+  mapValuesBanner(resultProjectionInfo.value.id, resultProjectionInfo.value.name),
+)
+/** Whether any shown value is a map value, so the list explains the map icon. */
+const anyMapValues = computed(() => ranked.value.some((r) => mapValues(r).size > 0))
+const mapValues = (r: MetricResult) =>
+  resultProjection.value
+    ? mapValuesOf(r, resultProjection.value.projection, resultProjection.value.projectionParams)
+    : new Set<never>()
+/** Sidebar note for the picked projection; the range only once its results are in. */
+const areaSummary = computed(() => {
+  if (areaKind(projection.value, projectionParams.value) !== 'map') return undefined
+  const current =
+    resultProjection.value?.projection === projection.value &&
+    JSON.stringify(resultProjection.value.projectionParams) ===
+      JSON.stringify(projectionParams.value)
+  return mapAreaSummary(current ? ranked.value : [], projection.value)
+})
 const resultProjectionInfo = computed(() =>
   resultProjection.value ? getProjection(resultProjection.value.projection) : projectionInfo.value,
 )
@@ -153,6 +180,7 @@ const resultProjectionInfo = computed(() =>
         v-model:units="units"
         :metric="metric"
         :projection-info="projectionInfo"
+        :area-summary="areaSummary"
       />
     </aside>
     <section>
@@ -161,11 +189,22 @@ const resultProjectionInfo = computed(() =>
         Loading boundary data…
       </p>
       <template v-else>
+        <p v-if="ranked.length && anyMapValues" class="map-areas">
+          <template v-if="mapAreas"
+            >{{ banner.lead }} (<MapMark bare />){{ banner.rest }} A state's details give the
+            matching lengths on the globe.</template
+          >
+          <template v-else
+            >Values marked <MapMark bare /> are measured on the flat map; a state's details give
+            the matching lengths on the globe.</template
+          >
+        </p>
         <RankingList
           v-if="ranked.length"
           :results="shown"
           :drawings="drawings"
           :units="units"
+          :map-values="mapValues"
           :class="{ stale: loading }"
           @select="selectedCode = $event"
         />
@@ -235,6 +274,12 @@ footer {
 .unranked {
   margin-top: 1rem;
   font-size: 0.9em;
+  color: var(--color-text-muted);
+}
+.map-areas {
+  margin: 0 0 0.5rem;
+  font-size: 0.9em;
+  font-style: italic;
   color: var(--color-text-muted);
 }
 .notice {

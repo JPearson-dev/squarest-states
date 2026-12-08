@@ -1,5 +1,5 @@
 import type { ProjectionOptions } from './geometry'
-import type { ParamValues, Projection, ProjectionId } from './types'
+import type { ParamValues, Projection, ProjectionId, ResultDetails } from './types'
 
 /** Ordered roughly from "truest shape" to "most distorted". See DECISIONS.md for rationale. */
 export const PROJECTIONS: readonly Projection[] = [
@@ -71,6 +71,44 @@ export function projectionOptions(id: ProjectionId, params: ParamValues): Projec
   return id === 'equirectangular' && params.standardParallel === 'centroid'
     ? { standardParallel: 'centroid' }
     : {}
+}
+
+/**
+ * What a projection's areas are: `ground` (true areas, as on the globe), `near-ground` (within
+ * about 1%: equirectangular with the standard parallel at the state's centroid) or `map` (the
+ * state's area on a world map in that projection, at the map's scale at the equator; larger than
+ * the ground area, increasingly so away from the equator).
+ */
+export function areaKind(id: ProjectionId, params: ParamValues): 'ground' | 'near-ground' | 'map' {
+  if (id === 'mercator') return 'map'
+  if (id === 'equirectangular') return params.standardParallel === 'centroid' ? 'near-ground' : 'map'
+  return 'ground'
+}
+
+/**
+ * The quantities that are map values in a projection: measured on the flat map rather than along
+ * a line on the globe. In 3D nothing is. Equal-area maps (local, Albers) keep true areas, but their
+ * lengths are map lengths, usually within a few percent of the ground. Centred equirectangular
+ * measures box width along the centroid's parallel and height along a meridian, both real lines,
+ * unless the box is rotated; its borders are map lengths. Mercator and raw lat/long areas are map
+ * areas too (see `areaKind`); raw lat/long box height is a true meridian length unless rotated.
+ */
+export function mapQuantities(
+  id: ProjectionId,
+  params: ParamValues,
+  rotated = false,
+): ReadonlySet<keyof ResultDetails> {
+  if (id === 'geodesic') return new Set()
+  const keys = new Set<keyof ResultDetails>(['perimeter', 'boxWidth', 'boxHeight', 'boxPerimeter'])
+  if (id === 'equirectangular' && !rotated) {
+    keys.delete('boxHeight')
+    if (params.standardParallel === 'centroid') keys.delete('boxWidth')
+  }
+  if (areaKind(id, params) === 'map') {
+    keys.add('area')
+    keys.add('idealPerimeter')
+  }
+  return keys
 }
 
 /**

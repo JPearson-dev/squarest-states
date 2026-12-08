@@ -79,6 +79,8 @@ describe('drawState', () => {
     // An outlying islet that adds only a little to the extent isn't.
     const outlying = drawState(shape(square(-100, 40, 2), square(-97, 40, 0.01)), none, 'local', {})
     expect(outlying.markers).toHaveLength(0)
+    // Unmarked tiny parts aren't drawn as dots.
+    expect(outlying.tinyParts).toBe('')
     // The small part is repeated for drawing over the box; the large one isn't.
     expect(far.smallParts.match(/M/g)).toHaveLength(1)
     // It's also under 0.3% of the drawing, so it's listed as tiny (drawn as a dot).

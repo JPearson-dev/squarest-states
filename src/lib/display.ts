@@ -27,8 +27,9 @@ export interface StateDrawing {
    */
   smallParts: string
   /**
-   * Path data for parts too small to see at this scale (under 0.3% of the drawing), so they can
-   * be given a border outside their edge: an inset border alone would leave them invisible.
+   * Path data for marked parts (see `markers`) too small to see at this scale (under 0.3% of the
+   * drawing), so they can be drawn as dots in their circles: an inset border alone would leave
+   * them invisible. Other tiny parts (the Florida Keys) aren't included, so they don't add clutter.
    */
   tinyParts: string
   /**
@@ -130,7 +131,10 @@ function gap(a: Bounds, b: Bounds): number {
 }
 
 /** Markers for small isolated parts; nearby ones share a marker. */
-function findMarkers(parts: Bounds[], size: number): { cx: number; cy: number }[] {
+function findMarkers(
+  parts: Bounds[],
+  size: number,
+): { markers: { cx: number; cy: number }[]; marked: Set<number> } {
   const ext = (b: Bounds) => Math.max(b.maxX - b.minX, b.maxY - b.minY)
   const visible = parts.filter((b) => ext(b) >= size * TINY_PART)
   const span = boundsOf(
@@ -142,17 +146,20 @@ function findMarkers(parts: Bounds[], size: number): { cx: number; cy: number }[
         ] as Point[],
     ),
   )
-  if (ext(span) >= size * MARKERS_WHEN_VISIBLE_BELOW) return []
   const markers: { cx: number; cy: number }[] = []
-  for (const b of parts) {
-    if (ext(b) >= size * TINY_PART) continue
-    if (visible.some((v) => gap(b, v) < size * ISOLATED)) continue
+  const marked = new Set<number>()
+  if (ext(span) >= size * MARKERS_WHEN_VISIBLE_BELOW) return { markers, marked }
+  parts.forEach((b, i) => {
+    if (ext(b) >= size * TINY_PART) return
+    if (visible.some((v) => gap(b, v) < size * ISOLATED)) return
+    marked.add(i)
     const cx = (b.minX + b.maxX) / 2
     const cy = (b.minY + b.maxY) / 2
-    if (markers.some((m) => Math.hypot(m.cx - cx, m.cy - cy) < size * MARKER_RADIUS * 2)) continue
+    // Parts close together share a marker.
+    if (markers.some((m) => Math.hypot(m.cx - cx, m.cy - cy) < size * MARKER_RADIUS * 2)) return
     markers.push({ cx, cy })
-  }
-  return markers
+  })
+  return { markers, marked }
 }
 
 /**
@@ -216,27 +223,24 @@ export function drawState(
   if (options.graticule)
     ({ view, graticule: grid } = graticule(outline, result.box, proj, view, size, n))
 
-  const partsUnder = (fraction: number) =>
+  const partBounds = parts.map((p) => boundsOf(p.slice(0, 1)))
+  const partsWhere = (keep: (b: Bounds, i: number) => boolean) =>
     parts
-      .filter((p) => {
-        const b = boundsOf(p.slice(0, 1))
-        return Math.max(b.maxX - b.minX, b.maxY - b.minY) < size * fraction
-      })
+      .filter((_, i) => keep(partBounds[i]!, i))
       .flat()
       .map(path)
       .join('')
+  const ext = (b: Bounds) => Math.max(b.maxX - b.minX, b.maxY - b.minY)
+  const { markers, marked } = findMarkers(partBounds, size)
 
   return {
     viewBox: [view.minX, view.minY, view.maxX - view.minX, view.maxY - view.minY].map(n).join(' '),
     graticule: grid,
     outline: rings.map(path).join(''),
     box: boxRing && path(boxRing),
-    smallParts: partsUnder(SMALL_PART),
-    tinyParts: partsUnder(DOT_PART),
-    markers: findMarkers(
-      parts.map((p) => boundsOf(p.slice(0, 1))),
-      size,
-    ).map(({ cx, cy }) => ({ cx: n(cx), cy: n(cy) })),
+    smallParts: partsWhere((b) => ext(b) < size * SMALL_PART),
+    tinyParts: partsWhere((b, i) => marked.has(i) && ext(b) < size * DOT_PART),
+    markers: markers.map(({ cx, cy }) => ({ cx: n(cx), cy: n(cy) })),
     markerRadius: n(size * MARKER_RADIUS),
   }
 }
