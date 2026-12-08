@@ -81,6 +81,9 @@ describe('drawState', () => {
     expect(outlying.markers).toHaveLength(0)
     // The small part is repeated for drawing over the box; the large one isn't.
     expect(far.smallParts.match(/M/g)).toHaveLength(1)
+    // It's also under 0.3% of the drawing, so it's listed as tiny (drawn as a dot).
+    expect(far.tinyParts.match(/M/g)).toHaveLength(1)
+    expect(drawState(shape(square(-100, 40, 2)), none, 'local', {}).tinyParts).toBe('')
     const near = drawState(shape(square(-100, 40, 2), square(-97.9, 40, 0.01)), none, 'local', {})
     expect(near.markers).toHaveLength(0)
   })

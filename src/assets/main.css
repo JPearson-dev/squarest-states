@@ -4,6 +4,8 @@
   --color-text-muted: #656d76;
   --color-border: #d8dee4;
   --color-hover: #f6f8fa;
+  /* Hover background for small controls, which need more contrast than a list row's. */
+  --color-control-hover: #e6eaef;
   --color-accent: #cf4a00;
   --color-state-fill: #ddf4ff;
   --color-state-edge: #6ea8d6;
@@ -19,6 +21,7 @@
     --color-text-muted: #8d96a0;
     --color-border: #30363d;
     --color-hover: #161b22;
+    --color-control-hover: #262c36;
     --color-accent: #ff9b54;
     --color-state-fill: #0c2d4a;
     --color-state-edge: #4f86b3;

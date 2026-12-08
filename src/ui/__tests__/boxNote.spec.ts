@@ -35,8 +35,8 @@ describe('boxNote', () => {
     )
     expect(note).toContain('along 60.0°N')
     // Scales with cos(latitude): cos 50° / cos 60° ≈ 1.286, cos 70° / cos 60° ≈ 0.684.
-    expect(note).toContain('(50.0°N) it would be 1,286 km')
-    expect(note).toContain('(70.0°N) 684 km')
+    expect(note).toContain('(50.0°N) is 1,286 km long')
+    expect(note).toContain('(70.0°N) is 684 km.')
   })
 
   it('gives the Albers scale and tilt at the center', () => {

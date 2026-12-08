@@ -142,8 +142,8 @@ onBeforeUnmount(() => {
 .tip-anchor.pinned {
   text-decoration-style: solid;
 }
+/* The browser's own focus ring (as on other controls), just rounded and offset a little. */
 .tip-anchor:focus-visible {
-  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
   border-radius: 2px;
 }

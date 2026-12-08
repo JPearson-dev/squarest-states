@@ -62,7 +62,11 @@ function onClick(e: MouseEvent) {
         <h2>
           <span v-if="result.rank" class="rank">{{ result.rank }}.</span> {{ result.state.name }}
         </h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">×</button>
+        <button type="button" class="close" aria-label="Close" @click="emit('close')">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" />
+          </svg>
+        </button>
       </header>
       <p class="score">
         {{ metric.name }}:
@@ -135,12 +139,26 @@ h2 {
   color: var(--color-text-muted);
 }
 .close {
+  /* An SVG cross in a fixed square, so the focus ring is square and centered on it (a text ×
+     sits low in its line box, which made the ring bulge above it). */
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
   border: 0;
+  border-radius: 4px;
   background: none;
   color: inherit;
-  font-size: 1.5rem;
-  line-height: 1;
   cursor: pointer;
+}
+.close:hover {
+  background: var(--color-control-hover);
+}
+.close svg {
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
 }
 .score {
   margin: 0.25rem 0 0.75rem;

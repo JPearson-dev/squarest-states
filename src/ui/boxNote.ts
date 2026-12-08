@@ -107,8 +107,8 @@ function boxNoteText(
     }
     return (
       `Box width is the longitude span measured along ${lat(mid)}, the parallel halfway between ` +
-      `the box's northern and southern edges; along its southern edge (${lat(south)}) it would ` +
-      `be ${at(south)}, along its northern edge (${lat(north)}) ${at(north)}. ` +
+      `the box's northern and southern edges. Its southern edge (${lat(south)}) is ` +
+      `${at(south)} long and its northern edge (${lat(north)}) is ${at(north)}. ` +
       `Box height is the latitude span, measured along a meridian.`
     )
   }

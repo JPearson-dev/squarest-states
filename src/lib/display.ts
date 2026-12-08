@@ -27,6 +27,11 @@ export interface StateDrawing {
    */
   smallParts: string
   /**
+   * Path data for parts too small to see at this scale (under 0.3% of the drawing), so they can
+   * be given a border outside their edge: an inset border alone would leave them invisible.
+   */
+  tinyParts: string
+  /**
    * Circles around parts too small to see at this scale, so they can be found. Only used when
    * such parts make up most of the drawing's extent (the Northwestern Hawaiian Islands), and only
    * for parts far from any visible one. Same units as `viewBox`.
@@ -80,6 +85,12 @@ function formatDegrees(value: number, kind: 'meridian' | 'parallel'): string {
 
 /** A part is "too small to see" below this fraction of the drawing's size. */
 const TINY_PART = 0.01
+/**
+ * Parts below this fraction (about a pixel or two in the detail view) are listed in `tinyParts`,
+ * to be drawn as dots. Smaller than TINY_PART so small but visible islands such as Kahoʻolawe
+ * keep the normal border.
+ */
+const DOT_PART = 0.003
 /** Parts below this fraction of the drawing's size are drawn again over the box. */
 const SMALL_PART = 0.05
 /** ...and "isolated" if no visible part is within this fraction of the drawing's size. */
@@ -205,19 +216,23 @@ export function drawState(
   if (options.graticule)
     ({ view, graticule: grid } = graticule(outline, result.box, proj, view, size, n))
 
+  const partsUnder = (fraction: number) =>
+    parts
+      .filter((p) => {
+        const b = boundsOf(p.slice(0, 1))
+        return Math.max(b.maxX - b.minX, b.maxY - b.minY) < size * fraction
+      })
+      .flat()
+      .map(path)
+      .join('')
+
   return {
     viewBox: [view.minX, view.minY, view.maxX - view.minX, view.maxY - view.minY].map(n).join(' '),
     graticule: grid,
     outline: rings.map(path).join(''),
     box: boxRing && path(boxRing),
-    smallParts: parts
-      .filter((p) => {
-        const b = boundsOf(p.slice(0, 1))
-        return Math.max(b.maxX - b.minX, b.maxY - b.minY) < size * SMALL_PART
-      })
-      .flat()
-      .map(path)
-      .join(''),
+    smallParts: partsUnder(SMALL_PART),
+    tinyParts: partsUnder(DOT_PART),
     markers: findMarkers(
       parts.map((p) => boundsOf(p.slice(0, 1))),
       size,
