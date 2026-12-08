@@ -49,7 +49,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [x] Remove the "placeholder scores" notice.
 - [x] Optional: keep picker state in the URL so rankings can be linked.
 - [x] Control on modal to show longitude and latitude. Might have options for both major and minor lines. Probably use consistent definitions despite differing sizes of states, but might hide the major lines if not relevant for a particular projection.
-- [ ] Consider option to show the state with it's bounding box on a national map.
+- [x] Consider option to show the state with it's bounding box on a national map. Done: the detail view shows one beside the quantities.
 
 ## 5. Metric decisions (once rankings can be visualized)
 
@@ -63,7 +63,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [ ] A short intro on the site's motivation (README "Old notes").
 - [ ] A methodology description per metric: the calculation, pros and cons, and why it may differ from other "squarest states" lists.
 
-## Later (from README)
+## Later (from README, plus new ones)
 
 - [ ] Consider option to show a view based on one state, maybe with a map-based picker and state name list as the two ways to navigate to the right state.
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
@@ -79,3 +79,11 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [ ] A curated home page of analyses.
 - [ ] Metrics that need more theory: number of corners, linear sides, square corners.
 - [ ] Ideas: matching in/out area boxes, roundness/triangle-ness.
+- [ ] UI cleanup
+  - [ ] Improve appearance of the controls overall
+    - [ ] Adjust the dropdown arrows inward slightly on Chrome, but not Safari
+  - [ ] Improve modal overall
+    - [ ] Show projection and other settings, so they aren't solely implied by the page under the modal
+    - [ ] Potentially move the grid lines checknbox into a gear icon to make it a bit cleaner.
+    - [ ] Potentially reword the paragraph into topic-based bullet points for easier reference and digestion.
+    - [ ] Maybe: Settings for the detail view's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box.

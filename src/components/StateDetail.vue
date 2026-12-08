@@ -8,11 +8,13 @@ import {
   type MetricResult,
   type ParamValues,
   type Projection,
+  type ContextDrawing,
   type StateDrawing,
 } from '@/lib'
 import { areaNote, mapValuesOf } from '@/ui/areaNote'
 import { boxNote } from '@/ui/boxNote'
 import { detailRows, type Units } from '@/ui/format'
+import ContextMap from './ContextMap.vue'
 import HoverTip from './HoverTip.vue'
 import MapMark from './MapMark.vue'
 import StateOutline from './StateOutline.vue'
@@ -20,6 +22,8 @@ import StateOutline from './StateOutline.vue'
 const props = defineProps<{
   result?: MetricResult & { rank?: number }
   drawing?: StateDrawing
+  /** The state on a national map, beside its quantities. */
+  context?: ContextDrawing
   metric: Metric
   projectionInfo: Projection
   projectionParams: ParamValues
@@ -104,23 +108,28 @@ function onClick(e: MouseEvent) {
           :label="`Outline of ${result.state.name}`"
         />
       </div>
-      <dl>
-        <template
-          v-for="row in detailRows(
-            result.details,
-            units,
-            areaContext(result),
-            mapValuesOf(result, projectionInfo.id, projectionParams),
-            globeContext(result),
-          )"
-          :key="row.label"
-        >
-          <dt>{{ row.label }}<MapMark v-if="row.map" /></dt>
-          <dd>
-            <HoverTip :tip="row.exact" :class="{ map: row.map }">{{ row.value }}</HoverTip>
-          </dd>
-        </template>
-      </dl>
+      <div class="facts">
+        <dl>
+          <template
+            v-for="row in detailRows(
+              result.details,
+              units,
+              areaContext(result),
+              mapValuesOf(result, projectionInfo.id, projectionParams),
+              globeContext(result),
+            )"
+            :key="row.label"
+          >
+            <dt>{{ row.label }}<MapMark v-if="row.map" /></dt>
+            <dd>
+              <HoverTip :tip="row.exact" :class="{ map: row.map }">{{ row.value }}</HoverTip>
+            </dd>
+          </template>
+        </dl>
+        <div v-if="context" class="context">
+          <ContextMap :drawing="context" :label="`${result.state.name} on a map of the US`" />
+        </div>
+      </div>
       <p class="note">
         Measured in the {{ projectionLabel(projectionInfo, projectionParams) }}.
         {{ measurementNote(projectionInfo.id, projectionParams) }}
@@ -145,7 +154,7 @@ function onClick(e: MouseEvent) {
 
 <style scoped>
 .detail {
-  width: min(36rem, calc(100vw - 2rem));
+  width: min(42rem, calc(100vw - 2rem));
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -202,12 +211,26 @@ h2 {
 .figure {
   height: min(22rem, 60vh);
 }
+/* The quantities and the national map side by side, the quantities centered beside it; they
+   stack when there isn't room for both (phones). */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
 dl {
+  flex: 1 1 18rem;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.25rem 1rem;
-  margin: 1rem 0;
+  margin: 0;
   font-variant-numeric: tabular-nums;
+}
+.context {
+  flex: 1 1 12rem;
+  height: 10rem;
 }
 dt {
   color: var(--color-text-muted);

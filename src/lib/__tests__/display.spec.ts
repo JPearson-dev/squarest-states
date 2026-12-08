@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MultiPolygon } from 'geojson'
 import { computeMetric } from '../metrics'
-import { drawState, thin } from '../display'
+import { drawContext, drawState, thin } from '../display'
 import { rewindForD3 } from '../boundaries/normalize'
 import type { StateBoundary } from '../types'
 
@@ -183,5 +183,45 @@ describe('thin', () => {
     const thinned = drawState(dense, r, 'local', {}, { detail: 20 })
     expect(points(full.outline)).toBeGreaterThan(200)
     expect(points(thinned.outline)).toBeLessThan(40)
+  })
+})
+
+describe('drawContext', () => {
+  const square = (lon: number, lat: number, size: number): MultiPolygon =>
+    rewindForD3({
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [lon, lat],
+            [lon + size, lat],
+            [lon + size, lat + size],
+            [lon, lat + size],
+            [lon, lat],
+          ],
+        ],
+      ],
+    })
+  const outlines = new Map([
+    ['CO', square(-109, 37, 7)],
+    ['ME', square(-71, 43, 4)],
+    ['RI', square(-71.8, 41.2, 0.6)],
+    ['AK', square(-170, 55, 20)],
+  ])
+  const viewWidth = (d: { viewBox: string }) => Number(d.viewBox.split(' ')[2])
+  const none = { center: undefined, box: undefined }
+
+  it('leaves out Alaska and Hawaii unless one is selected', () => {
+    const co = drawContext(outlines, 'CO', none, 'albers', {})!
+    const ak = drawContext(outlines, 'AK', none, 'albers', {})!
+    expect(viewWidth(ak)).toBeGreaterThan(viewWidth(co) * 1.5)
+    expect(ak.active).toMatch(/^M/)
+  })
+
+  it('zooms in around a small state', () => {
+    const co = drawContext(outlines, 'CO', none, 'albers', {})!
+    const ri = drawContext(outlines, 'RI', none, 'albers', {})!
+    expect(viewWidth(ri)).toBeLessThan(viewWidth(co) / 2)
+    expect(drawContext(outlines, 'XX', none, 'albers', {})).toBeUndefined()
   })
 })

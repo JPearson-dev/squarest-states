@@ -15,10 +15,12 @@ export { rank, unavailable } from './ranking'
 export { MeasureCache, type Measured, type MeasuredBox } from './measure'
 export {
   drawState,
+  drawContext,
   displayProjection,
   type DrawOptions,
   type Graticule,
   type StateDrawing,
+  type ContextDrawing,
 } from './display'
 export {
   BOUNDARY_SOURCE,

@@ -5,6 +5,7 @@ import {
   BOUNDARY_SOURCE,
   defaultParams,
   defaultProjectionParams,
+  drawContext,
   drawState,
   getMetric,
   areaKind,
@@ -158,6 +159,13 @@ const areaSummary = computed(() => {
       JSON.stringify(projectionParams.value)
   return mapAreaSummary(current ? ranked.value : [], projection.value)
 })
+/** The selected state on a national map, in the projection its results came from. */
+const contextDrawing = computed(() => {
+  const r = selected.value
+  const p = resultProjection.value
+  if (!r || !p) return undefined
+  return drawContext(outlines.value, r.state.code, r, p.projection, p.projectionParams)
+})
 const resultProjectionInfo = computed(() =>
   resultProjection.value ? getProjection(resultProjection.value.projection) : projectionInfo.value,
 )
@@ -221,6 +229,7 @@ const resultProjectionInfo = computed(() =>
   <StateDetail
     :result="selected || undefined"
     :drawing="selectedDrawing"
+    :context="contextDrawing"
     :metric="metric"
     :projection-info="resultProjectionInfo"
     :projection-params="resultProjection?.projectionParams ?? projectionParams"
