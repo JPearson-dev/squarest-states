@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logoUrl from '@/assets/logo.svg'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { MultiPolygon } from 'geojson'
 import {
@@ -184,6 +185,7 @@ const resultProjectionInfo = computed(() =>
 
 <template>
   <header>
+    <img class="logo" :src="logoUrl" alt="" width="56" height="56" />
     <h1>Squarest States</h1>
     <p>Explore how square each US state is.</p>
   </header>
@@ -279,7 +281,20 @@ const resultProjectionInfo = computed(() =>
 </template>
 
 <style scoped>
-header h1 {
+/* The logo beside the title and tagline. */
+header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.85rem;
+  align-items: center;
+}
+header .logo {
+  grid-row: span 2;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+header h1,
+header p {
   margin: 0;
 }
 .layout {
