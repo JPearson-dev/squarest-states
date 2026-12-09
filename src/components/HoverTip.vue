@@ -155,6 +155,9 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: var(--color-tip-bg);
   color: var(--color-tip-text);
+  /* Not inherited from the text it's attached to (map values are italic). */
+  font-style: normal;
+  font-weight: normal;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   /* Values: center the text on its capitals and digits rather than the font's full line box,
@@ -170,6 +173,7 @@ onBeforeUnmount(() => {
 }
 /* Several values, one per line ("Calculated: …", "Census land: …"). */
 .tip.lines {
+  padding-block: 0.6rem;
   white-space: pre;
   line-height: 1.45;
 }

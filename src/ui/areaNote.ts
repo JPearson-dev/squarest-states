@@ -89,7 +89,7 @@ export function areaNote(
   const official = r.officialArea
     ? `The calculated area${kind === 'map' ? ' on the globe' : ''} includes inland lakes but ` +
       'mostly not coastal or Great Lakes water, so it is usually between the Census land area and ' +
-      'land-plus-water area (both in its hover tip).'
+      'land-plus-water area (both are in its tooltip).'
     : ''
   return map + official
 }

@@ -139,11 +139,11 @@ function onClick(e: MouseEvent) {
         >
         {{ areaNote(result, areaContext(result).kind) }}
         <template v-if="hasMapValues(result)"
-          >Values marked <MapMark bare /> are measured on this flat map; their tips give the matching
+          >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the matching
           lengths on the globe.
         </template>
         The outline and box both come from the 1:500k data<template v-if="projectionInfo.id === 'geodesic'"
-          >; the box is drawn in the local projection</template
+          >; 3D has no flat map, so they're drawn in the local projection</template
         >.<template v-if="drawing?.markers.length">
           Dotted gray circles mark remote islands hard to see at this scale.</template
         >
