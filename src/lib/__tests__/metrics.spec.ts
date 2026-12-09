@@ -9,7 +9,7 @@ import {
 import { densify, rewindForD3 } from '../boundaries/normalize'
 import { BOUNDARY_SOURCE } from '../boundaries/source'
 import { MeasureCache } from '../measure'
-import { METRICS, computeMetric, defaultParams } from '../metrics'
+import { METRICS, computeMetric, defaultParams, getMetric, paramLabel } from '../metrics'
 import { globeLengths } from '../globeLengths'
 import { rank, unavailable } from '../ranking'
 import type { ComputeContext, MetricId, ProjectionId, StateBoundary } from '../types'
@@ -210,5 +210,29 @@ describe('metrics on real states', () => {
     const [r] = computeMetric('aspect-ratio', [co], ctx('albers'), cache)
     expect(r!.box?.kind === 'planar' && r!.box.corners).toHaveLength(4)
     expect(r!.center).toHaveLength(2)
+  })
+})
+
+describe('box option names', () => {
+  /** The shown options' names for a metric, projection and box sides. */
+  const names = (id: MetricId, projection: ProjectionId, boxSides = 'latlong') => {
+    const ctx = { projection, values: { boxSides } }
+    return getMetric(id)
+      .params.filter((p) => p.visible?.(ctx) ?? true)
+      .map((p) => paramLabel(p, ctx))
+  }
+
+  it('calls a lone box control "Box shape"', () => {
+    expect(names('bbox-fill', 'local')).toEqual(['Box shape', 'Box orientation'])
+    expect(names('bbox-fill', 'geodesic', 'trapezoid')).toEqual(['Box shape', 'Box orientation'])
+    expect(names('aspect-ratio', 'geodesic')).toEqual(['Box shape', 'Box orientation'])
+  })
+
+  it('says "Box type" and "Box proportions" when both are shown', () => {
+    expect(names('bbox-fill', 'geodesic')).toEqual([
+      'Box type',
+      'Box proportions',
+      'Box orientation',
+    ])
   })
 })

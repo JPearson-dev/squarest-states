@@ -5,9 +5,9 @@ import type { ParamValues, Projection, ProjectionId, ResultDetails } from './typ
 export const PROJECTIONS: readonly Projection[] = [
   {
     id: 'geodesic',
-    name: '3D (geodesic)',
+    name: 'Sphere (3D)',
     description:
-      "Measure on the globe itself, with no flattening. Boxes can follow latitude and longitude lines or great circles (see Box sides); the detail view says how each one's width and height are measured.",
+      "Measure on the globe itself, with no flattening. Boxes can follow latitude and longitude lines or great circles; the detail view says how each one's width and height are measured.",
     equalArea: true,
     params: [],
   },

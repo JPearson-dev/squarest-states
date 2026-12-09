@@ -10,6 +10,7 @@ import {
   type Projection,
   type ContextDrawing,
   type StateDrawing,
+  paramLabel,
 } from '@/lib'
 import { areaNote, mapValuesOf } from '@/ui/areaNote'
 import { boxNote } from '@/ui/boxNote'
@@ -36,7 +37,7 @@ function projectionLabel(p: Projection, values: ParamValues): string {
     const v = values[def.key] ?? def.default
     const shown =
       def.kind === 'choice' ? def.options.find((o) => o.value === v)?.label : v ? 'yes' : 'no'
-    return `${def.label.toLowerCase()}: ${shown}`
+    return `${paramLabel(def, { projection: p.id, values }).toLowerCase()}: ${shown}`
   })
   return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
 }

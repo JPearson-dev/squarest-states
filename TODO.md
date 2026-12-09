@@ -57,7 +57,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 ## 5. Metric decisions (once rankings can be visualized)
 
 - [ ] Scoring for each border metric: |difference|, signed, or a circle-based comparison (circles are more efficient). Scoring and ranking may differ per metric.
-- [x] Box types in 3D, chosen with "Box sides" (3D only), each aligned or rotated. A quadrilateral with great-circle sides can't have four right angles on a sphere (its angles add up to more than 360°), so "rectangle" splits into several shapes (`src/lib/geometry/greatCircleBoxes.ts`, `latLongBox.ts`):
+- [x] Box types in 3D, chosen with a 3D-only option ("Box shape", or "Box type" beside "Box proportions"), each aligned or rotated. A quadrilateral with great-circle sides can't have four right angles on a sphere (its angles add up to more than 360°), so "rectangle" splits into several shapes (`src/lib/geometry/greatCircleBoxes.ts`, `latLongBox.ts`):
   - [x] Latitude and longitude lines: right angles, curved sides. Rotated, the lines are drawn around whichever pole gives the smallest area.
   - [x] Decide whether to limit how close the moved pole can get: no, the pole stays free, with a note above the list.
   - [x] Spherical rectangle: four equal angles just over 90°, two lines of symmetry.
@@ -106,5 +106,5 @@ Implement simple versions first. Where a choice is still open, expose it as a me
     - [ ] Maybe: Settings for the detail view's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box.
 - [ ] SEO: canonical pages per configuration
   - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
-- [ ] Is "projection" the right label for something that includes geodesic?
+- [x] Is "projection" the right label for something that includes geodesic? Kept loosely; 3D renamed "Sphere (3D)" (DECISIONS.md).
 - [ ] Use an elipsoid instead of a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.

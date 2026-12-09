@@ -46,7 +46,12 @@ export type ParamContext = { projection: ProjectionId; values: ParamValues }
  * A user-adjustable option on a metric or projection. `visible`, if given, hides it where it
  * doesn't apply (its value is kept, so it comes back as it was).
  */
-export type Param = { key: string; label: string; visible?: (ctx: ParamContext) => boolean } & (
+export type Param = {
+  key: string
+  /** A function where the name depends on what's shown beside it (see `paramLabel`). */
+  label: string | ((ctx: ParamContext) => string)
+  visible?: (ctx: ParamContext) => boolean
+} & (
   | { kind: 'boolean'; default: boolean }
   | {
       kind: 'choice'

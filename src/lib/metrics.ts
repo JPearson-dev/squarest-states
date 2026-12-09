@@ -23,10 +23,14 @@ const squareAllowed = (ctx: ParamContext) => {
   return sides === undefined || sides === 'latlong' || sides === 'rectangle'
 }
 
-const BOX_SIDES_PARAM: Param = {
+/**
+ * The kind of box in 3D. Named "Box shape" when it's the only box control shown, and "Box type"
+ * beside "Box proportions" (rectangle or square), so neither name could be read as the other.
+ */
+const boxSidesParam = (withProportions: boolean): Param => ({
   kind: 'choice',
   key: 'boxSides',
-  label: 'Box sides',
+  label: withProportions ? (ctx) => (squareAllowed(ctx) ? 'Box type' : 'Box shape') : 'Box shape',
   visible: is3D,
   options: [
     {
@@ -56,7 +60,7 @@ const BOX_SIDES_PARAM: Param = {
     },
   ],
   default: 'latlong',
-}
+})
 
 const ALIGNED_HINTS: Record<BoxSides, string> = {
   latlong: 'Sides follow the real lines of latitude and longitude.',
@@ -108,7 +112,8 @@ const rotated = (p: ParamValues) => p.orientation === 'rotated'
 const BOX_SHAPE_PARAM: Param = {
   kind: 'choice',
   key: 'boxShape',
-  label: 'Box shape',
+  // Beside "Box type" in 3D; see boxSidesParam.
+  label: (ctx) => (is3D(ctx) ? 'Box proportions' : 'Box shape'),
   visible: squareAllowed,
   options: [
     { value: 'rectangle', label: 'Rectangle' },
@@ -135,14 +140,14 @@ export const METRICS: readonly Metric[] = [
     description:
       'min(width, height) / max(width, height) of the bounding box. 1 = equal width and height.',
     higherIsBetter: true,
-    params: [BOX_SIDES_PARAM, ORIENTATION_PARAM],
+    params: [boxSidesParam(false), ORIENTATION_PARAM],
   },
   {
     id: 'bbox-fill',
     name: 'Bounding box fill',
     description: 'Area of the state divided by the area of its bounding box. 1 = fills it exactly.',
     higherIsBetter: true,
-    params: [BOX_SIDES_PARAM, BOX_SHAPE_PARAM, ORIENTATION_PARAM],
+    params: [boxSidesParam(true), BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
   {
     id: 'border-vs-square',
@@ -158,7 +163,7 @@ export const METRICS: readonly Metric[] = [
     description:
       '(2·width + 2·height − 4·√area) / 4·√area for the bounding box. 0 = a perfect square with no gaps.',
     higherIsBetter: false,
-    params: [BOX_SIDES_PARAM, ORIENTATION_PARAM],
+    params: [boxSidesParam(false), ORIENTATION_PARAM],
   },
 ]
 
@@ -166,9 +171,13 @@ export const METRICS: readonly Metric[] = [
  * Whether a metric's boxes are lat/long boxes free to move their pole (3D, latitude and longitude
  * lines, any angle), which can give surprising shapes.
  */
+/** A param's name where it's shown. */
+export const paramLabel = (p: Param, ctx: ParamContext) =>
+  typeof p.label === 'function' ? p.label(ctx) : p.label
+
 export function movesPole(metric: Metric, projection: ProjectionId, params: ParamValues): boolean {
   return (
-    metric.params.some((p) => p.key === BOX_SIDES_PARAM.key) &&
+    metric.params.some((p) => p.key === 'boxSides') &&
     sidesOf({ projection, values: params }) === 'latlong' &&
     rotated(params)
   )

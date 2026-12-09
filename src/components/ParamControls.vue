@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Param, ParamContext, ParamValues, ProjectionId } from '@/lib'
+import {
+  paramLabel,
+  type Param,
+  type ParamContext,
+  type ParamValues,
+  type ProjectionId,
+} from '@/lib'
 
 const props = defineProps<{ params: Param[]; projection: ProjectionId }>()
 const values = defineModel<ParamValues>({ required: true })
@@ -28,10 +34,10 @@ function set(key: string, value: boolean | string) {
         :checked="Boolean(values[p.key])"
         @change="set(p.key, ($event.target as HTMLInputElement).checked)"
       />
-      {{ p.label }}
+      {{ paramLabel(p, ctx) }}
     </label>
     <label v-else>
-      {{ p.label }}
+      {{ paramLabel(p, ctx) }}
       <select
         :value="values[p.key]"
         @change="set(p.key, ($event.target as HTMLSelectElement).value)"
