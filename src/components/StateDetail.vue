@@ -237,6 +237,8 @@ dt {
 }
 dd {
   margin: 0;
+  /* A value never splits from its unit; a long label wraps instead. */
+  white-space: nowrap;
 }
 .note {
   margin: 0;

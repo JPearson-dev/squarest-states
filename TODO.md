@@ -50,8 +50,8 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [x] Optional: keep picker state in the URL so rankings can be linked.
 - [x] Control on modal to show longitude and latitude. Might have options for both major and minor lines. Probably use consistent definitions despite differing sizes of states, but might hide the major lines if not relevant for a particular projection.
 - [x] Consider option to show the state with it's bounding box on a national map. Done: the detail view shows one beside the quantities.
-- [ ] In the modal: "Border of a square with the same area". This should be stated to be 2D borders, perhaps in the notes paragraph or tooltip?
-- [ ] In the modal: units should prefer not to wrap separately from the number. I'd rather a long description in front of the number wraps first.
+- [x] In the modal: "Border of a square with the same area". This should be stated to be 2D borders, perhaps in the notes paragraph or tooltip? Done in its tooltip.
+- [x] In the modal: units should prefer not to wrap separately from the number. I'd rather a long description in front of the number wraps first.
 
 ## 5. Metric decisions (once rankings can be visualized)
 

@@ -16,7 +16,9 @@ describe('areas', () => {
   })
 
   it('labels map areas in the list summary', () => {
-    expect(summarize({ area: 300_000 * KM2 }, 'metric', new Set(['area']))).toBe('300,000 km² (map)')
+    expect(summarize({ area: 300_000 * KM2 }, 'metric', new Set(['area']))).toBe(
+      '300,000 km² (map)',
+    )
     expect(summarize({ area: 300_000 * KM2 }, 'metric')).toBe('300,000 km²')
   })
 
@@ -43,8 +45,23 @@ describe('areas', () => {
     ])
     expect(rows[0]!.exact).toBe('1,000 km on the map')
     rows.splice(0, 2)
-    expect(rows[0]).toMatchObject({ map: true, exact: '290,000 km² on the map\n2.00× the area on the globe' })
+    expect(rows[0]).toMatchObject({
+      map: true,
+      exact: '290,000 km² on the map\n2.00× the area on the globe',
+    })
     expect(rows[1]!.exact).toMatch(/^Calculated: 145,000 km²\nCensus land/)
+  })
+
+  it('says the ideal square is flat', () => {
+    const [row] = detailRows({ idealPerimeter: 1200e3 }, 'metric')
+    expect(row!.exact).toBe('1,200 km\nA flat (2D) square: 4 × √area')
+    const [mapRow] = detailRows(
+      { idealPerimeter: 1200e3 },
+      'metric',
+      undefined,
+      new Set(['idealPerimeter']),
+    )
+    expect(mapRow!.exact).toBe('1,200 km on the map\nA flat (2D) square: 4 × √area')
   })
 
   it('lists map values per projection', () => {
@@ -72,7 +89,9 @@ describe('areas', () => {
     const results = [r('Hawaii', 1.14), r('Alaska', 5.41), r('Ohio', 1.72)]
     expect(mapAreaSummary(results, 'mercator')).toMatch(/^Lengths and areas/)
     expect(mapAreaSummary(results, 'mercator')).toMatch(/1\.1× \(Hawaii\) to 5\.4× \(Alaska\)/)
-    expect(mapAreaSummary(results, 'equirectangular')).toMatch(/box heights unless the box is rotated/)
+    expect(mapAreaSummary(results, 'equirectangular')).toMatch(
+      /box heights unless the box is rotated/,
+    )
     expect(mapAreaSummary([], 'mercator')).not.toMatch(/×/)
   })
 

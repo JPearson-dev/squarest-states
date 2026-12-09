@@ -90,8 +90,10 @@ function lengthTip(
   globe: GlobeContext,
   units: Units,
 ): string {
-  if (!isMap) return exactLength(v, units)
-  const onMap = `${exactLength(v, units)} on the map`
+  // The ideal square is flat even when the area is measured on the globe.
+  const note = key === 'idealPerimeter' ? '\nA flat (2D) square: 4 × √area' : ''
+  if (!isMap) return exactLength(v, units) + note
+  const onMap = `${exactLength(v, units)} on the map${note}`
   const side = key === 'boxWidth' || key === 'boxHeight' ? globe.lengths?.[key] : undefined
   if (side)
     return (
