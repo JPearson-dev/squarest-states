@@ -85,7 +85,11 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
       :aria-controls="listId"
       @click="onToggle"
     >
-      {{ expanded ? `Show top ${collapsedRows}` : `Show all ${results.length}` }}
+      <span class="edge left" aria-hidden="true"></span
+      ><span class="label"
+        >{{ expanded ? `Show top ${collapsedRows}` : `Show all ${results.length}` }}
+        <span aria-hidden="true">{{ expanded ? '▴' : '▾' }}</span></span
+      ><span class="edge right" aria-hidden="true"></span>
     </button>
   </div>
 </template>
@@ -102,22 +106,80 @@ li {
   border-bottom: 1px solid var(--color-border);
 }
 .more {
-  /* A tab hanging from the list's bottom rule. */
-  display: block;
-  margin: -1px auto 0;
-  padding: 0.3rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-top-color: var(--color-bg);
-  border-radius: 0 0 6px 6px;
-  background: none;
-  color: inherit;
+  /* A tab hanging from the list's bottom rule, its top corners curving out of the rule into its
+     sides. The button is a full-width strip that draws the rule itself, so the tab's shape can
+     join the line and hovering affects the whole bottom of the list. */
+  --line: var(--color-border);
+  /* On hover: darker than the rule, lighter than muted text. */
+  --line-hover: color-mix(in srgb, var(--color-text-muted) 55%, var(--color-border));
+  --flare: 8px;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  margin-top: -1px;
+  padding: 0;
+  border: 0;
+  background: var(--color-bg);
+  color: var(--color-text-muted);
   font: inherit;
   font-size: 0.9em;
   cursor: pointer;
 }
 .more:hover {
-  background: var(--color-control-hover);
+  --line: var(--line-hover);
+  color: var(--color-text);
 }
+.more .edge {
+  position: relative;
+  flex: 1;
+  box-sizing: border-box;
+  height: var(--flare);
+}
+/* The straight part of the line, apart from the curve, so on hover it can fade from the tab's
+   color back to the plain rule toward the list's ends. */
+.more .edge::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  height: 1px;
+  background: var(--color-border);
+}
+.more .left::before {
+  left: 0;
+  right: calc(var(--flare) - 1px);
+}
+.more .right::before {
+  left: calc(var(--flare) - 1px);
+  right: 0;
+}
+.more:hover .left::before {
+  background: linear-gradient(to left, var(--line-hover), var(--color-border));
+}
+.more:hover .right::before {
+  background: linear-gradient(to right, var(--line-hover), var(--color-border));
+}
+.more .left {
+  margin-right: -1px;
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-top-right-radius: var(--flare);
+}
+.more .right {
+  margin-left: -1px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  border-top-left-radius: var(--flare);
+}
+.more .label {
+  position: relative;
+  margin-top: var(--flare);
+  padding: 0.1rem 0.9rem 0.35rem;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+}
+
 .row {
   display: grid;
   grid-template-columns: 2rem 3rem 1fr auto;
