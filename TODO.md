@@ -52,16 +52,19 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [x] Consider option to show the state with it's bounding box on a national map. Done: the detail view shows one beside the quantities.
 - [x] In the modal: "Border of a square with the same area". This should be stated to be 2D borders, perhaps in the notes paragraph or tooltip? Done in its tooltip.
 - [x] In the modal: units should prefer not to wrap separately from the number. I'd rather a long description in front of the number wraps first.
-- [ ] Show angles on regular images? This might be where we move the lat/long into a gear-icon menu to handle this.
+- [ ] Show angles in modals for projections. This might be where we move the lat/long into a gear-icon menu to handle this.
 
 ## 5. Metric decisions (once rankings can be visualized)
 
 - [ ] Scoring for each border metric: |difference|, signed, or a circle-based comparison (circles are more efficient). Scoring and ranking may differ per metric.
-- [x] Rotated bounding box in 3D. A quadrilateral with great-circle sides can't have four right angles on a sphere (its angles add up to more than 360°), so the options are:
-  - [x] A spherical rectangle: great-circle sides and four equal angles just over 90°, with equal opposite sides and two mirror axes like a flat rectangle. Done (`src/lib/geometry/sphericalRect.ts`).
-  - [ ] Right angles with curved sides: a lat/long box around a rotated pole, the rotated version of the aligned 3D box.
-  - [ ] A Saccheri quadrilateral: great-circle sides, two 90° angles along a base side and two equal angles over 90° opposite it (one mirror axis, like an isosceles trapezoid).
-  - [ ] For aligned boxes in 3D, use globe values for area and perimeter
+- [x] Box types in 3D, chosen with "Box sides" (3D only), each aligned or rotated. A quadrilateral with great-circle sides can't have four right angles on a sphere (its angles add up to more than 360°), so "rectangle" splits into several shapes (`src/lib/geometry/greatCircleBoxes.ts`, `latLongBox.ts`):
+  - [x] Latitude and longitude lines: right angles, curved sides. Rotated, the lines are drawn around whichever pole gives the smallest area.
+  - [x] Decide whether to limit how close the moved pole can get: no, the pole stays free, with a note above the list.
+  - [x] Spherical rectangle: four equal angles just over 90°, two lines of symmetry.
+  - [x] Spherical parallelogram: opposite sides and angles equal.
+  - [x] Isosceles trapezoid: one line of symmetry.
+  - [x] Saccheri quadrilateral: right angles along its base, one line of symmetry.
+  - [x] For aligned boxes in 3D, use globe values for area and perimeter
 - [ ] Sensitivity check: compute every metric at 1:500k, 1:5m and 1:20m (Census files, downloaded separately) and see whether the rankings change. Only border length is expected to move much.
 - [ ] Record the choices in DECISIONS.md, keeping rejected options available as parameters where they're still interesting.
 - [ ] Additional metrics (are these actually metrics? It's almost more like a box type, shape, or definition)

@@ -36,17 +36,29 @@ export interface Projection {
 
 export type MetricId = 'aspect-ratio' | 'bbox-fill' | 'border-vs-square' | 'bbox-border-vs-square'
 
-/** A user-adjustable option on a metric or projection. */
-export type Param =
-  | { kind: 'boolean'; key: string; label: string; default: boolean }
+/**
+ * What an option's visibility or hint can depend on: the projection and the values of the other
+ * options in the same group.
+ */
+export type ParamContext = { projection: ProjectionId; values: ParamValues }
+
+/**
+ * A user-adjustable option on a metric or projection. `visible`, if given, hides it where it
+ * doesn't apply (its value is kept, so it comes back as it was).
+ */
+export type Param = { key: string; label: string; visible?: (ctx: ParamContext) => boolean } & (
+  | { kind: 'boolean'; default: boolean }
   | {
       kind: 'choice'
-      key: string
-      label: string
       /** `hint`, if given, is shown under the control while that option is selected. */
-      options: { value: string; label: string; hint?: string }[]
+      options: {
+        value: string
+        label: string
+        hint?: string | ((ctx: ParamContext) => string)
+      }[]
       default: string
     }
+)
 
 export type ParamValues = Record<string, boolean | string>
 
@@ -87,23 +99,34 @@ export interface ResultDetails {
 export type ResultBox =
   /** Corners in projected units (Earth radii) of the result's projection, built from `center`. */
   | { kind: 'planar'; corners: [number, number][] }
-  /** Geodesic: a closed [lon, lat] ring (a latitude/longitude box, densified along parallels). */
-  | { kind: 'lonlat'; ring: [number, number][] }
   /**
-   * Geodesic, rotated: a spherical rectangle (great-circle sides, four equal angles just over
-   * 90°; see `minSphericalRect`) as a closed [lon, lat] ring, densified along its sides.
+   * Geodesic, along latitude and longitude lines: a closed [lon, lat] ring, densified. `pole` is
+   * set when the lines are drawn around a pole other than the real one, with the box's latitude
+   * range around it (degrees) and whether width is its latitude span rather than its longitude
+   * span (`swapped`).
    */
   | {
-      kind: 'spherical'
+      kind: 'lonlat'
       ring: [number, number][]
-      /** [lon, lat] of its center, where its middle lines cross. */
-      center: [number, number]
-      /** Each corner's angle, degrees. */
-      cornerAngle: number
-      /** Side lengths, m: the sides running along its width and along its height. */
-      widthSide: number
-      heightSide: number
+      pole?: { at: [number, number]; latRange: [number, number]; swapped: boolean }
     }
+  /** Geodesic, with great-circle sides (see `greatCircleBox`): a closed ring, densified. */
+  | {
+      kind: 'spherical'
+      sides: BoxSides
+      ring: [number, number][]
+      /** [lon, lat] where the lines joining midpoints of opposite sides cross. */
+      center: [number, number]
+      /** Each corner's angle, degrees, in ring order. */
+      angles: number[]
+      /** Side lengths, m, from each corner to the next. */
+      lengths: number[]
+      /** Whether the width runs alongside sides 0 and 2 (else 1 and 3). */
+      widthAlongFirst: boolean
+    }
+
+/** What the sides of a 3D box are (see `BOX_SIDES_PARAM`). */
+export type BoxSides = 'latlong' | 'rectangle' | 'parallelogram' | 'trapezoid' | 'saccheri'
 
 /** Output of a metric for one state, before ranking. */
 export type MetricResult = {

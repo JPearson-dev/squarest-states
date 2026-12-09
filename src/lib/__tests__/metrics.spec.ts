@@ -75,7 +75,7 @@ describe('metrics on synthetic shapes', () => {
   })
 
   it('finds rotated boxes in 3D', () => {
-    const rot = ctx('geodesic', { orientation: 'rotated' })
+    const rot = ctx('geodesic', { orientation: 'rotated', boxSides: 'rectangle' })
     expect(scoreOf('bbox-fill', square, rot)).toBeCloseTo(1, 3)
     expect(scoreOf('aspect-ratio', wide, rot)).toBeCloseTo(0.5, 2)
     const [r] = computeMetric('bbox-fill', [square], rot)
@@ -154,7 +154,12 @@ describe('metrics on real states', () => {
   it('gives rotated 3D boxes nearly the same scores as rotated local ones', () => {
     for (const boxShape of ['rectangle', 'square']) {
       const params = { orientation: 'rotated', boxShape }
-      const geo = computeMetric('bbox-fill', boundaries, ctx('geodesic', params), cache)
+      const geo = computeMetric(
+        'bbox-fill',
+        boundaries,
+        ctx('geodesic', { ...params, boxSides: 'rectangle' }),
+        cache,
+      )
       const local = computeMetric('bbox-fill', boundaries, ctx('local', params), cache)
       // Within 0.2%, except Hawaii's long, thin box (1.4%) and Alaska's square (0.8%).
       const loose = new Set(['HI', 'AK'])
@@ -168,6 +173,38 @@ describe('metrics on real states', () => {
       expect(co.details.boxWidth! / coLocal.details.boxWidth!).toBeCloseTo(1, 2)
     }
   })
+
+  it(
+    'nests the 3D box types: looser shapes and rotation never fit worse',
+    { timeout: 60000 },
+    () => {
+      const fill = (boxSides: string, orientation: string) =>
+        computeMetric(
+          'bbox-fill',
+          boundaries,
+          ctx('geodesic', { boxSides, orientation }),
+          cache,
+        ).map((r) => r.score!)
+      const sides = ['latlong', 'rectangle', 'parallelogram', 'trapezoid', 'saccheri']
+      const scores = Object.fromEntries(
+        sides.flatMap((s) => ['aligned', 'rotated'].map((o) => [`${s} ${o}`, fill(s, o)])),
+      )
+      const worse = (a: string, b: string) =>
+        boundaries.filter((_, i) => scores[a]![i]! < scores[b]![i]! - 1e-6).map((b) => b.state.code)
+      for (const o of ['aligned', 'rotated']) {
+        // A rectangle is a parallelogram and a trapezoid; so is a Saccheri quadrilateral a trapezoid.
+        expect(worse(`parallelogram ${o}`, `rectangle ${o}`)).toEqual([])
+        expect(worse(`trapezoid ${o}`, `rectangle ${o}`)).toEqual([])
+        expect(worse(`trapezoid ${o}`, `saccheri ${o}`)).toEqual([])
+      }
+      for (const s of sides) expect(worse(`${s} rotated`, `${s} aligned`)).toEqual([])
+      for (const v of Object.values(scores)) expect(v.every((x) => x > 0 && x <= 1)).toBe(true)
+      // Colorado follows lat/long lines, so they fit it best, and a moved pole barely helps.
+      const co = boundaries.findIndex((b) => b.state.code === 'CO')
+      expect(scores['latlong aligned']![co]).toBeGreaterThan(0.995)
+      expect(scores['latlong aligned']![co]).toBeGreaterThan(scores['trapezoid rotated']![co]!)
+    },
+  )
 
   it('includes a drawable box for flat projections', () => {
     const [r] = computeMetric('aspect-ratio', [co], ctx('albers'), cache)

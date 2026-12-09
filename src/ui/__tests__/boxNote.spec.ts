@@ -39,19 +39,20 @@ describe('boxNote', () => {
     expect(note).toContain('(70.0°N) is 684 km.')
   })
 
-  it('describes a rotated 3D box: its equal angles, center and sides', () => {
+  it('describes a 3D rectangle: its equal angles, center and sides', () => {
     const box = {
       kind: 'spherical' as const,
+      sides: 'rectangle' as const,
       ring: [],
       center: [-105.5, 39] as [number, number],
-      cornerAngle: 90.0987,
-      widthSide: 450e3,
-      heightSide: 620e3,
+      angles: [90.0987, 90.0987, 90.0987, 90.0987],
+      lengths: [450e3, 620e3, 450e3, 620e3],
+      widthAlongFirst: true,
     }
     const parts = boxNoteParts(
       { box, center: [-105.5, 39], details: { boxWidth: 452e3, boxHeight: 623e3 } },
       'geodesic',
-      { orientation: 'rotated' },
+      { orientation: 'rotated', boxSides: 'rectangle' },
       'metric',
     )
     const note = parts.map((p) => p.text).join('')
@@ -59,6 +60,27 @@ describe('boxNote', () => {
     expect(note).toContain('center (39.0°N 105.5°W)')
     expect(note).toContain('450 km along the width and 620 km along the height')
     expect(parts.find((p) => p.text === '90.1°')?.title).toBe('90.099°')
+  })
+
+  it('names the moved pole of a rotated lat/long box', () => {
+    const box = {
+      kind: 'lonlat' as const,
+      ring: [] as [number, number][],
+      pole: {
+        at: [-86.3, 40.2] as [number, number],
+        latRange: [84, 88] as [number, number],
+        swapped: false,
+      },
+    }
+    const note = boxNote(
+      { box, center: [-89, 40], details: { boxWidth: 300e3, boxHeight: 600e3 } },
+      'geodesic',
+      { orientation: 'rotated' },
+      'metric',
+    )
+    expect(note).toContain('a pole moved to 40.2°N 86.3°W')
+    // 2° and 6° from the pole.
+    expect(note).toContain('curving around it 222 km and 667 km away')
   })
 
   it('gives the Albers scale and tilt at the center', () => {
@@ -116,7 +138,10 @@ describe('boxNote', () => {
       'us',
     )
     const centroid = parts.find((p) => p.text === 'centroid')
-    expect(centroid).toMatchObject({ prose: true, title: expect.stringMatching(/center of its area/) })
+    expect(centroid).toMatchObject({
+      prose: true,
+      title: expect.stringMatching(/center of its area/),
+    })
     expect(parts.find((p) => p.text === '39.0°N')?.prose).toBeUndefined()
   })
 

@@ -1,14 +1,79 @@
-import { MeasureCache, type Measured, type MeasuredBox } from './measure'
+import { MeasureCache, type BoxSpec, type Measured, type MeasuredBox } from './measure'
 import type {
+  BoxSides,
   ComputeContext,
   Metric,
   MetricId,
   MetricResult,
   Param,
+  ParamContext,
   ParamValues,
+  ProjectionId,
   ResultDetails,
   StateBoundary,
 } from './types'
+
+const is3D = ({ projection }: ParamContext) => projection === 'geodesic'
+/** The 3D box sides in effect (flat maps ignore the option). */
+const sidesOf = ({ projection, values }: ParamContext): BoxSides | undefined =>
+  projection === 'geodesic' ? ((values.boxSides as BoxSides | undefined) ?? 'latlong') : undefined
+/** Squares are only defined for boxes with two mirror axes. */
+const squareAllowed = (ctx: ParamContext) => {
+  const sides = sidesOf(ctx)
+  return sides === undefined || sides === 'latlong' || sides === 'rectangle'
+}
+
+const BOX_SIDES_PARAM: Param = {
+  kind: 'choice',
+  key: 'boxSides',
+  label: 'Box sides',
+  visible: is3D,
+  options: [
+    {
+      value: 'latlong',
+      label: 'Latitude and longitude lines',
+      hint: 'Four right angles. Two sides are meridians; the other two curve along parallels.',
+    },
+    {
+      value: 'rectangle',
+      label: 'Great circles, four equal angles',
+      hint: 'A spherical rectangle: all four angles equal, a little over 90°, and two lines of symmetry.',
+    },
+    {
+      value: 'parallelogram',
+      label: 'Great circles, opposite angles equal',
+      hint: 'A spherical parallelogram: symmetric through its center, with angles free to lean.',
+    },
+    {
+      value: 'trapezoid',
+      label: 'Great circles, one line of symmetry',
+      hint: 'An isosceles trapezoid: two bases, equal legs, and equal angles at each base.',
+    },
+    {
+      value: 'saccheri',
+      label: 'Great circles, two right angles',
+      hint: 'A Saccheri quadrilateral: right angles along its base, two equal angles over 90° opposite.',
+    },
+  ],
+  default: 'latlong',
+}
+
+const ALIGNED_HINTS: Record<BoxSides, string> = {
+  latlong: 'Sides follow the real lines of latitude and longitude.',
+  rectangle: 'One line of symmetry runs along a meridian.',
+  parallelogram: 'Two sides cross the meridian through its center at right angles.',
+  trapezoid: 'Its line of symmetry runs along a meridian.',
+  saccheri: 'Its line of symmetry runs along a meridian, with the base to the north or south.',
+}
+const ROTATED_HINTS: Record<BoxSides, string> = {
+  latlong:
+    'Latitude and longitude lines drawn around whichever pole gives the box the smallest area on the globe.',
+  rectangle: 'Turned to whichever angle gives the box the smallest area on the globe.',
+  parallelogram:
+    'Turned and leaned to whichever angles give the box the smallest area on the globe.',
+  trapezoid: 'Turned and shaped to give the box the smallest area on the globe.',
+  saccheri: 'Turned to whichever angle gives the box the smallest area on the globe.',
+}
 
 const ORIENTATION_PARAM: Param = {
   kind: 'choice',
@@ -18,12 +83,22 @@ const ORIENTATION_PARAM: Param = {
     {
       value: 'aligned',
       label: 'Aligned to the map',
-      hint: "Sides run along the map's horizontal and vertical directions.",
+      hint: (ctx) => {
+        const sides = sidesOf(ctx)
+        return sides
+          ? ALIGNED_HINTS[sides]
+          : "Sides run along the map's horizontal and vertical directions."
+      },
     },
     {
       value: 'rotated',
       label: 'Any angle (smallest area)',
-      hint: 'Turned to whichever angle gives the box the smallest area on this map (on the globe, in 3D).',
+      hint: (ctx) => {
+        const sides = sidesOf(ctx)
+        return sides
+          ? ROTATED_HINTS[sides]
+          : 'Turned to whichever angle gives the box the smallest area on this map.'
+      },
     },
   ],
   default: 'aligned',
@@ -34,6 +109,7 @@ const BOX_SHAPE_PARAM: Param = {
   kind: 'choice',
   key: 'boxShape',
   label: 'Box shape',
+  visible: squareAllowed,
   options: [
     { value: 'rectangle', label: 'Rectangle' },
     { value: 'square', label: 'Square' },
@@ -59,14 +135,14 @@ export const METRICS: readonly Metric[] = [
     description:
       'min(width, height) / max(width, height) of the bounding box. 1 = equal width and height.',
     higherIsBetter: true,
-    params: [ORIENTATION_PARAM],
+    params: [BOX_SIDES_PARAM, ORIENTATION_PARAM],
   },
   {
     id: 'bbox-fill',
     name: 'Bounding box fill',
     description: 'Area of the state divided by the area of its bounding box. 1 = fills it exactly.',
     higherIsBetter: true,
-    params: [BOX_SHAPE_PARAM, ORIENTATION_PARAM],
+    params: [BOX_SIDES_PARAM, BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
   {
     id: 'border-vs-square',
@@ -82,9 +158,21 @@ export const METRICS: readonly Metric[] = [
     description:
       '(2·width + 2·height − 4·√area) / 4·√area for the bounding box. 0 = a perfect square with no gaps.',
     higherIsBetter: false,
-    params: [ORIENTATION_PARAM],
+    params: [BOX_SIDES_PARAM, ORIENTATION_PARAM],
   },
 ]
+
+/**
+ * Whether a metric's boxes are lat/long boxes free to move their pole (3D, latitude and longitude
+ * lines, any angle), which can give surprising shapes.
+ */
+export function movesPole(metric: Metric, projection: ProjectionId, params: ParamValues): boolean {
+  return (
+    metric.params.some((p) => p.key === BOX_SIDES_PARAM.key) &&
+    sidesOf({ projection, values: params }) === 'latlong' &&
+    rotated(params)
+  )
+}
 
 export function getMetric(id: MetricId): Metric {
   const m = METRICS.find((m) => m.id === id)
@@ -100,9 +188,16 @@ type Scored = { score: number; details: ResultDetails; box?: MeasuredBox } | { u
 
 const boxDetails = (b: MeasuredBox): ResultDetails => ({ boxWidth: b.width, boxHeight: b.height })
 
+/** The box a metric asks for under these options. */
+const boxSpec = (p: ParamValues, square = false): BoxSpec => ({
+  rotated: rotated(p),
+  square,
+  sides: (p.boxSides as BoxSides | undefined) ?? 'latlong',
+})
+
 const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = {
   'aspect-ratio': (m, p) => {
-    const b = m.box(rotated(p), false)
+    const b = m.box(boxSpec(p))
     if ('unavailable' in b) return b
     return {
       score: Math.min(b.width, b.height) / Math.max(b.width, b.height),
@@ -111,7 +206,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     }
   },
   'bbox-fill': (m, p) => {
-    const b = m.box(rotated(p), p.boxShape === 'square')
+    const b = m.box(boxSpec(p, p.boxShape === 'square'))
     if ('unavailable' in b) return b
     return {
       score: m.area / (b.area ?? b.width * b.height),
@@ -126,7 +221,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     return { score, details: { area: m.area, perimeter: m.perimeter, idealPerimeter: ideal } }
   },
   'bbox-border-vs-square': (m, p) => {
-    const b = m.box(rotated(p), false)
+    const b = m.box(boxSpec(p))
     if ('unavailable' in b) return b
     const ideal = 4 * Math.sqrt(m.area)
     const boxPerimeter = b.perimeter ?? 2 * (b.width + b.height)
@@ -159,7 +254,13 @@ export function computeMetric(
     }
     const r = scorer(measured, ctx.params)
     if ('unavailable' in r)
-      return { state: boundary.state, score: null, unavailable: r.unavailable, details: {}, ...areas }
+      return {
+        state: boundary.state,
+        score: null,
+        unavailable: r.unavailable,
+        details: {},
+        ...areas,
+      }
     return {
       state: boundary.state,
       score: r.score,

@@ -24,4 +24,10 @@ export {
   latLonBoxRing,
   type LonLatBounds,
 } from './spherical'
-export { minSphericalRect, type SphericalRect } from './sphericalRect'
+export {
+  greatCircleBox,
+  sphericalHull,
+  type GreatCircleBox,
+  type GreatCircleSides,
+} from './greatCircleBoxes'
+export { latLongBox, type LatLongBox } from './latLongBox'

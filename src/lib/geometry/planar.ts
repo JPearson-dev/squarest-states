@@ -43,3 +43,36 @@ export function planarPerimeter(shape: PlanarShape): number {
 export function exteriorPoints(shape: PlanarShape): Point[] {
   return shape.flatMap((poly) => poly[0] ?? [])
 }
+
+/**
+ * Indices of the points of a polyline kept by Ramer–Douglas–Peucker simplification: every
+ * dropped point is within `tolerance` of the simplified line. The ends are always kept.
+ */
+export function simplifyIndices(points: readonly Point[], tolerance: number): number[] {
+  const n = points.length
+  if (n <= 2) return [...points.keys()]
+  const keep = new Uint8Array(n)
+  keep[0] = keep[n - 1] = 1
+  const stack: [number, number][] = [[0, n - 1]]
+  while (stack.length) {
+    const [i, j] = stack.pop()!
+    const [ax, ay] = points[i]!
+    const [bx, by] = points[j]!
+    const dx = bx - ax
+    const dy = by - ay
+    const len = Math.hypot(dx, dy)
+    let worst = -1
+    let worstD = tolerance
+    for (let k = i + 1; k < j; k++) {
+      const [px, py] = points[k]!
+      const d =
+        len === 0 ? Math.hypot(px - ax, py - ay) : Math.abs(dx * (py - ay) - dy * (px - ax)) / len
+      if (d > worstD) [worst, worstD] = [k, d]
+    }
+    if (worst >= 0) {
+      keep[worst] = 1
+      stack.push([i, worst], [worst, j])
+    }
+  }
+  return [...keep.keys()].filter((k) => keep[k])
+}

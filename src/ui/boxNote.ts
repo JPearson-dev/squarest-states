@@ -3,7 +3,7 @@
  * state differ a lot between projections (Alaska: 1,750–3,980 mi) because each measures along a
  * different line or at a different scale, so the note names the line and the scale there.
  */
-import type { MetricResult, ParamValues, ProjectionId } from '@/lib'
+import { EARTH_RADIUS_M, type MetricResult, type ParamValues, type ProjectionId } from '@/lib'
 import { exactLength, formatLength, type Units } from './format'
 
 const RAD = Math.PI / 180
@@ -96,6 +96,29 @@ function boxNoteText(
   const { box, center, details } = result
   if (!box || details.boxWidth === undefined) return ''
 
+  const length = (m: number) => mark(formatLength(m, units), exactLength(m, units))
+  const angle = (deg: number) => mark(`${deg.toFixed(1)}°`, `${deg.toFixed(3)}°`)
+
+  if (box.kind === 'lonlat' && box.pole) {
+    const [λ, φ] = box.pole.at
+    const [near, far] = box.pole.latRange
+      .map((l) => (90 - l) * RAD * EARTH_RADIUS_M)
+      .sort((a, b) => a - b) as [number, number]
+    const spans = box.pole.swapped
+      ? `Box width is the span between those parallels, measured along one of the pole's meridians, ` +
+        `which run closer to east–west here; box height is the span between the meridians, ` +
+        `measured along the parallel halfway between the other two sides.`
+      : `Box width is the span between those meridians, measured along the parallel halfway ` +
+        `between the other two sides; box height is the span between the parallels, measured ` +
+        `along a meridian.`
+    return (
+      `The box follows latitude and longitude lines drawn around a pole moved to ` +
+      `${lat(φ)} ${lon(λ)}, where the box's area is smallest. Two sides are that pole's ` +
+      `meridians, great circles through it; the other two are its parallels, curving around it ` +
+      `${length(near)} and ${length(far)} away. All four corners are right angles. ${spans}`
+    )
+  }
+
   if (box.kind === 'lonlat') {
     const lats = box.ring.map(([, φ]) => φ)
     const south = Math.min(...lats)
@@ -115,16 +138,57 @@ function boxNoteText(
 
   if (box.kind === 'spherical') {
     const [λ, φ] = box.center
-    const length = (m: number) => mark(formatLength(m, units), exactLength(m, units))
-    const angle = mark(`${box.cornerAngle.toFixed(1)}°`, `${box.cornerAngle.toFixed(3)}°`)
-    return (
-      `The box's sides are great-circle arcs, the shortest paths on the globe. A four-sided ` +
-      `shape like that can't have right angles on a sphere, so this one has four equal angles ` +
-      `of ${angle}, the closest it can get to a rectangle. Box width and height are measured ` +
-      `along its middle lines, which cross at right angles at its center (${lat(φ)} ${lon(λ)}). ` +
-      `Its sides are slightly shorter: ${length(box.widthSide)} along the width and ` +
-      `${length(box.heightSide)} along the height.`
-    )
+    const { angles: a, lengths: l } = box
+    const center = `${lat(φ)} ${lon(λ)}`
+    const bimedians =
+      'Box width and height are measured along the lines joining the midpoints of opposite sides.'
+    const opening =
+      "The box's sides are great-circle arcs, the shortest paths on the globe; a four-sided shape " +
+      "like that can't have four right angles on a sphere. "
+    switch (box.sides) {
+      case 'rectangle': {
+        const [along, across] = box.widthAlongFirst ? [l[0]!, l[1]!] : [l[1]!, l[0]!]
+        return (
+          opening +
+          `This one has four equal angles of ${angle(a[0]!)}, the closest it can get to a ` +
+          `rectangle, and two lines of symmetry crossing at right angles at its center ` +
+          `(${center}). Box width and height are measured along those lines; its sides are ` +
+          `slightly shorter: ${length(along)} along the width and ${length(across)} along the ` +
+          `height.`
+        )
+      }
+      case 'parallelogram':
+        return (
+          opening +
+          `This one is a spherical parallelogram, symmetric through its center (${center}): ` +
+          `opposite sides are equal (${length(l[0]!)} and ${length(l[1]!)}) and so are opposite ` +
+          `angles (${angle(a[0]!)} and ${angle(a[1]!)}). ${bimedians}`
+        )
+      case 'trapezoid':
+        return (
+          opening +
+          `This one is an isosceles trapezoid, symmetric about a great circle through its center ` +
+          `(${center}). Its two bases cross that line at right angles: one is ` +
+          `${length(l[0]!)} long with angles of ${angle(a[0]!)} at its ends, the other ` +
+          `${length(l[2]!)} with angles of ${angle(a[2]!)}. Its legs are ${length(l[1]!)} each. ` +
+          bimedians
+        )
+      case 'saccheri': {
+        const corners = [0, 1, 2, 3].map((k) => box.ring[k * 16]!)
+        const baseSide =
+          corners[0]![1] + corners[1]![1] < corners[2]![1] + corners[3]![1] ? 'south' : 'north'
+        return (
+          opening +
+          `This one is a Saccheri quadrilateral: its base, on the ${baseSide} side ` +
+          `(${length(l[0]!)}), meets both legs (${length(l[1]!)} each) at right angles, and the ` +
+          `opposite side (${length(l[2]!)}) meets them at equal angles of ${angle(a[2]!)}. It's ` +
+          `symmetric about the great circle through its center (${center}) that crosses the base ` +
+          `at right angles. ${bimedians}`
+        )
+      }
+      default:
+        return opening.trim()
+    }
   }
 
   const rotated = isRotated(box.corners)
@@ -141,7 +205,9 @@ function boxNoteText(
         `${sides}, which point east and north at the state's ${CENTROID} (${lat(φ)} ${lon(λ)}). ` +
         `The map is true to scale only at that point; elsewhere distances from it are slightly ` +
         `shortened and lengths around it slightly stretched (about ` +
-        (units === 'us' ? '0.3% at 600 mi, 1.2% at 1,200 mi' : '0.3% at 1,000 km, 1.2% at 2,000 km') +
+        (units === 'us'
+          ? '0.3% at 600 mi, 1.2% at 1,200 mi'
+          : '0.3% at 1,000 km, 1.2% at 2,000 km') +
         `), so a wide or curved state's box can differ from its lat/long span.`
       )
     case 'albers': {

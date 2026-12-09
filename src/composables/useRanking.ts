@@ -26,6 +26,8 @@ export function useRanking(
   const unranked = shallowRef<ReturnType<typeof unavailable>>([])
   /** The projection the current results were computed in (lags the inputs while computing). */
   const resultProjection = shallowRef<{ projection: ProjectionId; projectionParams: ParamValues }>()
+  /** The metric and options the current results were computed with (lag like the projection). */
+  const resultMetric = shallowRef<{ metric: Metric; params: ParamValues }>()
   const dataInfo = shallowRef<DataInfo>()
   const loading = ref(true)
   const error = ref<string>()
@@ -44,13 +46,11 @@ export function useRanking(
       try {
         // Copy params out of Vue's reactive proxy: proxies can't be posted to a worker.
         const projectionParams = { ...pps }
-        const { results } = await client.compute(m.id, {
-          projection: p,
-          projectionParams,
-          params: { ...ps },
-        })
+        const params = { ...ps }
+        const { results } = await client.compute(m.id, { projection: p, projectionParams, params })
         if (request !== latest) return
         resultProjection.value = { projection: p, projectionParams }
+        resultMetric.value = { metric: m, params }
         ranked.value = rank(results, m.higherIsBetter)
         unranked.value = unavailable(results)
         error.value = undefined
@@ -67,5 +67,5 @@ export function useRanking(
   /** A state's full-resolution boundary from the worker, for the detail view. */
   const fullOutline = (code: string) => client.outline(code)
 
-  return { ranked, unranked, resultProjection, dataInfo, loading, error, fullOutline }
+  return { ranked, unranked, resultProjection, resultMetric, dataInfo, loading, error, fullOutline }
 }

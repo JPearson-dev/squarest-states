@@ -8,6 +8,7 @@ import {
   drawContext,
   drawState,
   getMetric,
+  movesPole,
   areaKind,
   getProjection,
   STATES,
@@ -59,12 +60,8 @@ watch(
   { deep: true },
 )
 
-const { ranked, unranked, resultProjection, dataInfo, loading, error, fullOutline } = useRanking(
-  metric,
-  projection,
-  projectionParams,
-  params,
-)
+const { ranked, unranked, resultProjection, resultMetric, dataInfo, loading, error, fullOutline } =
+  useRanking(metric, projection, projectionParams, params)
 const { outlines } = useOutlines()
 
 /** Unranked states grouped by reason, since a reason often applies to every state. */
@@ -151,6 +148,19 @@ const mapValues = (r: MetricResult) =>
   resultProjection.value
     ? mapValuesOf(r, resultProjection.value.projection, resultProjection.value.projectionParams)
     : new Set<never>()
+/** Whether the shown boxes are lat/long boxes free to move their pole. */
+const poleMoves = computed(
+  () =>
+    !!resultProjection.value &&
+    !!resultMetric.value &&
+    movesPole(
+      resultMetric.value.metric,
+      resultProjection.value.projection,
+      resultMetric.value.params,
+    ),
+)
+/** Whether the shown values are measured on the globe (3D). */
+const onGlobe = computed(() => resultProjection.value?.projection === 'geodesic')
 /** Sidebar note for the picked projection; the range only once its results are in. */
 const areaSummary = computed(() => {
   if (areaKind(projection.value, projectionParams.value) !== 'map') return undefined
@@ -207,6 +217,11 @@ const resultProjectionInfo = computed(() =>
             matching lengths on the globe.</template
           >
         </p>
+        <p v-if="ranked.length && poleMoves" class="map-areas">
+          With latitude and longitude lines at any angle, the lines can be drawn around any pole,
+          not just the North Pole. The pole may end up just outside a state, curving its box into a
+          fan, so some boxes look surprising.
+        </p>
         <RankingList
           v-if="ranked.length"
           v-model:expanded="showAll"
@@ -218,6 +233,13 @@ const resultProjectionInfo = computed(() =>
           :class="{ stale: loading }"
           @select="selectedCode = $event"
         />
+        <p v-if="ranked.length && onGlobe" class="globe-note">
+          Globe measurements treat the Earth as a sphere with its mean radius (6,371 km). The
+          standard for measuring areas and distances like these is an ellipsoid (WGS 84 or GRS 80),
+          slightly flattened at the poles; on it, areas would be about 0.3% smaller (Hawaii) to 0.6%
+          larger (Alaska) and lengths within 0.5%. Fill changes much less, since a state and its box
+          scale together, and width-to-height ratios by at most 0.6%.
+        </p>
         <details v-if="unranked.length" class="unranked" :open="!ranked.length">
           <summary>Not ranked ({{ unranked.length }})</summary>
           <ul>
@@ -291,6 +313,11 @@ footer {
   margin: 0 0 0.5rem;
   font-size: 0.9em;
   font-style: italic;
+  color: var(--color-text-muted);
+}
+.globe-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9em;
   color: var(--color-text-muted);
 }
 .notice {

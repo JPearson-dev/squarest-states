@@ -7,10 +7,11 @@
 import {
   EARTH_RADIUS_M,
   axisAlignedBox,
+  greatCircleBox,
+  latLongBox,
+  sphericalHull,
   convexHull,
   exteriorPoints,
-  latLonBoxRing,
-  minSphericalRect,
   makeProjection,
   minAreaRect,
   minSquare,
@@ -19,24 +20,29 @@ import {
   projectShape,
   projectionCenter,
   sphericalArea,
-  sphericalBounds,
-  sphericalExtent,
   sphericalPerimeter,
   squareOf,
   type Box,
   type Point,
 } from './geometry'
 import { projectionOptions } from './projections'
-import type { ParamValues, ProjectionId, ResultBox, StateBoundary } from './types'
+import type { BoxSides, ParamValues, ProjectionId, ResultBox, StateBoundary } from './types'
 
 export interface MeasuredBox {
   width: number
   height: number
-  /** True area and perimeter where width × height and 2 × (width + height) aren't (on the globe). */
+  /** True area and perimeter where width × height and 2 × (width + height) aren't (3D boxes). */
   area?: number
   perimeter?: number
   /** The box's outline for drawing (see `ResultBox`). */
   shape: ResultBox
+}
+
+/** Which bounding box to measure. `sides` only applies in 3D (flat boxes have straight sides). */
+export interface BoxSpec {
+  rotated: boolean
+  square: boolean
+  sides: BoxSides
 }
 
 export interface Measured {
@@ -47,7 +53,7 @@ export interface Measured {
   /** m */
   perimeter: number
   /** The bounding box, or a reason it isn't defined under these options. */
-  box(rotated: boolean, square: boolean): MeasuredBox | { unavailable: string }
+  box(spec: BoxSpec): MeasuredBox | { unavailable: string }
 }
 
 const R = EARTH_RADIUS_M
@@ -84,7 +90,7 @@ class FlatMeasured implements Measured {
     return (this._hull ??= convexHull(exteriorPoints(this.shape)))
   }
 
-  box(rotated: boolean, square: boolean): MeasuredBox {
+  box({ rotated, square }: BoxSpec): MeasuredBox {
     const key = `${rotated}|${square}`
     let cached = this.boxes.get(key)
     if (!cached) {
@@ -105,9 +111,9 @@ class FlatMeasured implements Measured {
 class SphericalMeasured implements Measured {
   private _area?: number
   private _perimeter?: number
-  private _extent?: { width: number; height: number }
   private _center?: [number, number]
-  private readonly rects = new Map<boolean, MeasuredBox>()
+  private _hull?: [number, number][]
+  private readonly boxes = new Map<string, MeasuredBox>()
 
   constructor(private readonly geometry: StateBoundary['geometry']) {}
 
@@ -123,40 +129,69 @@ class SphericalMeasured implements Measured {
     return (this._perimeter ??= sphericalPerimeter(this.geometry))
   }
 
-  box(rotated: boolean, square: boolean) {
-    if (rotated) return this.rect(square)
-    const e = (this._extent ??= sphericalExtent(this.geometry))
-    const side = Math.max(e.width, e.height)
-    const shape: ResultBox = {
-      kind: 'lonlat',
-      ring: latLonBoxRing(sphericalBounds(this.geometry), square),
-    }
-    return square ? { width: side, height: side, shape } : { ...e, shape }
-  }
-
-  /** The smallest spherical rectangle or square at any orientation (see `minSphericalRect`). */
-  private rect(square: boolean): MeasuredBox {
-    let cached = this.rects.get(square)
+  box({ rotated, square, sides }: BoxSpec): MeasuredBox {
+    // Squares are only defined for boxes with two lines of symmetry.
+    if (sides !== 'latlong' && sides !== 'rectangle') square = false
+    const key = `${sides}|${rotated}|${square}`
+    let cached = this.boxes.get(key)
     if (!cached) {
-      const points = this.geometry.coordinates.flatMap((poly) => poly[0] ?? []) as [number, number][]
-      const r = minSphericalRect(points, this.center, square)
-      cached = {
-        width: r.width * R,
-        height: r.height * R,
-        area: r.area * R * R,
-        perimeter: 2 * (r.widthSide + r.heightSide) * R,
-        shape: {
-          kind: 'spherical',
-          ring: r.ring,
-          center: r.center,
-          cornerAngle: (r.cornerAngle * 180) / Math.PI,
-          widthSide: r.widthSide * R,
-          heightSide: r.heightSide * R,
-        },
-      }
-      this.rects.set(square, cached)
+      const rings = this.geometry.coordinates.map((poly) => poly[0] ?? []) as [number, number][][]
+      cached =
+        sides === 'latlong'
+          ? this.latLong(rings, rotated, square)
+          : this.greatCircle(rings, sides, rotated, square)
+      this.boxes.set(key, cached)
     }
     return cached
+  }
+
+  private latLong(rings: [number, number][][], rotated: boolean, square: boolean): MeasuredBox {
+    const b = latLongBox(rings, this.center, { rotated, square })
+    return {
+      width: b.width * R,
+      height: b.height * R,
+      area: b.area * R * R,
+      perimeter: b.perimeter * R,
+      shape: {
+        kind: 'lonlat',
+        ring: b.ring,
+        ...(b.truePole
+          ? {}
+          : {
+              pole: {
+                at: b.pole,
+                latRange: b.latRange.map((φ) => (φ * 180) / Math.PI) as [number, number],
+                swapped: b.swapped,
+              },
+            }),
+      },
+    }
+  }
+
+  private greatCircle(
+    rings: [number, number][][],
+    sides: Exclude<BoxSides, 'latlong'>,
+    rotated: boolean,
+    square: boolean,
+  ): MeasuredBox {
+    // Only the convex hull can touch great-circle sides.
+    this._hull ??= sphericalHull(rings.flat(), this.center)
+    const b = greatCircleBox(this._hull, this.center, { sides, rotated, square })
+    return {
+      width: b.width * R,
+      height: b.height * R,
+      area: b.area * R * R,
+      perimeter: b.perimeter * R,
+      shape: {
+        kind: 'spherical',
+        sides,
+        ring: b.ring,
+        center: b.center,
+        angles: b.angles.map((a) => (a * 180) / Math.PI),
+        lengths: b.lengths.map((l) => l * R),
+        widthAlongFirst: b.widthAlongFirst,
+      },
+    }
   }
 }
 

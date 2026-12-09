@@ -48,9 +48,13 @@ const UNIT_OPTIONS: { value: Units; label: string }[] = [
       </label>
       <p class="hint">{{ projectionInfo.description }}</p>
       <p v-if="areaSummary" class="hint">{{ areaSummary }}</p>
-      <ParamControls v-model="projectionParams" :params="projectionInfo.params" />
+      <ParamControls
+        v-model="projectionParams"
+        :params="projectionInfo.params"
+        :projection="projection"
+      />
 
-      <ParamControls v-model="params" :params="metric.params" />
+      <ParamControls v-model="params" :params="metric.params" :projection="projection" />
     </div>
 
     <!-- A display preference, not part of what's measured, so outside the box and lighter. -->

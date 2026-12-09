@@ -7,7 +7,7 @@ export const PROJECTIONS: readonly Projection[] = [
     id: 'geodesic',
     name: '3D (geodesic)',
     description:
-      "Measure on the globe itself, with no flattening. Height is the latitude span; width is the longitude span measured along the parallel halfway between the state's northern and southern extremes.",
+      "Measure on the globe itself, with no flattening. Boxes can follow latitude and longitude lines or great circles (see Box sides); the detail view says how each one's width and height are measured.",
     equalArea: true,
     params: [],
   },

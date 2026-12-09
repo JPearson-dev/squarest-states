@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import type { Param, ParamValues } from '@/lib'
+import { computed } from 'vue'
+import type { Param, ParamContext, ParamValues, ProjectionId } from '@/lib'
 
-defineProps<{ params: Param[] }>()
+const props = defineProps<{ params: Param[]; projection: ProjectionId }>()
 const values = defineModel<ParamValues>({ required: true })
+
+const ctx = computed<ParamContext>(() => ({ projection: props.projection, values: values.value }))
+/** Options that apply here; hidden ones keep their values for when they apply again. */
+const shown = computed(() => props.params.filter((p) => p.visible?.(ctx.value) ?? true))
 
 /** The selected option's hint, if it has one. */
 function hintOf(p: Extract<Param, { kind: 'choice' }>) {
-  return p.options.find((o) => o.value === (values.value[p.key] ?? p.default))?.hint
+  const hint = p.options.find((o) => o.value === (values.value[p.key] ?? p.default))?.hint
+  return typeof hint === 'function' ? hint(ctx.value) : hint
 }
 
 function set(key: string, value: boolean | string) {
@@ -15,7 +21,7 @@ function set(key: string, value: boolean | string) {
 </script>
 
 <template>
-  <template v-for="p in params" :key="p.key">
+  <template v-for="p in shown" :key="p.key">
     <label v-if="p.kind === 'boolean'" class="inline">
       <input
         type="checkbox"
