@@ -50,6 +50,8 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [x] Optional: keep picker state in the URL so rankings can be linked.
 - [x] Control on modal to show longitude and latitude. Might have options for both major and minor lines. Probably use consistent definitions despite differing sizes of states, but might hide the major lines if not relevant for a particular projection.
 - [x] Consider option to show the state with it's bounding box on a national map. Done: the detail view shows one beside the quantities.
+- [ ] In the modal: "Border of a square with the same area". This should be stated to be 2D borders, perhaps in the notes paragraph or tooltip?
+- [ ] In the modal: units should prefer not to wrap separately from the number. I'd rather a long description in front of the number wraps first.
 
 ## 5. Metric decisions (once rankings can be visualized)
 
@@ -57,6 +59,11 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [ ] Rotated bounding box in 3D. A geodesic quadrilateral can't have four right angles on a sphere, so the options are geodesic sides with equal angles over 90°, or right angles with curved sides (a lat/long box around a rotated pole).
 - [ ] Sensitivity check: compute every metric at 1:500k, 1:5m and 1:20m (Census files, downloaded separately) and see whether the rankings change. Only border length is expected to move much.
 - [ ] Record the choices in DECISIONS.md, keeping rejected options available as parameters where they're still interesting.
+- [ ] Additional metrics (are these actually metrics? It's almost more like a box type, shape, or definition)
+  - [ ] Use N/S length. Width is the widest E/W distance between land in the state at a single lattitude.
+    - [ ] For aspect ratio, the box is drawn to touch those widest points and the calculation isn't affected.
+    - [ ] For bounding box fill, I think we draw the sides so that they move and stay centered over the width at that height (essentially just average the E/W-most sides and translate it half of the widest width to each side, then draw the top and bottom, I think.) That way we don't have parts that are in and out of the box that we need to decide how we deal with them.
+  - [ ] Longest diagonal plus perpendicular length from middle? Probably show the two lines on the map, even though they're implied by the bounding box. Maybe use a "smart" version where this is only used when the resulting value is better than a square? This might not give much value.
 
 ## 6. Content
 
@@ -91,3 +98,4 @@ Implement simple versions first. Where a choice is still open, expose it as a me
     - [ ] Maybe: Settings for the detail view's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box.
 - [ ] SEO: canonical pages per configuration
   - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
+- [ ] Is "projection" the right label for something that includes geodesic?

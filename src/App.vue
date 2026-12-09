@@ -174,7 +174,7 @@ const resultProjectionInfo = computed(() =>
 
 <template>
   <header>
-    <h1>Square States</h1>
+    <h1>Squarest States</h1>
     <p>Explore how square each US state is.</p>
   </header>
 
@@ -203,8 +203,8 @@ const resultProjectionInfo = computed(() =>
             matching lengths on the globe.</template
           >
           <template v-else
-            >Values marked <MapMark bare /> are measured on the flat map; a state's details give
-            the matching lengths on the globe.</template
+            >Values marked <MapMark bare /> are measured on the flat map; a state's details give the
+            matching lengths on the globe.</template
           >
         </p>
         <RankingList
@@ -243,8 +243,8 @@ const resultProjectionInfo = computed(() =>
   <footer>
     Boundaries: {{ BOUNDARY_SOURCE.name }}, {{ BOUNDARY_SOURCE.year }}, at
     {{ BOUNDARY_SOURCE.calculation.scale }} scale (detail ≈
-    {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline);
-    list outlines {{ BOUNDARY_SOURCE.display.description }}.
+    {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline); list
+    outlines {{ BOUNDARY_SOURCE.display.description }}.
     <template v-if="dataInfo">
       {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
       {{ Math.round(dataInfo.loadMs) }} ms.

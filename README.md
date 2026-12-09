@@ -1,4 +1,4 @@
-# Square States
+# Squarest States
 
 Explore how square each US state is!
 
