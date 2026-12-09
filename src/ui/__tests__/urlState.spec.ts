@@ -12,7 +12,7 @@ describe('URL state', () => {
 
   it('round-trips metric, projection and their options', () => {
     const q = new URLSearchParams(
-      'metric=bbox-fill&orientation=rotated&boxShape=square&projection=equirectangular&standardParallel=centroid&show=all&units=us&state=ut',
+      'metric=bbox-fill&orientation=rotated&boxShape=square&projection=equirectangular&standardParallel=centroid&state=ut',
     )
     const s = readState(q)
     expect(s).toMatchObject({
@@ -20,8 +20,6 @@ describe('URL state', () => {
       projection: 'equirectangular',
       params: { orientation: 'rotated', boxShape: 'square' },
       projectionParams: { standardParallel: 'centroid' },
-      limit: 0,
-      units: 'us',
       selected: 'UT',
     })
     expect(readState(writeState(s))).toEqual(s)
@@ -29,7 +27,7 @@ describe('URL state', () => {
 
   it('ignores unknown and invalid values', () => {
     const s = readState(
-      new URLSearchParams('metric=nope&projection=bad&boxShape=circle&show=7&units=x&state=ZZ'),
+      new URLSearchParams('metric=nope&projection=bad&boxShape=circle&state=ZZ'),
     )
     expect(s).toEqual(readState(new URLSearchParams()))
   })

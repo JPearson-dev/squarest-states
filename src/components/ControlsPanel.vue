@@ -22,48 +22,44 @@ const metricId = defineModel<MetricId>('metricId', { required: true })
 const projection = defineModel<ProjectionId>('projection', { required: true })
 const params = defineModel<ParamValues>('params', { required: true })
 const projectionParams = defineModel<ParamValues>('projectionParams', { required: true })
-const limit = defineModel<number>('limit', { required: true })
 const units = defineModel<Units>('units', { required: true })
+const UNIT_OPTIONS: { value: Units; label: string }[] = [
+  { value: 'us', label: 'mi' },
+  { value: 'metric', label: 'km' },
+]
 </script>
 
 <template>
   <form class="controls" @submit.prevent>
-    <label>
-      Metric
-      <select v-model="metricId">
-        <option v-for="m in METRICS" :key="m.id" :value="m.id">{{ m.name }}</option>
-      </select>
-    </label>
-    <p class="hint">{{ metric.description }}</p>
+    <div class="box">
+      <label>
+        Metric
+        <select v-model="metricId">
+          <option v-for="m in METRICS" :key="m.id" :value="m.id">{{ m.name }}</option>
+        </select>
+      </label>
+      <p class="hint">{{ metric.description }}</p>
 
-    <label>
-      Projection
-      <select v-model="projection">
-        <option v-for="p in PROJECTIONS" :key="p.id" :value="p.id">{{ p.name }}</option>
-      </select>
-    </label>
-    <p class="hint">{{ projectionInfo.description }}</p>
-    <p v-if="areaSummary" class="hint">{{ areaSummary }}</p>
-    <ParamControls v-model="projectionParams" :params="projectionInfo.params" />
+      <label>
+        Projection
+        <select v-model="projection">
+          <option v-for="p in PROJECTIONS" :key="p.id" :value="p.id">{{ p.name }}</option>
+        </select>
+      </label>
+      <p class="hint">{{ projectionInfo.description }}</p>
+      <p v-if="areaSummary" class="hint">{{ areaSummary }}</p>
+      <ParamControls v-model="projectionParams" :params="projectionInfo.params" />
 
-    <ParamControls v-model="params" :params="metric.params" />
+      <ParamControls v-model="params" :params="metric.params" />
+    </div>
 
-    <label>
-      Show
-      <select v-model.number="limit">
-        <option :value="5">Top 5</option>
-        <option :value="10">Top 10</option>
-        <option :value="0">All</option>
-      </select>
-    </label>
-
-    <label>
-      Units
-      <select v-model="units">
-        <option value="metric">Kilometers</option>
-        <option value="us">Miles</option>
-      </select>
-    </label>
+    <!-- A display preference, not part of what's measured, so outside the box and lighter. -->
+    <div class="units" role="radiogroup" aria-label="Units">
+      <label v-for="u in UNIT_OPTIONS" :key="u.value" :class="{ on: units === u.value }">
+        <input v-model="units" type="radio" name="units" :value="u.value" />
+        {{ u.label }}
+      </label>
+    </div>
   </form>
 </template>
 
@@ -88,5 +84,50 @@ const units = defineModel<Units>('units', { required: true })
   margin: -0.25rem 0 0;
   font-size: 0.9em;
   color: var(--color-text-muted);
+}
+/* The settings that define what's measured. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+/* km | mi: a small segmented toggle, built from radio buttons for keyboard and screen readers. */
+.units {
+  display: inline-flex;
+  align-self: flex-start;
+  /* Indented to line up with the controls inside the box. */
+  margin-left: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 0.8em;
+}
+.units label {
+  position: relative;
+  flex-direction: row;
+  padding: 0.15rem 0.65rem;
+  font-weight: normal;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.units label + label {
+  border-left: 1px solid var(--color-border);
+}
+.units label.on {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.units input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.units label:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 </style>

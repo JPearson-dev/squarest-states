@@ -17,18 +17,48 @@ function write(storage: () => Storage, key: string, value: string) {
 }
 
 /**
- * A boolean preference kept in both sessionStorage and localStorage. Reads prefer the session
- * copy, so each tab keeps its own value across reloads without being changed by other tabs; the
- * local copy only seeds new tabs, so a preference isn't lost when a tab closes. Writes go to
- * both. Not synced live between open tabs (no `storage` event listener), on purpose.
+ * A preference kept in both sessionStorage and localStorage. Reads prefer the session copy, so
+ * each tab keeps its own value across reloads without being changed by other tabs; the local copy
+ * only seeds new tabs, so a preference isn't lost when a tab closes. Writes go to both. Not synced
+ * live between open tabs (no `storage` event listener), on purpose. Stored values that don't
+ * parse fall back to `initial`.
  */
-export function useStoredFlag(key: string, initial = false): Ref<boolean> {
+function useStored<T>(
+  key: string,
+  initial: T,
+  parse: (s: string) => T | undefined,
+  serialize: (v: T) => string,
+): Ref<T> {
   const storageKey = `square-states:${key}`
   const stored = read(() => sessionStorage, storageKey) ?? read(() => localStorage, storageKey)
-  const flag = ref(stored === null ? initial : stored === '1')
-  watch(flag, (v) => {
-    write(() => sessionStorage, storageKey, v ? '1' : '0')
-    write(() => localStorage, storageKey, v ? '1' : '0')
+  const value = ref(stored === null ? initial : (parse(stored) ?? initial)) as Ref<T>
+  watch(value, (v) => {
+    write(() => sessionStorage, storageKey, serialize(v))
+    write(() => localStorage, storageKey, serialize(v))
   })
-  return flag
+  return value
+}
+
+/** A boolean preference (see `useStored`). */
+export function useStoredFlag(key: string, initial = false): Ref<boolean> {
+  return useStored(
+    key,
+    initial,
+    (s) => (s === '1' ? true : s === '0' ? false : undefined),
+    (v) => (v ? '1' : '0'),
+  )
+}
+
+/** A preference that's one of `options` (see `useStored`). */
+export function useStoredChoice<T extends string>(
+  key: string,
+  options: readonly T[],
+  initial: T,
+): Ref<T> {
+  return useStored(
+    key,
+    initial,
+    (s) => options.find((o) => o === s),
+    (v) => v,
+  )
 }

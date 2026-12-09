@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { useStoredFlag } from '../storedFlag'
+import { useStoredChoice, useStoredFlag } from '../storedFlag'
 
 const KEY = 'square-states:test'
 
@@ -39,5 +39,15 @@ describe('useStoredFlag', () => {
     expect(useStoredFlag('test').value).toBe(true)
     sessionStorage.setItem(KEY, '0')
     expect(useStoredFlag('test').value).toBe(false)
+  })
+
+  it('stores a choice, ignoring values that are no longer options', async () => {
+    localStorage.setItem(KEY, 'furlongs')
+    const units = useStoredChoice('test', ['metric', 'us'] as const, 'metric')
+    expect(units.value).toBe('metric')
+    units.value = 'us'
+    await nextTick()
+    expect(sessionStorage.getItem(KEY)).toBe('us')
+    expect(useStoredChoice('test', ['metric', 'us'] as const, 'metric').value).toBe('us')
   })
 })

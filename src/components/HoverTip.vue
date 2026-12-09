@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: var(--color-tip-bg);
   color: var(--color-tip-text);
-  /* Not inherited from the text it's attached to (map values are italic). */
+  /* Not inherited from the text it's attached to (e.g. an italic note). */
   font-style: normal;
   font-weight: normal;
   font-size: 0.85rem;

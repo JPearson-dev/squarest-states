@@ -122,7 +122,7 @@ function onClick(e: MouseEvent) {
           >
             <dt>{{ row.label }}<MapMark v-if="row.map" /></dt>
             <dd>
-              <HoverTip :tip="row.exact" :class="{ map: row.map }">{{ row.value }}</HoverTip>
+              <HoverTip :tip="row.exact">{{ row.value }}</HoverTip>
             </dd>
           </template>
         </dl>
@@ -237,10 +237,6 @@ dt {
 }
 dd {
   margin: 0;
-}
-/* Map areas aren't real areas (see areaNote.ts): set apart, in addition to their label. */
-dd .map {
-  font-style: italic;
 }
 .note {
   margin: 0;

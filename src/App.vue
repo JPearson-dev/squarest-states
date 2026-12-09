@@ -18,7 +18,7 @@ import {
 import { useOutlines } from './composables/useOutlines'
 import { useRanking } from './composables/useRanking'
 import { readState, writeState } from './ui/urlState'
-import { useStoredFlag } from './ui/storedFlag'
+import { useStoredChoice, useStoredFlag } from './ui/storedFlag'
 import { mapAreaSummary, mapValuesBanner, mapValuesOf } from './ui/areaNote'
 import MapMark from './components/MapMark.vue'
 import ControlsPanel from './components/ControlsPanel.vue'
@@ -29,8 +29,10 @@ import StateDetail from './components/StateDetail.vue'
 const initial = readState(new URLSearchParams(location.search))
 const metricId = ref(initial.metricId)
 const projection = ref(initial.projection)
-const limit = ref(initial.limit)
-const units = ref(initial.units)
+/** Display preferences: stored per browser, not in the URL (see `storedFlag.ts`). */
+const units = useStoredChoice('units', ['us', 'metric'] as const, 'us')
+/** Whether the list shows every state rather than the top few. */
+const showAll = useStoredFlag('showAll')
 /** The state whose detail view is open; in the URL so it survives reloads and can be linked. */
 const selectedCode = ref(initial.selected)
 
@@ -43,15 +45,13 @@ const projectionParams = ref(initial.projectionParams)
 watch(projectionInfo, (p) => (projectionParams.value = defaultProjectionParams(p)))
 
 watch(
-  [metricId, projection, params, projectionParams, limit, units, selectedCode],
+  [metricId, projection, params, projectionParams, selectedCode],
   () => {
     const q = writeState({
       metricId: metricId.value,
       projection: projection.value,
       params: params.value,
       projectionParams: projectionParams.value,
-      limit: limit.value,
-      units: units.value,
       selected: selectedCode.value,
     }).toString()
     history.replaceState(history.state, '', q ? `?${q}` : location.pathname)
@@ -77,7 +77,8 @@ const unrankedGroups = computed(() => {
     who: names.length === STATES.length ? 'All states' : names.join(', '),
   }))
 })
-const shown = computed(() => (limit.value > 0 ? ranked.value.slice(0, limit.value) : ranked.value))
+/** Rows shown when the list is collapsed. All rows are rendered either way (see RankingList). */
+const COLLAPSED_ROWS = 10
 
 // Draw in the projection the results came from, not the picker's: they differ while a new
 // projection is computing, and boxes only line up with outlines in their own projection.
@@ -91,7 +92,7 @@ function draw(
 }
 const drawings = computed(() => {
   const map = new Map<string, StateDrawing>()
-  for (const r of shown.value) {
+  for (const r of ranked.value) {
     const d = draw(r)
     if (d) map.set(r.state.code, d)
   }
@@ -184,7 +185,6 @@ const resultProjectionInfo = computed(() =>
         v-model:projection="projection"
         v-model:params="params"
         v-model:projection-params="projectionParams"
-        v-model:limit="limit"
         v-model:units="units"
         :metric="metric"
         :projection-info="projectionInfo"
@@ -209,7 +209,9 @@ const resultProjectionInfo = computed(() =>
         </p>
         <RankingList
           v-if="ranked.length"
-          :results="shown"
+          v-model:expanded="showAll"
+          :results="ranked"
+          :collapsed-rows="COLLAPSED_ROWS"
           :drawings="drawings"
           :units="units"
           :map-values="mapValues"

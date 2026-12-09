@@ -27,4 +27,24 @@ describe('RankingList', () => {
     await wrapper.find('button').trigger('click')
     expect(wrapper.emitted('select')).toEqual([['OH']])
   })
+
+  it('hides rows past the collapsed count but keeps them in the page', async () => {
+    const results = ['OH', 'CO', 'WY'].map((code, i) => ({
+      state: { code, name: code },
+      score: 1 - i / 10,
+      details: {},
+      rank: i + 1,
+    }))
+    const wrapper = mount(RankingList, { props: { results, collapsedRows: 2 } })
+    const rows = () => wrapper.findAll('li')
+    expect(rows()).toHaveLength(3)
+    expect(rows().map((r) => r.attributes('hidden'))).toEqual([undefined, undefined, ''])
+    const more = wrapper.find('button.more')
+    expect(more.text()).toBe('Show all 3')
+    await more.trigger('click')
+    expect(wrapper.emitted('update:expanded')).toEqual([[true]])
+    await wrapper.setProps({ expanded: true })
+    expect(rows().every((r) => r.attributes('hidden') === undefined)).toBe(true)
+    expect(wrapper.find('button.more').text()).toBe('Show top 2')
+  })
 })

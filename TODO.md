@@ -89,3 +89,5 @@ Implement simple versions first. Where a choice is still open, expose it as a me
     - [ ] Potentially move the grid lines checknbox into a gear icon to make it a bit cleaner.
     - [ ] Potentially reword the paragraph into topic-based bullet points for easier reference and digestion.
     - [ ] Maybe: Settings for the detail view's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box.
+- [ ] SEO: canonical pages per configuration
+  - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers

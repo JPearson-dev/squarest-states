@@ -66,7 +66,7 @@ export const METRICS: readonly Metric[] = [
     name: 'Bounding box fill',
     description: 'Area of the state divided by the area of its bounding box. 1 = fills it exactly.',
     higherIsBetter: true,
-    params: [ORIENTATION_PARAM, BOX_SHAPE_PARAM],
+    params: [BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
   {
     id: 'border-vs-square',
