@@ -74,10 +74,12 @@ describe('metrics on synthetic shapes', () => {
     expect(scoreOf('border-vs-square', wide, ctx('local'))).toBeCloseTo(6 / (4 * Math.SQRT2) - 1, 2)
   })
 
-  it('reports rotated boxes as unavailable in 3D', () => {
-    const [r] = computeMetric('aspect-ratio', [square], ctx('geodesic', { orientation: 'rotated' }))
-    expect(r!.score).toBeNull()
-    expect(r!.unavailable).toMatch(/3D/)
+  it('finds rotated boxes in 3D', () => {
+    const rot = ctx('geodesic', { orientation: 'rotated' })
+    expect(scoreOf('bbox-fill', square, rot)).toBeCloseTo(1, 3)
+    expect(scoreOf('aspect-ratio', wide, rot)).toBeCloseTo(0.5, 2)
+    const [r] = computeMetric('bbox-fill', [square], rot)
+    expect(r!.box?.kind).toBe('spherical')
   })
 })
 
@@ -147,6 +149,24 @@ describe('metrics on real states', () => {
     const l = globeLengths(loc!, 'local', {})!
     expect(Math.abs(l.boxWidth.along / loc!.details.boxWidth! - 1)).toBeLessThan(0.01)
     expect(globeLengths(geo!, 'geodesic', {})).toBeUndefined()
+  })
+
+  it('gives rotated 3D boxes nearly the same scores as rotated local ones', () => {
+    for (const boxShape of ['rectangle', 'square']) {
+      const params = { orientation: 'rotated', boxShape }
+      const geo = computeMetric('bbox-fill', boundaries, ctx('geodesic', params), cache)
+      const local = computeMetric('bbox-fill', boundaries, ctx('local', params), cache)
+      // Within 0.2%, except Hawaii's long, thin box (1.4%) and Alaska's square (0.8%).
+      const loose = new Set(['HI', 'AK'])
+      const off = geo.filter((r, i) => {
+        const err = Math.abs(r.score! / local[i]!.score! - 1)
+        return err > (loose.has(r.state.code) ? 0.02 : 0.002)
+      })
+      expect(off.map((r) => r.state.code)).toEqual([])
+      const co = geo.find((r) => r.state.code === 'CO')!
+      const coLocal = local.find((r) => r.state.code === 'CO')!
+      expect(co.details.boxWidth! / coLocal.details.boxWidth!).toBeCloseTo(1, 2)
+    }
   })
 
   it('includes a drawable box for flat projections', () => {

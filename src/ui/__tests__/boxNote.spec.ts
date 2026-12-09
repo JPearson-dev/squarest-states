@@ -39,6 +39,28 @@ describe('boxNote', () => {
     expect(note).toContain('(70.0°N) is 684 km.')
   })
 
+  it('describes a rotated 3D box: its equal angles, center and sides', () => {
+    const box = {
+      kind: 'spherical' as const,
+      ring: [],
+      center: [-105.5, 39] as [number, number],
+      cornerAngle: 90.0987,
+      widthSide: 450e3,
+      heightSide: 620e3,
+    }
+    const parts = boxNoteParts(
+      { box, center: [-105.5, 39], details: { boxWidth: 452e3, boxHeight: 623e3 } },
+      'geodesic',
+      { orientation: 'rotated' },
+      'metric',
+    )
+    const note = parts.map((p) => p.text).join('')
+    expect(note).toContain('four equal angles of 90.1°')
+    expect(note).toContain('center (39.0°N 105.5°W)')
+    expect(note).toContain('450 km along the width and 620 km along the height')
+    expect(parts.find((p) => p.text === '90.1°')?.title).toBe('90.099°')
+  })
+
   it('gives the Albers scale and tilt at the center', () => {
     const note = boxNote(
       { box: axisBox, center: [-152.4, 63.9], details: { boxWidth: 1, boxHeight: 1 } },

@@ -24,3 +24,4 @@ export {
   latLonBoxRing,
   type LonLatBounds,
 } from './spherical'
+export { minSphericalRect, type SphericalRect } from './sphericalRect'

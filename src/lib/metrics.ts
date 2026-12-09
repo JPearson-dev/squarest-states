@@ -23,7 +23,7 @@ const ORIENTATION_PARAM: Param = {
     {
       value: 'rotated',
       label: 'Any angle (smallest area)',
-      hint: 'Turned to whichever angle gives the box the smallest area on this map.',
+      hint: 'Turned to whichever angle gives the box the smallest area on this map (on the globe, in 3D).',
     },
   ],
   default: 'aligned',
@@ -114,7 +114,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     const b = m.box(rotated(p), p.boxShape === 'square')
     if ('unavailable' in b) return b
     return {
-      score: m.area / (b.width * b.height),
+      score: m.area / (b.area ?? b.width * b.height),
       details: { area: m.area, ...boxDetails(b) },
       box: b,
     }
@@ -129,7 +129,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     const b = m.box(rotated(p), false)
     if ('unavailable' in b) return b
     const ideal = 4 * Math.sqrt(m.area)
-    const boxPerimeter = 2 * (b.width + b.height)
+    const boxPerimeter = b.perimeter ?? 2 * (b.width + b.height)
     return {
       score: Math.abs(boxPerimeter - ideal) / ideal,
       details: { area: m.area, ...boxDetails(b), boxPerimeter, idealPerimeter: ideal },

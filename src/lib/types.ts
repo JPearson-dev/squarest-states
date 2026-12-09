@@ -89,6 +89,21 @@ export type ResultBox =
   | { kind: 'planar'; corners: [number, number][] }
   /** Geodesic: a closed [lon, lat] ring (a latitude/longitude box, densified along parallels). */
   | { kind: 'lonlat'; ring: [number, number][] }
+  /**
+   * Geodesic, rotated: a spherical rectangle (great-circle sides, four equal angles just over
+   * 90°; see `minSphericalRect`) as a closed [lon, lat] ring, densified along its sides.
+   */
+  | {
+      kind: 'spherical'
+      ring: [number, number][]
+      /** [lon, lat] of its center, where its middle lines cross. */
+      center: [number, number]
+      /** Each corner's angle, degrees. */
+      cornerAngle: number
+      /** Side lengths, m: the sides running along its width and along its height. */
+      widthSide: number
+      heightSide: number
+    }
 
 /** Output of a metric for one state, before ranking. */
 export type MetricResult = {

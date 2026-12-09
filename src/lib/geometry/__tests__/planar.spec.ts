@@ -92,6 +92,15 @@ describe('bounding boxes', () => {
     ])
   })
 
+  it('takes the side closer to the x axis as the width', () => {
+    // Long side turned 1.2 rad (≈ 69°) from x: the short side is nearer, at 1.2 − π/2.
+    const b = minAreaRect(rotate(rect(3, 1), 1.2))
+    expect(b.width).toBeCloseTo(1)
+    expect(b.height).toBeCloseTo(3)
+    expect(b.angle).toBeCloseTo(1.2 - Math.PI / 2)
+    expect(minAreaRect(rotate(rect(3, 1), 0.3)).angle).toBeCloseTo(0.3)
+  })
+
   it('smallest square of a 2×1 rectangle has side 2', () => {
     expect(minSquare(rect(2, 1)).width).toBeCloseTo(2)
   })

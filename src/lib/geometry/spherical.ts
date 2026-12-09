@@ -27,8 +27,8 @@ export function sphericalPerimeter(geometry: MultiPolygon): number {
  * - height: the state's latitude span, measured along a meridian;
  * - width: its longitude span, measured along the parallel halfway between its north and south
  *   extremes.
- * Longitudes must be contiguous (see `unwrapLongitudes`). To be revisited along with rotated boxes
- * in 3D.
+ * Longitudes must be contiguous (see `unwrapLongitudes`). Rotated boxes in 3D are spherical
+ * rectangles instead (see `minSphericalRect`).
  */
 export function sphericalExtent(geometry: MultiPolygon): { width: number; height: number } {
   const { minLon, maxLon, minLat, maxLat } = sphericalBounds(geometry)

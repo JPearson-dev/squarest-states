@@ -113,6 +113,20 @@ function boxNoteText(
     )
   }
 
+  if (box.kind === 'spherical') {
+    const [λ, φ] = box.center
+    const length = (m: number) => mark(formatLength(m, units), exactLength(m, units))
+    const angle = mark(`${box.cornerAngle.toFixed(1)}°`, `${box.cornerAngle.toFixed(3)}°`)
+    return (
+      `The box's sides are great-circle arcs, the shortest paths on the globe. A four-sided ` +
+      `shape like that can't have right angles on a sphere, so this one has four equal angles ` +
+      `of ${angle}, the closest it can get to a rectangle. Box width and height are measured ` +
+      `along its middle lines, which cross at right angles at its center (${lat(φ)} ${lon(λ)}). ` +
+      `Its sides are slightly shorter: ${length(box.widthSide)} along the width and ` +
+      `${length(box.heightSide)} along the height.`
+    )
+  }
+
   const rotated = isRotated(box.corners)
   const sides = rotated
     ? "Box width and height are the lengths of the rotated box's sides on this map"

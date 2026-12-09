@@ -13,7 +13,10 @@ export interface Box {
   /** Side lengths along the box's own axes. */
   width: number
   height: number
-  /** Rotation of the box's width axis from the x axis, radians in [0, π/2). */
+  /**
+   * Rotation of the box's width axis from the x axis, radians. For rotated boxes it's in
+   * (−π/4, π/4], so width is the side closer to east–west (see `eastWestFirst`).
+   */
   angle: number
   /** Corners in order, for drawing. */
   corners: [Point, Point, Point, Point]
@@ -101,6 +104,16 @@ function criticalAngles(hull: readonly Point[]): number[] {
   return angles.filter((a, i) => i === 0 || a - angles[i - 1]! > 1e-12)
 }
 
+/**
+ * The angle in (−π/4, π/4] giving the same box as `angle` (which repeats every π/2), so that its
+ * width is the side closer to the x axis (east–west on a map).
+ */
+const eastWestFirst = (angle: number) => {
+  const half = Math.PI / 2
+  const a = ((angle % half) + half) % half
+  return a > Math.PI / 4 ? a - half : a
+}
+
 /** Smallest-area rectangle at any rotation. Per the README, smallest area, not squarest. */
 export function minAreaRect(points: readonly Point[]): Box {
   const hull = convexHull(points)
@@ -109,7 +122,7 @@ export function minAreaRect(points: readonly Point[]): Box {
     const b = boxAtAngle(hull, a)
     if (b.width * b.height < best.width * best.height) best = b
   }
-  return best
+  return boxAtAngle(hull, eastWestFirst(best.angle))
 }
 
 /** Smallest square at any rotation. */
@@ -147,6 +160,5 @@ export function minSquare(points: readonly Point[]): Box {
       consider((lo + hi) / 2)
     }
   }
-  const angle = best.angle % (Math.PI / 2)
-  return squareOf(boxAtAngle(hull, angle))
+  return squareOf(boxAtAngle(hull, eastWestFirst(best.angle)))
 }

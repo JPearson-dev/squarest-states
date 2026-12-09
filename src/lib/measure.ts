@@ -10,6 +10,7 @@ import {
   convexHull,
   exteriorPoints,
   latLonBoxRing,
+  minSphericalRect,
   makeProjection,
   minAreaRect,
   minSquare,
@@ -31,6 +32,9 @@ import type { ParamValues, ProjectionId, ResultBox, StateBoundary } from './type
 export interface MeasuredBox {
   width: number
   height: number
+  /** True area and perimeter where width × height and 2 × (width + height) aren't (on the globe). */
+  area?: number
+  perimeter?: number
   /** The box's outline for drawing (see `ResultBox`). */
   shape: ResultBox
 }
@@ -103,6 +107,7 @@ class SphericalMeasured implements Measured {
   private _perimeter?: number
   private _extent?: { width: number; height: number }
   private _center?: [number, number]
+  private readonly rects = new Map<boolean, MeasuredBox>()
 
   constructor(private readonly geometry: StateBoundary['geometry']) {}
 
@@ -119,7 +124,7 @@ class SphericalMeasured implements Measured {
   }
 
   box(rotated: boolean, square: boolean) {
-    if (rotated) return { unavailable: 'Rotated bounding boxes are not defined in 3D yet.' }
+    if (rotated) return this.rect(square)
     const e = (this._extent ??= sphericalExtent(this.geometry))
     const side = Math.max(e.width, e.height)
     const shape: ResultBox = {
@@ -127,6 +132,31 @@ class SphericalMeasured implements Measured {
       ring: latLonBoxRing(sphericalBounds(this.geometry), square),
     }
     return square ? { width: side, height: side, shape } : { ...e, shape }
+  }
+
+  /** The smallest spherical rectangle or square at any orientation (see `minSphericalRect`). */
+  private rect(square: boolean): MeasuredBox {
+    let cached = this.rects.get(square)
+    if (!cached) {
+      const points = this.geometry.coordinates.flatMap((poly) => poly[0] ?? []) as [number, number][]
+      const r = minSphericalRect(points, this.center, square)
+      cached = {
+        width: r.width * R,
+        height: r.height * R,
+        area: r.area * R * R,
+        perimeter: 2 * (r.widthSide + r.heightSide) * R,
+        shape: {
+          kind: 'spherical',
+          ring: r.ring,
+          center: r.center,
+          cornerAngle: (r.cornerAngle * 180) / Math.PI,
+          widthSide: r.widthSide * R,
+          heightSide: r.heightSide * R,
+        },
+      }
+      this.rects.set(square, cached)
+    }
+    return cached
   }
 }
 

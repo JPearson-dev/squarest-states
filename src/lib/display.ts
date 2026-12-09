@@ -202,7 +202,7 @@ export function drawState(
 
   let boxRing: Point[] | undefined
   if (result.box?.kind === 'planar') boxRing = result.box.corners
-  else if (result.box?.kind === 'lonlat') boxRing = project(proj, result.box.ring)
+  else if (result.box) boxRing = project(proj, result.box.ring)
 
   const { minX, minY, maxX, maxY } = boundsOf(boxRing ? [...rings, boxRing] : rings)
   const size = Math.max(maxX - minX, maxY - minY) || 1
@@ -305,7 +305,7 @@ function graticule(
   n: (v: number) => number,
 ): { view: Bounds; graticule: Graticule } {
   let { minLon, maxLon, minLat, maxLat } = sphericalBounds(outline)
-  if (box?.kind === 'lonlat')
+  if (box && box.kind !== 'planar')
     for (const [lon, lat] of box.ring) {
       minLon = Math.min(minLon, lon)
       maxLon = Math.max(maxLon, lon)
@@ -451,7 +451,7 @@ export function drawContext(
 
   let boxRing: Point[] | undefined
   if (result.box?.kind === 'planar') boxRing = result.box.corners
-  else if (result.box?.kind === 'lonlat') boxRing = project(proj, result.box.ring)
+  else if (result.box) boxRing = project(proj, result.box.ring)
 
   const all = boundsOf(shapes.flatMap((s) => s.rings).concat(boxRing ? [boxRing] : []))
   const allSize = Math.max(all.maxX - all.minX, all.maxY - all.minY)
