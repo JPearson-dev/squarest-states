@@ -1,0 +1,10 @@
+{
+  "design": "graticule",
+  "state": "Missouri",
+  "palette": "survey",
+  "curve": "medium",
+  "grid": "frame",
+  "weight": 0.8,
+  "fill": 0.3,
+  "tile": "#F4EEDF"
+}
