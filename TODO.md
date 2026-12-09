@@ -90,7 +90,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [ ] Ideas: matching in/out area boxes, roundness/triangle-ness.
 - [ ] UI cleanup
   - [ ] Improve appearance of the controls overall
-    - [ ] Adjust the dropdown arrows inward slightly on Chrome, but not Safari
+    - [x] Adjust the dropdown arrows inward slightly on Chrome, but not Safari. Done by styling dropdowns the same in every browser.
   - [ ] Improve modal overall
     - [ ] Show projection and other settings, so they aren't solely implied by the page under the modal
     - [ ] Potentially move the grid lines checknbox into a gear icon to make it a bit cleaner.

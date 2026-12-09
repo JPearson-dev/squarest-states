@@ -4,8 +4,12 @@
   --color-text-muted: #656d76;
   --color-border: #d8dee4;
   --color-hover: #f6f8fa;
+  /* Background of dropdowns and the selected segment of toggles. */
+  --color-control: #eef1f4;
   /* Hover background for small controls, which need more contrast than a list row's. */
-  --color-control-hover: #e6eaef;
+  --color-control-hover: #e2e6eb;
+  /* The dropdowns' up/down arrows, in --color-text-muted (an image can't use a variable). */
+  --select-arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3' fill='none' stroke='%23656d76' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --color-accent: #cf4a00;
   --color-state-fill: #ddf4ff;
   --color-state-edge: #6ea8d6;
@@ -21,7 +25,9 @@
     --color-text-muted: #8d96a0;
     --color-border: #30363d;
     --color-hover: #161b22;
+    --color-control: #1c2129;
     --color-control-hover: #262c36;
+    --select-arrows: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3' fill='none' stroke='%238d96a0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     --color-accent: #ff9b54;
     --color-state-fill: #0c2d4a;
     --color-state-edge: #4f86b3;
@@ -56,7 +62,18 @@ body {
   padding: 2rem 1rem;
 }
 
+/* Dropdowns look the same in every browser: a filled, rounded control with up/down arrows set in
+   from the right edge (Chrome's own arrow sits too close to it). The open menu stays native. */
 select {
+  appearance: none;
+  padding: 0.3rem 1.9rem 0.3rem 0.6rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--select-arrows) no-repeat right 0.7rem center / 0.6em auto var(--color-control);
+  color: inherit;
   font: inherit;
-  padding: 0.25rem;
+  cursor: pointer;
+}
+select:hover {
+  background-color: var(--color-control-hover);
 }

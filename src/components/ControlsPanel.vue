@@ -117,7 +117,8 @@ const UNIT_OPTIONS: { value: Units; label: string }[] = [
   border-left: 1px solid var(--color-border);
 }
 .units label.on {
-  background: var(--color-control-hover);
+  /* Matches the dropdowns. */
+  background: var(--color-control);
   color: var(--color-text);
   font-weight: 600;
 }
