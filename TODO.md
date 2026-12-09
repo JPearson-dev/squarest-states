@@ -65,6 +65,8 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 
 ## Later (from README, plus new ones)
 
+- [ ] Show in-line math using a math display library
+  - [ ] Also fix anything like "1 = fills it exactly." to be less short-hand like in the way it mixes english and math.
 - [ ] Consider option to show a view based on one state, maybe with a map-based picker and state name list as the two ways to navigate to the right state.
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
 - [ ] Build-time precomputation of metric results (the site keeps computing live as well), for a faster first load or for expensive metrics.

@@ -12,13 +12,13 @@ describe('URL state', () => {
 
   it('round-trips metric, projection and their options', () => {
     const q = new URLSearchParams(
-      'metric=bbox-fill&allowRotation=1&boxShape=square&projection=equirectangular&standardParallel=centroid&show=all&units=us&state=ut',
+      'metric=bbox-fill&orientation=rotated&boxShape=square&projection=equirectangular&standardParallel=centroid&show=all&units=us&state=ut',
     )
     const s = readState(q)
     expect(s).toMatchObject({
       metricId: 'bbox-fill',
       projection: 'equirectangular',
-      params: { allowRotation: true, boxShape: 'square' },
+      params: { orientation: 'rotated', boxShape: 'square' },
       projectionParams: { standardParallel: 'centroid' },
       limit: 0,
       units: 'us',

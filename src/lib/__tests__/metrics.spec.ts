@@ -75,7 +75,7 @@ describe('metrics on synthetic shapes', () => {
   })
 
   it('reports rotated boxes as unavailable in 3D', () => {
-    const [r] = computeMetric('aspect-ratio', [square], ctx('geodesic', { allowRotation: true }))
+    const [r] = computeMetric('aspect-ratio', [square], ctx('geodesic', { orientation: 'rotated' }))
     expect(r!.score).toBeNull()
     expect(r!.unavailable).toMatch(/3D/)
   })

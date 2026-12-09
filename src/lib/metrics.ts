@@ -10,12 +10,25 @@ import type {
   StateBoundary,
 } from './types'
 
-const ROTATION_PARAM: Param = {
-  kind: 'boolean',
-  key: 'allowRotation',
-  label: 'Allow bounding box to rotate (smallest-area box)',
-  default: false,
+const ORIENTATION_PARAM: Param = {
+  kind: 'choice',
+  key: 'orientation',
+  label: 'Box orientation',
+  options: [
+    {
+      value: 'aligned',
+      label: 'Aligned to the map',
+      hint: "Sides run along the map's horizontal and vertical directions.",
+    },
+    {
+      value: 'rotated',
+      label: 'Any angle (smallest area)',
+      hint: 'Turned to whichever angle gives the box the smallest area on this map.',
+    },
+  ],
+  default: 'aligned',
 }
+const rotated = (p: ParamValues) => p.orientation === 'rotated'
 
 const BOX_SHAPE_PARAM: Param = {
   kind: 'choice',
@@ -46,14 +59,14 @@ export const METRICS: readonly Metric[] = [
     description:
       'min(width, height) / max(width, height) of the bounding box. 1 = equal width and height.',
     higherIsBetter: true,
-    params: [ROTATION_PARAM],
+    params: [ORIENTATION_PARAM],
   },
   {
     id: 'bbox-fill',
     name: 'Bounding box fill',
     description: 'Area of the state divided by the area of its bounding box. 1 = fills it exactly.',
     higherIsBetter: true,
-    params: [ROTATION_PARAM, BOX_SHAPE_PARAM],
+    params: [ORIENTATION_PARAM, BOX_SHAPE_PARAM],
   },
   {
     id: 'border-vs-square',
@@ -69,7 +82,7 @@ export const METRICS: readonly Metric[] = [
     description:
       '(2·width + 2·height − 4·√area) / 4·√area for the bounding box. 0 = a perfect square with no gaps.',
     higherIsBetter: false,
-    params: [ROTATION_PARAM],
+    params: [ORIENTATION_PARAM],
   },
 ]
 
@@ -89,7 +102,7 @@ const boxDetails = (b: MeasuredBox): ResultDetails => ({ boxWidth: b.width, boxH
 
 const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = {
   'aspect-ratio': (m, p) => {
-    const b = m.box(Boolean(p.allowRotation), false)
+    const b = m.box(rotated(p), false)
     if ('unavailable' in b) return b
     return {
       score: Math.min(b.width, b.height) / Math.max(b.width, b.height),
@@ -98,7 +111,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     }
   },
   'bbox-fill': (m, p) => {
-    const b = m.box(Boolean(p.allowRotation), p.boxShape === 'square')
+    const b = m.box(rotated(p), p.boxShape === 'square')
     if ('unavailable' in b) return b
     return {
       score: m.area / (b.width * b.height),
@@ -113,7 +126,7 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     return { score, details: { area: m.area, perimeter: m.perimeter, idealPerimeter: ideal } }
   },
   'bbox-border-vs-square': (m, p) => {
-    const b = m.box(Boolean(p.allowRotation), false)
+    const b = m.box(rotated(p), false)
     if ('unavailable' in b) return b
     const ideal = 4 * Math.sqrt(m.area)
     const boxPerimeter = 2 * (b.width + b.height)

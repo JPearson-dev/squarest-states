@@ -43,7 +43,8 @@ export type Param =
       kind: 'choice'
       key: string
       label: string
-      options: { value: string; label: string }[]
+      /** `hint`, if given, is shown under the control while that option is selected. */
+      options: { value: string; label: string; hint?: string }[]
       default: string
     }
 
