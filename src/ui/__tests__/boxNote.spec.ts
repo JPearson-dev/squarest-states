@@ -16,6 +16,7 @@ const lonlat = (south: number, north: number) => ({
     [-10, south],
     [-10, north],
   ] as [number, number][],
+  corners: [] as [number, number][],
 })
 const planar = (corners: [number, number][]) => ({ kind: 'planar' as const, corners })
 const axisBox = planar([
@@ -44,6 +45,7 @@ describe('boxNote', () => {
       kind: 'spherical' as const,
       sides: 'rectangle' as const,
       ring: [],
+      corners: [],
       center: [-105.5, 39] as [number, number],
       angles: [90.0987, 90.0987, 90.0987, 90.0987],
       lengths: [450e3, 620e3, 450e3, 620e3],
@@ -66,6 +68,7 @@ describe('boxNote', () => {
     const box = {
       kind: 'lonlat' as const,
       ring: [] as [number, number][],
+      corners: [] as [number, number][],
       pole: {
         at: [-86.3, 40.2] as [number, number],
         latRange: [84, 88] as [number, number],

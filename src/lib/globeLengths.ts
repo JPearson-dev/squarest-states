@@ -40,7 +40,11 @@ export function globeLengths(
   projectionParams: ParamValues,
 ): GlobeLengths | undefined {
   if (projection === 'geodesic' || result.box?.kind !== 'planar' || !result.center) return
-  const proj = makeProjection(projection, result.center, projectionOptions(projection, projectionParams))
+  const proj = makeProjection(
+    projection,
+    result.center,
+    projectionOptions(projection, projectionParams),
+  )
   const invert = (p: Point) => {
     const lonLat = proj.invert?.(p)
     if (!lonLat) throw new Error(`Point ${p} could not be inverted`)

@@ -52,7 +52,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
 - [x] Consider option to show the state with it's bounding box on a national map. Done: the detail view shows one beside the quantities.
 - [x] In the modal: "Border of a square with the same area". This should be stated to be 2D borders, perhaps in the notes paragraph or tooltip? Done in its tooltip.
 - [x] In the modal: units should prefer not to wrap separately from the number. I'd rather a long description in front of the number wraps first.
-- [ ] Show angles in modals for projections. This might be where we move the lat/long into a gear-icon menu to handle this.
+- [x] Show angles in modals for projections. This might be where we move the lat/long into a gear-icon menu to handle this. Done: a settings menu in the detail view (units, grid lines, corner angles on the globe).
 
 ## 5. Metric decisions (once rankings can be visualized)
 

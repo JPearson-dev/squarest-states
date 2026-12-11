@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
   areaKind,
   globeLengths,
@@ -19,6 +19,7 @@ import ContextMap from './ContextMap.vue'
 import HoverTip from './HoverTip.vue'
 import MapMark from './MapMark.vue'
 import StateOutline from './StateOutline.vue'
+import UnitsToggle from './UnitsToggle.vue'
 
 const props = defineProps<{
   result?: MetricResult & { rank?: number }
@@ -28,7 +29,6 @@ const props = defineProps<{
   metric: Metric
   projectionInfo: Projection
   projectionParams: ParamValues
-  units: Units
 }>()
 
 /** "Name projection (option: value, …)" for the options the projection has. */
@@ -55,8 +55,44 @@ const areaContext = (r: MetricResult) => ({
   ground: r.groundArea,
   official: r.officialArea,
 })
-/** Show latitude/longitude lines; kept by the parent so it persists across states. */
-const graticule = defineModel<boolean>('graticule', { default: false })
+/** Display settings, kept by the parent so they persist across states. */
+const graticule = defineModel<boolean>('graticule', { default: true })
+const angles = defineModel<boolean>('angles', { default: false })
+const units = defineModel<Units>('units', { required: true })
+
+/**
+ * The settings menu: a small panel in the dialog rather than a second dialog. Closes on Escape
+ * (before the dialog does), on a click outside it, and when the dialog closes.
+ */
+const settingsOpen = ref(false)
+const settingsButton = ref<HTMLButtonElement>()
+const settingsPanel = ref<HTMLElement>()
+function closeSettings(focusButton = false) {
+  settingsOpen.value = false
+  if (focusButton) settingsButton.value?.focus()
+}
+function onPointerDown(e: PointerEvent) {
+  const t = e.target as Node
+  if (!settingsPanel.value?.contains(t) && !settingsButton.value?.contains(t)) closeSettings()
+}
+watch(settingsOpen, async (open) => {
+  if (open) {
+    document.addEventListener('pointerdown', onPointerDown, true)
+    await nextTick()
+    settingsPanel.value?.querySelector<HTMLElement>('input:checked, input')?.focus()
+  } else document.removeEventListener('pointerdown', onPointerDown, true)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown, true))
+watch(
+  () => props.result,
+  (r) => !r && closeSettings(),
+)
+/** Escape closes the menu first, then the dialog. */
+function onCancel(e: Event) {
+  if (!settingsOpen.value) return
+  e.preventDefault()
+  closeSettings(true)
+}
 
 const dialog = ref<HTMLDialogElement>()
 // Also watches the element, so a selection restored from the URL opens once the dialog mounts.
@@ -78,30 +114,62 @@ function onClick(e: MouseEvent) {
 </script>
 
 <template>
-  <dialog ref="dialog" class="detail" @close="emit('close')" @click="onClick">
+  <dialog ref="dialog" class="detail" @close="emit('close')" @cancel="onCancel" @click="onClick">
     <div v-if="result" class="content">
       <header>
         <h2>
           <span v-if="result.rank" class="rank">{{ result.rank }}.</span> {{ result.state.name }}
         </h2>
-        <button type="button" class="close" aria-label="Close" @click="emit('close')">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M3 3l10 10M13 3L3 13" />
-          </svg>
-        </button>
+        <div class="actions">
+          <button
+            ref="settingsButton"
+            type="button"
+            class="icon"
+            :class="{ on: settingsOpen }"
+            aria-label="Display settings"
+            aria-controls="detail-settings"
+            :aria-expanded="settingsOpen"
+            @click="settingsOpen = !settingsOpen"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M2.5 4.5h1.9M7.6 4.5h5.9M2.5 11.5h5.9M11.6 11.5h1.9" />
+              <circle cx="6" cy="4.5" r="1.6" />
+              <circle cx="10" cy="11.5" r="1.6" />
+            </svg>
+          </button>
+          <button type="button" class="icon" aria-label="Close" @click="emit('close')">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" />
+            </svg>
+          </button>
+        </div>
+        <div
+          v-if="settingsOpen"
+          id="detail-settings"
+          ref="settingsPanel"
+          class="settings"
+          role="group"
+          aria-label="Display settings"
+        >
+          <UnitsToggle v-model="units" />
+          <label>
+            <input v-model="graticule" type="checkbox" /> Latitude and longitude lines<template
+              v-if="graticule && drawing?.graticule"
+            >
+              (every {{ drawing.graticule.step }}°)</template
+            >
+          </label>
+          <label>
+            <input v-model="angles" type="checkbox" :disabled="!result.box" /> Label corner
+            angles<template v-if="!result.box"> (no box)</template>
+          </label>
+        </div>
       </header>
       <p class="score">
         {{ metric.name }}:
         <strong>{{ result.score === null ? 'not ranked' : result.score.toFixed(4) }}</strong>
         <template v-if="result.unavailable"> — {{ result.unavailable }}</template>
       </p>
-      <label class="toggle">
-        <input v-model="graticule" type="checkbox" /> Latitude and longitude lines<template
-          v-if="graticule && drawing?.graticule"
-        >
-          (every {{ drawing.graticule.step }}°)</template
-        >
-      </label>
       <div class="figure">
         <StateOutline
           v-if="drawing"
@@ -134,16 +202,27 @@ function onClick(e: MouseEvent) {
       <p class="note">
         Measured in the {{ projectionLabel(projectionInfo, projectionParams) }}.
         {{ measurementNote(projectionInfo.id, projectionParams) }}
-        <template v-for="(part, i) in boxNote(result, projectionInfo.id, projectionParams, units)" :key="i"
-          ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{ part.text }}</HoverTip
+        <template
+          v-for="(part, i) in boxNote(result, projectionInfo.id, projectionParams, units)"
+          :key="i"
+          ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{
+            part.text
+          }}</HoverTip
           ><template v-else>{{ part.text }}</template></template
         >
         {{ areaNote(result, areaContext(result).kind) }}
-        <template v-if="hasMapValues(result)"
-          >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the matching
-          lengths on the globe.
+        <template v-if="drawing?.angles"
+          >Corner labels give the box's angles on the globe<template
+            v-if="result.box?.kind === 'planar'"
+            >; on this map they're all 90°</template
+          >.
         </template>
-        The outline and box both come from the 1:500k data<template v-if="projectionInfo.id === 'geodesic'"
+        <template v-if="hasMapValues(result)"
+          >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the
+          matching lengths on the globe.
+        </template>
+        The outline and box both come from the 1:500k data<template
+          v-if="projectionInfo.id === 'geodesic'"
           >; 3D has no flat map, so they're drawn in the local projection</template
         >.<template v-if="drawing?.markers.length">
           Dotted gray circles mark remote islands hard to see at this scale.</template
@@ -169,9 +248,36 @@ function onClick(e: MouseEvent) {
   padding: 1rem 1.25rem;
 }
 header {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.actions {
+  display: flex;
+  gap: 0.25rem;
+}
+/* Below the buttons, over the drawing, like a dropdown menu. */
+.settings {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 h2 {
   margin: 0;
@@ -179,7 +285,7 @@ h2 {
 .rank {
   color: var(--color-text-muted);
 }
-.close {
+.icon {
   /* An SVG cross in a fixed square, so the focus ring is square and centered on it (a text ×
      sits low in its line box, which made the ring bulge above it). */
   display: grid;
@@ -193,21 +299,21 @@ h2 {
   color: inherit;
   cursor: pointer;
 }
-.close:hover {
+.icon:hover,
+.icon.on {
   background: var(--color-control-hover);
 }
-.close svg {
+.icon svg {
+  fill: none;
   stroke: currentColor;
   stroke-width: 1.75;
   stroke-linecap: round;
 }
+.icon circle {
+  stroke-width: 1.5;
+}
 .score {
   margin: 0.25rem 0 0.75rem;
-}
-.toggle {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.9em;
 }
 .figure {
   height: min(22rem, 60vh);

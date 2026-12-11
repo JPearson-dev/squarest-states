@@ -26,9 +26,7 @@ describe('URL state', () => {
   })
 
   it('ignores unknown and invalid values', () => {
-    const s = readState(
-      new URLSearchParams('metric=nope&projection=bad&boxShape=circle&state=ZZ'),
-    )
+    const s = readState(new URLSearchParams('metric=nope&projection=bad&boxShape=circle&state=ZZ'))
     expect(s).toEqual(readState(new URLSearchParams()))
   })
 })

@@ -81,7 +81,8 @@ export function projectionOptions(id: ProjectionId, params: ParamValues): Projec
  */
 export function areaKind(id: ProjectionId, params: ParamValues): 'ground' | 'near-ground' | 'map' {
   if (id === 'mercator') return 'map'
-  if (id === 'equirectangular') return params.standardParallel === 'centroid' ? 'near-ground' : 'map'
+  if (id === 'equirectangular')
+    return params.standardParallel === 'centroid' ? 'near-ground' : 'map'
   return 'ground'
 }
 

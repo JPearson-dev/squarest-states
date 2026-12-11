@@ -103,7 +103,9 @@ const selected = computed(
     (ranked.value.find((r) => r.state.code === selectedCode.value) ??
       unranked.value.find((r) => r.state.code === selectedCode.value)),
 )
-const showGraticule = useStoredFlag('graticule')
+/** Detail view settings: grid lines on unless turned off, angle labels off unless turned on. */
+const showGraticule = useStoredFlag('graticule', true)
+const showAngles = useStoredFlag('angles')
 
 /**
  * The selected state's full-resolution boundary. The simplified display outlines lose too much
@@ -131,8 +133,12 @@ const selectedDrawing = computed(() => {
   if (!r) return undefined
   const full = detailOutline.value?.code === r.state.code ? detailOutline.value.geometry : undefined
   return full
-    ? draw(r, { graticule: showGraticule.value, detail: DETAIL_RESOLUTION }, full)
-    : draw(r, { graticule: showGraticule.value })
+    ? draw(
+        r,
+        { graticule: showGraticule.value, angles: showAngles.value, detail: DETAIL_RESOLUTION },
+        full,
+      )
+    : draw(r, { graticule: showGraticule.value, angles: showAngles.value })
 })
 /** Whether the shown results' areas are map areas, not real ones. */
 const mapAreas = computed(
@@ -260,7 +266,8 @@ const resultProjectionInfo = computed(() =>
     :projection-info="resultProjectionInfo"
     :projection-params="resultProjection?.projectionParams ?? projectionParams"
     v-model:graticule="showGraticule"
-    :units="units"
+    v-model:angles="showAngles"
+    v-model:units="units"
     @close="selectedCode = undefined"
   />
 

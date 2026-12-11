@@ -45,6 +45,8 @@ export interface LatLongBox {
   perimeter: number
   /** Closed [lon, lat] ring: along the parallel nearest the pole first, densified. */
   ring: [number, number][]
+  /** [lon, lat] of the four corners, in ring order. */
+  corners: [number, number][]
 }
 
 /** A box's extent around pole P: P's meridians through c0 are longitude 0. */
@@ -250,5 +252,8 @@ function describe(x: Extent, square: boolean, nearLon: number): LatLongBox {
     area: b.area,
     perimeter: 2 * b.across + b.lonSpan * (Math.cos(lat0) + Math.cos(lat1)),
     ring: ring.map((v) => toLonLat(v, nearLon)),
+    corners: [point(lon0, lat1), point(lon1, lat1), point(lon1, lat0), point(lon0, lat0)].map((v) =>
+      toLonLat(v, nearLon),
+    ),
   }
 }

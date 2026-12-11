@@ -10,6 +10,7 @@ import {
 } from '@/lib'
 import type { Units } from '@/ui/format'
 import ParamControls from './ParamControls.vue'
+import UnitsToggle from './UnitsToggle.vue'
 
 defineProps<{
   metric: Metric
@@ -23,10 +24,6 @@ const projection = defineModel<ProjectionId>('projection', { required: true })
 const params = defineModel<ParamValues>('params', { required: true })
 const projectionParams = defineModel<ParamValues>('projectionParams', { required: true })
 const units = defineModel<Units>('units', { required: true })
-const UNIT_OPTIONS: { value: Units; label: string }[] = [
-  { value: 'us', label: 'mi' },
-  { value: 'metric', label: 'km' },
-]
 </script>
 
 <template>
@@ -58,12 +55,7 @@ const UNIT_OPTIONS: { value: Units; label: string }[] = [
     </div>
 
     <!-- A display preference, not part of what's measured, so outside the box and lighter. -->
-    <div class="units" role="radiogroup" aria-label="Units">
-      <label v-for="u in UNIT_OPTIONS" :key="u.value" :class="{ on: units === u.value }">
-        <input v-model="units" type="radio" name="units" :value="u.value" />
-        {{ u.label }}
-      </label>
-    </div>
+    <UnitsToggle v-model="units" class="units" />
   </form>
 </template>
 
@@ -98,41 +90,8 @@ const UNIT_OPTIONS: { value: Units; label: string }[] = [
   border: 1px solid var(--color-border);
   border-radius: 8px;
 }
-/* km | mi: a small segmented toggle, built from radio buttons for keyboard and screen readers. */
+/* Indented to line up with the controls inside the box. */
 .units {
-  display: inline-flex;
-  align-self: flex-start;
-  /* Indented to line up with the controls inside the box. */
   margin-left: 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  overflow: hidden;
-  font-size: 0.8em;
-}
-.units label {
-  position: relative;
-  flex-direction: row;
-  padding: 0.15rem 0.65rem;
-  font-weight: normal;
-  color: var(--color-text-muted);
-  cursor: pointer;
-}
-.units label + label {
-  border-left: 1px solid var(--color-border);
-}
-.units label.on {
-  /* Matches the dropdowns. */
-  background: var(--color-control);
-  color: var(--color-text);
-  font-weight: 600;
-}
-.units input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.units label:has(input:focus-visible) {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
 }
 </style>

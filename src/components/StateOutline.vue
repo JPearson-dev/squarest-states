@@ -60,6 +60,21 @@ const shapeClipId = `shape-${id}`
         {{ l.text }}
       </text>
     </g>
+    <path v-if="drawing.angles" class="angle-marks" :d="drawing.angles.marks" />
+    <g v-if="drawing.angles" class="angles" :font-size="drawing.angles.fontSize">
+      <text
+        v-for="(a, i) in drawing.angles.labels"
+        :key="i"
+        :x="a.x"
+        :y="a.y"
+        text-anchor="middle"
+        dominant-baseline="central"
+        :stroke-width="drawing.angles.fontSize * 0.25"
+      >
+        <title>{{ a.exact }}</title>
+        {{ a.text }}
+      </text>
+    </g>
   </svg>
 </template>
 
@@ -97,6 +112,19 @@ circle {
   stroke: var(--color-bg);
   paint-order: stroke;
   font-family: inherit;
+}
+.angle-marks {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+}
+/* In the box's color, haloed so they read over the state and grid lines. */
+.angles text {
+  fill: var(--color-accent);
+  stroke: var(--color-bg);
+  paint-order: stroke;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
 }
 /* Twice the visible width: the clip keeps only the half inside the shape. */
 .inset {

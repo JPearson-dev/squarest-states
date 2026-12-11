@@ -155,6 +155,7 @@ class SphericalMeasured implements Measured {
       shape: {
         kind: 'lonlat',
         ring: b.ring,
+        corners: b.corners,
         ...(b.truePole
           ? {}
           : {
@@ -186,6 +187,7 @@ class SphericalMeasured implements Measured {
         kind: 'spherical',
         sides,
         ring: b.ring,
+        corners: b.corners,
         center: b.center,
         angles: b.angles.map((a) => (a * 180) / Math.PI),
         lengths: b.lengths.map((l) => l * R),

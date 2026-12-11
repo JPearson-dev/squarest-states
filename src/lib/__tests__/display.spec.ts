@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MultiPolygon } from 'geojson'
 import { computeMetric } from '../metrics'
-import { drawContext, drawState, thin } from '../display'
+import { drawContext, drawState, formatAngle, thin } from '../display'
 import { rewindForD3 } from '../boundaries/normalize'
 import type { StateBoundary } from '../types'
 
@@ -129,6 +129,137 @@ describe('drawState', () => {
     expect(texts).toContain('177°E')
     expect(texts).toContain('180°')
     expect(texts).toContain('179°W')
+  })
+})
+
+describe('corner angle labels', () => {
+  /** A thin strip running northeast, so its smallest box is turned. */
+  const strip: MultiPolygon = rewindForD3({
+    type: 'MultiPolygon',
+    coordinates: [
+      [
+        [
+          [-100, 40],
+          [-99.6, 39.8],
+          [-96, 42.4],
+          [-96.4, 42.6],
+          [-100, 40],
+        ],
+      ],
+    ],
+  })
+  const diagonal: StateBoundary = { ...boundary, geometry: strip }
+  const labelsFor = (
+    projection: 'mercator' | 'equirectangular' | 'geodesic',
+    params: Record<string, string>,
+    shape = boundary,
+  ) => {
+    const ctx = { projection, projectionParams: {}, params }
+    const [r] = computeMetric('bbox-fill', [shape], ctx)
+    return drawState(shape.geometry, r!, projection, {}, { angles: true }).angles!.labels
+  }
+
+  it('gives right angles where the map keeps angles (Mercator)', () => {
+    const labels = labelsFor('mercator', { orientation: 'rotated' }, diagonal)
+    expect(labels.map((l) => l.text)).toEqual(['90.0°', '90.0°', '90.0°', '90.0°'])
+  })
+
+  it("shows how a turned box's right angles land on the globe in raw lat/long", () => {
+    const labels = labelsFor('equirectangular', { orientation: 'rotated' }, diagonal)
+    const angles = labels.map((l) => parseFloat(l.exact))
+    // Longitude is stretched relative to latitude on the globe, so the corners open and close.
+    expect(Math.min(...angles)).toBeLessThan(85)
+    expect(Math.max(...angles)).toBeGreaterThan(95)
+  })
+
+  it("uses a 3D box's own angles", () => {
+    expect(labelsFor('geodesic', {}).map((l) => l.text)).toEqual([
+      '90.0°',
+      '90.0°',
+      '90.0°',
+      '90.0°',
+    ])
+    const ctx = {
+      projection: 'geodesic' as const,
+      projectionParams: {},
+      params: { boxSides: 'rectangle' },
+    }
+    const [r] = computeMetric('bbox-fill', [boundary], ctx)
+    const labels = drawState(geometry, r!, 'geodesic', {}, { angles: true }).angles!.labels
+    const box = r!.box!
+    expect(box.kind === 'spherical' && box.angles.map(formatAngle)).toEqual(
+      labels.map((l) => l.text),
+    )
+  })
+
+  it('places labels inside the box, and only when asked', () => {
+    const ctx = { projection: 'mercator' as const, projectionParams: {}, params: {} }
+    const [r] = computeMetric('bbox-fill', [boundary], ctx)
+    const d = drawState(geometry, r!, 'mercator', {}, { angles: true })
+    const xs = numbers(d.box!).filter((_, i) => i % 2 === 0)
+    const ys = numbers(d.box!).filter((_, i) => i % 2 === 1)
+    for (const l of d.angles!.labels) {
+      expect(l.x).toBeGreaterThan(Math.min(...xs))
+      expect(l.x).toBeLessThan(Math.max(...xs))
+      expect(l.y).toBeGreaterThan(Math.min(...ys))
+      expect(l.y).toBeLessThan(Math.max(...ys))
+    }
+    expect(drawState(geometry, r!, 'mercator', {}).angles).toBeUndefined()
+  })
+
+  it('marks each angle: right-angle marks, or arcs with ticks shared by equal angles', () => {
+    const ctx = { projection: 'geodesic' as const, projectionParams: {}, params: {} }
+    const [r] = computeMetric('bbox-fill', [boundary], ctx)
+    const right = drawState(geometry, r!, 'geodesic', {}, { angles: true }).angles!.marks
+    // Lat/long box: four right-angle marks, no arcs.
+    expect(right.match(/M/g)).toHaveLength(4)
+    expect(right).not.toContain('A')
+
+    const trapezoid = { ...ctx, params: { boxSides: 'trapezoid', orientation: 'rotated' } }
+    const [t] = computeMetric('bbox-fill', [diagonal], trapezoid)
+    const box = t!.box!
+    const angles = box.kind === 'spherical' ? box.angles : []
+    const marks = drawState(strip, t!, 'geodesic', {}, { angles: true }).angles!.marks
+    // Two pairs of equal angles: four arcs, one tick on each of the first pair, two on the second.
+    expect(new Set(angles.map((a) => a.toFixed(2))).size).toBe(2)
+    expect(marks.match(/A/g)).toHaveLength(4)
+    expect(marks.match(/M/g)).toHaveLength(4 + 2 * 1 + 2 * 2)
+  })
+
+  it('draws a lat/long box reaching its own pole as a wedge with one corner there', () => {
+    const ring: [number, number][] = []
+    for (let lon = -110; lon <= -90; lon += 2) ring.push([lon, 90])
+    for (let lat = 88; lat >= 76; lat -= 2) ring.push([-90, lat])
+    for (let lon = -90; lon >= -110; lon -= 2) ring.push([lon, 75])
+    for (let lat = 77; lat <= 89; lat += 2) ring.push([-110, lat])
+    ring.push(ring[0]!)
+    const result = {
+      center: [-100, 82] as [number, number],
+      box: {
+        kind: 'lonlat' as const,
+        ring,
+        corners: [
+          [-110, 90],
+          [-90, 90],
+          [-90, 75],
+          [-110, 75],
+        ] as [number, number][],
+      },
+    }
+    const d = drawState(geometry, result, 'geodesic', {}, { angles: true })
+    // The wedge's tip spans the box's 20° of longitude.
+    expect(d.angles!.labels.map((l) => l.text).sort()).toEqual(['20.0°', '90.0°', '90.0°'])
+    // Its tooltip explains why two right-angle corners show as one.
+    const tip = d.angles!.labels.find((l) => l.text === '20.0°')!.exact
+    expect(tip).toMatch(/^20\.000° on the globe\. Two 90° corners meet here/)
+    expect(d.angles!.labels.find((l) => l.text === '90.0°')!.exact).toBe('90.000° on the globe')
+  })
+
+  it('shows a hundredth of a degree only when a tenth would hide the difference from 90°', () => {
+    expect(formatAngle(92.31)).toBe('92.3°')
+    expect(formatAngle(90.02)).toBe('90.02°')
+    expect(formatAngle(90.001)).toBe('90.0°')
+    expect(formatAngle(89.97)).toBe('89.97°')
   })
 })
 

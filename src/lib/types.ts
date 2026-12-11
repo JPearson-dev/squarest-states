@@ -108,11 +108,13 @@ export type ResultBox =
    * Geodesic, along latitude and longitude lines: a closed [lon, lat] ring, densified. `pole` is
    * set when the lines are drawn around a pole other than the real one, with the box's latitude
    * range around it (degrees) and whether width is its latitude span rather than its longitude
-   * span (`swapped`).
+   * span (`swapped`). Its four corners are right angles.
    */
   | {
       kind: 'lonlat'
       ring: [number, number][]
+      /** [lon, lat] of its four corners, in ring order. */
+      corners: [number, number][]
       pole?: { at: [number, number]; latRange: [number, number]; swapped: boolean }
     }
   /** Geodesic, with great-circle sides (see `greatCircleBox`): a closed ring, densified. */
@@ -120,6 +122,8 @@ export type ResultBox =
       kind: 'spherical'
       sides: BoxSides
       ring: [number, number][]
+      /** [lon, lat] of its four corners, in ring order (matching `angles`). */
+      corners: [number, number][]
       /** [lon, lat] where the lines joining midpoints of opposite sides cross. */
       center: [number, number]
       /** Each corner's angle, degrees, in ring order. */

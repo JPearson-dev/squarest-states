@@ -66,10 +66,7 @@ export function makeProjection(
         // Needed to map lengths back onto the globe (see `globeLengths`).
         invert: (x: number, y: number): [number, number] => [x / k, y],
       })
-      return geoProjection(raw)
-        .rotate([-lon, 0])
-        .scale(1)
-        .translate([0, 0])
+      return geoProjection(raw).rotate([-lon, 0]).scale(1).translate([0, 0])
     }
   }
 }

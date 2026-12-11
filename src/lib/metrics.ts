@@ -117,7 +117,20 @@ const BOX_SHAPE_PARAM: Param = {
   visible: squareAllowed,
   options: [
     { value: 'rectangle', label: 'Rectangle' },
-    { value: 'square', label: 'Square' },
+    {
+      value: 'square',
+      label: 'Square',
+      // What "square" can mean differs by box: no box on a sphere has four equal sides and four
+      // equal angles, so 3D squares match the box's width and height (see the box types).
+      hint: (ctx) => {
+        const sides = sidesOf(ctx)
+        if (sides === 'latlong')
+          return 'Width along the middle parallel equals height along a meridian, as distances on the ground (equal degrees would make it narrow, since degrees of longitude shrink away from the equator).'
+        if (sides === 'rectangle')
+          return 'The two lines joining midpoints of opposite sides are the same length, so all four sides are equal too.'
+        return 'Width and height equal on this map.'
+      },
+    },
   ],
   default: 'rectangle',
 }
