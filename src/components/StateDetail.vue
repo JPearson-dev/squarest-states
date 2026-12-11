@@ -79,7 +79,7 @@ watch(settingsOpen, async (open) => {
   if (open) {
     document.addEventListener('pointerdown', onPointerDown, true)
     await nextTick()
-    settingsPanel.value?.querySelector<HTMLElement>('input:checked, input')?.focus()
+    settingsPanel.value?.querySelector<HTMLElement>('input')?.focus()
   } else document.removeEventListener('pointerdown', onPointerDown, true)
 })
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown, true))
@@ -87,6 +87,14 @@ watch(
   () => props.result,
   (r) => !r && closeSettings(),
 )
+/** Enter toggles the menu's checkboxes as well as Space (the browser only handles Space). */
+function onEnter(e: KeyboardEvent) {
+  const t = e.target
+  if (t instanceof HTMLInputElement && t.type === 'checkbox') {
+    e.preventDefault()
+    t.click()
+  }
+}
 /** Escape closes the menu first, then the dialog. */
 function onCancel(e: Event) {
   if (!settingsOpen.value) return
@@ -137,32 +145,28 @@ function onClick(e: MouseEvent) {
               <circle cx="10" cy="11.5" r="1.6" />
             </svg>
           </button>
+          <!-- Between the two buttons, so it's next in tab order after the button that opens it. -->
+          <div
+            v-if="settingsOpen"
+            id="detail-settings"
+            ref="settingsPanel"
+            class="settings"
+            role="group"
+            aria-label="Display settings"
+            @keydown.enter="onEnter"
+          >
+            <label> <input v-model="graticule" type="checkbox" /> Draw lat/long lines </label>
+            <label>
+              <input v-model="angles" type="checkbox" :disabled="!result.box" /> Label corner
+              angles<template v-if="!result.box"> (no box)</template>
+            </label>
+            <UnitsToggle v-model="units" />
+          </div>
           <button type="button" class="icon" aria-label="Close" @click="emit('close')">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               <path d="M3 3l10 10M13 3L3 13" />
             </svg>
           </button>
-        </div>
-        <div
-          v-if="settingsOpen"
-          id="detail-settings"
-          ref="settingsPanel"
-          class="settings"
-          role="group"
-          aria-label="Display settings"
-        >
-          <UnitsToggle v-model="units" />
-          <label>
-            <input v-model="graticule" type="checkbox" /> Latitude and longitude lines<template
-              v-if="graticule && drawing?.graticule"
-            >
-              (every {{ drawing.graticule.step }}°)</template
-            >
-          </label>
-          <label>
-            <input v-model="angles" type="checkbox" :disabled="!result.box" /> Label corner
-            angles<template v-if="!result.box"> (no box)</template>
-          </label>
         </div>
       </header>
       <p class="score">

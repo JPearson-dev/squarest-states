@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { nextTick, useId } from 'vue'
 import type { Units } from '@/ui/format'
 
 /** mi | km: a small segmented toggle, built from radio buttons for keyboard and screen readers. */
@@ -10,12 +10,34 @@ const OPTIONS: { value: Units; label: string }[] = [
 ]
 // Each copy (sidebar, detail view settings) needs its own radio group.
 const name = `units-${useId()}`
+
+/**
+ * Space and Enter step to the next option (wrapping), so with two it works like a switch. Arrow
+ * keys still move between options as in any radio group; Space alone would only re-select the
+ * focused, already selected option.
+ */
+async function step(e: KeyboardEvent) {
+  e.preventDefault()
+  const group = (e.target as HTMLElement).closest('.units')
+  const i = OPTIONS.findIndex((o) => o.value === units.value)
+  units.value = OPTIONS[(i + 1) % OPTIONS.length]!.value
+  // Focus follows the selection, as it does with arrow keys.
+  await nextTick()
+  group?.querySelector<HTMLInputElement>('input:checked')?.focus()
+}
 </script>
 
 <template>
   <div class="units" role="radiogroup" aria-label="Units">
     <label v-for="u in OPTIONS" :key="u.value" :class="{ on: units === u.value }">
-      <input v-model="units" type="radio" :name="name" :value="u.value" />
+      <input
+        v-model="units"
+        type="radio"
+        :name="name"
+        :value="u.value"
+        @keydown.space="step"
+        @keydown.enter="step"
+      />
       {{ u.label }}
     </label>
   </div>
