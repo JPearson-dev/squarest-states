@@ -1,0 +1,11 @@
+{
+  "design": "pin",
+  "state": "Missouri",
+  "palette": "blueprint",
+  "size": 0.82,
+  "radius": 5.0,
+  "shadow": true,
+  "tile_shown": false,
+  "outline": 2.0,
+  "tile": "#164E87"
+}

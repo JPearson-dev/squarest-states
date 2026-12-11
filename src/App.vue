@@ -185,7 +185,7 @@ const resultProjectionInfo = computed(() =>
 
 <template>
   <header>
-    <img class="logo" :src="logoUrl" alt="" width="56" height="56" />
+    <img class="logo" :src="logoUrl" alt="" width="34" height="56" />
     <h1>Squarest States</h1>
     <p>Explore how square each US state is.</p>
   </header>
@@ -290,7 +290,7 @@ header {
 }
 header .logo {
   grid-row: span 2;
-  width: 3.5rem;
+  width: auto;
   height: 3.5rem;
 }
 header h1,

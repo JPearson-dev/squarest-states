@@ -6,7 +6,8 @@ Builds the two round-2 picks from real state outlines:
 
   pin        Square-head map pin with the state cut out of the head
              (default: Missouri, blueprint palette, state at 82% of the head,
-             corner radius 5, shadow on)
+             corner radius 5, shadow on; --no-tile drops the background,
+             --outline draws a line around the pin in the tile's color)
   graticule  The state on an exaggerated conic grid
              (default: Missouri, survey palette, medium curve, favicon keeps
              only the four edge lines, favicon line weight 0.8)
@@ -14,7 +15,8 @@ Builds the two round-2 picks from real state outlines:
 Running with no arguments builds both picks into ./favicons/.
 
 Each design comes in two cuts, as on the design canvas:
-  full     100-unit mark for 64 px and up (logo.svg, apple-touch, manifest icons)
+  full     100-unit mark for 64 px and up (logo.svg, apple-touch, manifest icons;
+           with --no-tile, logo.svg is trimmed to the pin)
   favicon  32-unit simplified cut for 16-48 px (favicon.svg, favicon.ico)
 
 Outputs per design:
@@ -36,6 +38,7 @@ Examples:
   python squarest_favicons.py pin --state Minnesota --size 0.85 --radius 0 --no-shadow
   python squarest_favicons.py graticule --curve strong --grid 2 --weight 1.0
   python squarest_favicons.py pin --palette survey -o out/pin-survey
+  python squarest_favicons.py pin --no-tile --outline 2 -o favicons/pin-blueprint-outline
 """
 
 import argparse
@@ -334,9 +337,12 @@ def path(d, fill="none", stroke=None, width=None, fill_opacity=None, stroke_opac
     return f"<path {' '.join(a)}/>"
 
 
-def svg_doc(size, body, title):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" width="{size}" height="{size}">'
-            f"<title>{title}</title>{body}</svg>\n")
+def svg_doc(size, body, title, crop=None):
+    """`crop` (x, y, w, h) trims the canvas to that part, e.g. to drop empty sides around a
+    mark with no tile."""
+    x, y, w, h = crop or (0, 0, size, size)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{num(x)} {num(y)} {num(w)} {num(h)}" '
+            f'width="{num(w)}" height="{num(h)}"><title>{title}</title>{body}</svg>\n')
 
 
 def tile(mode, pal, square=False):
@@ -348,7 +354,10 @@ def tile(mode, pal, square=False):
     return out
 
 
-def build_pin(rings, pal, size=0.82, radius=5.0, shadow=True):
+def build_pin(rings, pal, size=0.82, radius=5.0, shadow=True, tiled=True, outline=0.0):
+    """`tiled=False` leaves the background transparent (the apple-touch icon keeps it, as iOS
+    fills transparency with black); `outline` is a line around the pin in the tile's color,
+    in full-mark units (the favicon cut gets 0.6 of it, so it holds up at 16 px)."""
     norm, w, h = albers_outline(rings)
     r = max(0.0, min(15.0, radius))
 
@@ -367,20 +376,31 @@ def build_pin(rings, pal, size=0.82, radius=5.0, shadow=True):
         ox, oy = cx - w * k / 2, cy - h * k / 2
         return rings_d(norm, lambda p: (ox + p[0] * k, oy + p[1] * k), norm_tol * k)
 
+    def pin(d, width):
+        if outline > 0:
+            return path(d, fill=pal["pin"], stroke=pal["tile"], width=round(width, 2))
+        return path(d, fill=pal["pin"])
+
     def body(mode, square=False):
         if mode == "full":
-            b = tile("full", pal, square)
+            b = tile("full", pal, square) if tiled or square else ""
             if shadow:
                 b += path("M40 91.5A10 2.6 0 1 0 60 91.5A10 2.6 0 1 0 40 91.5Z",
                           fill=pal["shadow"][0], fill_opacity=pal["shadow"][1])
-            b += path(pin_d(24, 6, 76, 58, 39, 50, 61, 86, r), fill=pal["pin"])
+            b += pin(pin_d(24, 6, 76, 58, 39, 50, 61, 86, r), outline)
             b += path(hole(50, 32, 52, 0.35), fill=pal["hole"])
             return b
-        b = tile("fav", pal, square)
-        b += path(pin_d(6, 1, 26, 21, 12, 16, 20, 31, r * 20 / 52), fill=pal["pin"])
+        b = tile("fav", pal, square) if tiled or square else ""
+        b += pin(pin_d(6, 1, 26, 21, 12, 16, 20, 31, r * 20 / 52), outline * 0.6)
         b += path(hole(16, 11, 20, 1.6), fill=pal["hole"])
         return b
 
+    if not tiled:
+        # Without a tile, logo.svg is trimmed to the pin (plus its outline and shadow). The
+        # favicon cut stays square for browsers; its pin already spans the full height.
+        pad = outline / 2
+        bottom = 91.5 + 2.6 if shadow else 86 + pad
+        body.crop = (24 - pad, 6 - pad, 52 + 2 * pad, bottom - (6 - pad))
     return body
 
 
@@ -477,10 +497,11 @@ def write_ico(path_out, pngs):
 def emit(body, outdir, title, settings):
     os.makedirs(outdir, exist_ok=True)
     full_svg = svg_doc(100, body("full"), title)
+    logo_svg = svg_doc(100, body("full"), title, getattr(body, "crop", None))
     fav_svg = svg_doc(32, body("fav"), title)
     touch_svg = svg_doc(100, body("full", square=True), title)
     with open(os.path.join(outdir, "logo.svg"), "w", encoding="utf-8") as f:
-        f.write(full_svg)
+        f.write(logo_svg)
     with open(os.path.join(outdir, "favicon.svg"), "w", encoding="utf-8") as f:
         f.write(fav_svg)
     with open(os.path.join(outdir, "settings.json"), "w", encoding="utf-8") as f:
@@ -526,6 +547,9 @@ def main():
     g.add_argument("--size", type=float, default=0.82, help="state width or height as a share of the head (0.6-0.95)")
     g.add_argument("--radius", type=float, default=5.0, help="head corner radius in full-mark units (0-15)")
     g.add_argument("--no-shadow", action="store_true")
+    g.add_argument("--no-tile", action="store_true", help="transparent background (apple-touch icon keeps it)")
+    g.add_argument("--outline", type=float, default=0.0,
+                   help="line around the pin in the tile's color, full-mark units (e.g. 2; 0 = none)")
     g = ap.add_argument_group("graticule")
     g.add_argument("--curve", choices=list(CURVES), default="medium")
     g.add_argument("--grid", choices=["frame", "2", "1"], default="frame",
@@ -545,9 +569,11 @@ def main():
         pal = PALETTES[pal_name]
         outdir = args.out if (args.out and len(jobs) == 1) else os.path.join(args.out or "favicons", f"{job}-{pal_name}")
         if job == "pin":
-            body = build_pin(rings, pal, args.size, args.radius, not args.no_shadow)
+            body = build_pin(rings, pal, args.size, args.radius, not args.no_shadow, not args.no_tile,
+                             args.outline)
             settings = {"design": "pin", "state": args.state, "palette": pal_name, "size": args.size,
-                        "radius": args.radius, "shadow": not args.no_shadow}
+                        "radius": args.radius, "shadow": not args.no_shadow, "tile_shown": not args.no_tile,
+                        "outline": args.outline}
         else:
             body = build_graticule(rings, pal, args.curve, args.grid, args.weight, args.fill)
             settings = {"design": "graticule", "state": args.state, "palette": pal_name, "curve": args.curve,

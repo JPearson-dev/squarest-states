@@ -67,7 +67,7 @@ Implement simple versions first. Where a choice is still open, expose it as a me
   - [x] For aligned boxes in 3D, use globe values for area and perimeter
 - [ ] Sensitivity check: compute every metric at 1:500k, 1:5m and 1:20m (Census files, downloaded separately) and see whether the rankings change. Only border length is expected to move much.
 - [ ] Record the choices in DECISIONS.md, keeping rejected options available as parameters where they're still interesting.
-- [ ] Additional metrics (are these actually metrics? It's almost more like a box type, shape, or definition)
+- [ ] Additional metrics (are these actually metrics? It's almost more like a box type, shape, or definition) (name the two drop downs Box rectangularness and Box squareness?)
   - [ ] Use N/S length. Width is the widest E/W distance between land in the state at a single lattitude.
     - [ ] For aspect ratio, the box is drawn to touch those widest points and the calculation isn't affected.
     - [ ] For bounding box fill, I think we draw the sides so that they move and stay centered over the width at that height (essentially just average the E/W-most sides and translate it half of the widest width to each side, then draw the top and bottom, I think.) That way we don't have parts that are in and out of the box that we need to decide how we deal with them.
@@ -108,4 +108,4 @@ Implement simple versions first. Where a choice is still open, expose it as a me
   - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
 - [x] Is "projection" the right label for something that includes geodesic? Kept loosely; 3D renamed "Sphere (3D)" (DECISIONS.md).
 - [ ] Use an elipsoid instead of a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
-- [ ] Adjust favicon? Graticle is washed out in tab bar. Map pin could use more bg above the pin, can probably reduce alongthe bottom, at least a little; both in the tab bar and the full size.
+- [x] Adjust favicon? Graticle is washed out in tab bar. Map pin could use more bg above the pin, can probably reduce alongthe bottom, at least a little; both in the tab bar and the full size.
