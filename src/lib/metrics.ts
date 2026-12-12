@@ -210,6 +210,23 @@ export function defaultParams(metric: Metric): ParamValues {
   return Object.fromEntries(metric.params.map((p) => [p.key, p.default]))
 }
 
+/**
+ * Values for a newly chosen metric's or projection's options: the last value chosen for each
+ * option (same key, and a value it allows), its default otherwise.
+ */
+export function carryParams(defs: readonly Param[], previous: ParamValues): ParamValues {
+  const out: ParamValues = {}
+  for (const p of defs) {
+    const v = previous[p.key]
+    out[p.key] =
+      (p.kind === 'boolean' && typeof v === 'boolean') ||
+      (p.kind === 'choice' && typeof v === 'string' && p.options.some((o) => o.value === v))
+        ? v
+        : p.default
+  }
+  return out
+}
+
 type Scored = { score: number; details: ResultDetails; box?: MeasuredBox } | { unavailable: string }
 
 const boxDetails = (b: MeasuredBox): ResultDetails => ({ boxWidth: b.width, boxHeight: b.height })

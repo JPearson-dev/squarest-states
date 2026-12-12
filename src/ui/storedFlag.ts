@@ -1,4 +1,5 @@
 import { ref, watch, type Ref } from 'vue'
+import type { ParamValues } from '@/lib'
 
 function read(storage: () => Storage, key: string): string | null {
   try {
@@ -61,4 +62,26 @@ export function useStoredChoice<T extends string>(
     (s) => options.find((o) => o === s),
     (v) => v,
   )
+}
+
+/**
+ * Option values kept for this tab only (sessionStorage), so they survive reloads but don't follow
+ * the user into new tabs or outlive the session. Booleans and strings only; anything else stored
+ * is dropped.
+ */
+export function useSessionValues(key: string): Ref<ParamValues> {
+  const storageKey = `square-states:${key}`
+  let initial: ParamValues = {}
+  try {
+    const parsed: unknown = JSON.parse(read(() => sessionStorage, storageKey) ?? '{}')
+    if (parsed && typeof parsed === 'object')
+      initial = Object.fromEntries(
+        Object.entries(parsed).filter(([, v]) => typeof v === 'string' || typeof v === 'boolean'),
+      ) as ParamValues
+  } catch {
+    // unparseable: start empty
+  }
+  const value = ref(initial)
+  watch(value, (v) => write(() => sessionStorage, storageKey, JSON.stringify(v)), { deep: true })
+  return value
 }

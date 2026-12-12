@@ -9,7 +9,15 @@ export {
   areaKind,
   mapQuantities,
 } from './projections'
-export { METRICS, getMetric, defaultParams, computeMetric, movesPole, paramLabel } from './metrics'
+export {
+  METRICS,
+  getMetric,
+  defaultParams,
+  carryParams,
+  computeMetric,
+  movesPole,
+  paramLabel,
+} from './metrics'
 export { globeLengths, type GlobeLength, type GlobeLengths } from './globeLengths'
 export { rank, unavailable } from './ranking'
 export { MeasureCache, type Measured, type MeasuredBox } from './measure'

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { useStoredChoice, useStoredFlag } from '../storedFlag'
+import { useSessionValues, useStoredChoice, useStoredFlag } from '../storedFlag'
 
 const KEY = 'square-states:test'
 
@@ -49,5 +49,29 @@ describe('useStoredFlag', () => {
     await nextTick()
     expect(sessionStorage.getItem(KEY)).toBe('us')
     expect(useStoredChoice('test', ['metric', 'us'] as const, 'metric').value).toBe('us')
+  })
+})
+
+describe('useSessionValues', () => {
+  beforeEach(() => {
+    vi.stubGlobal('sessionStorage', memoryStorage())
+    vi.stubGlobal('localStorage', memoryStorage())
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps values in this session only', async () => {
+    const values = useSessionValues('test')
+    values.value = { ...values.value, orientation: 'rotated' }
+    await nextTick()
+    expect(JSON.parse(sessionStorage.getItem(KEY)!)).toEqual({ orientation: 'rotated' })
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(useSessionValues('test').value).toEqual({ orientation: 'rotated' })
+  })
+
+  it('drops values that are not strings or booleans, and unparseable data', () => {
+    sessionStorage.setItem(KEY, JSON.stringify({ a: 'x', b: true, c: 3, d: null }))
+    expect(useSessionValues('test').value).toEqual({ a: 'x', b: true })
+    sessionStorage.setItem(KEY, '{not json')
+    expect(useSessionValues('test').value).toEqual({})
   })
 })

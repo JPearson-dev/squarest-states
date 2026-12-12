@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import logoUrl from '@/assets/logo.svg'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import type { MultiPolygon } from 'geojson'
 import {
   BOUNDARY_SOURCE,
-  defaultParams,
-  defaultProjectionParams,
+  carryParams,
   drawContext,
   drawState,
   getMetric,
@@ -15,12 +14,13 @@ import {
   STATES,
   type DrawOptions,
   type MetricResult,
+  type ParamValues,
   type StateDrawing,
 } from '@/lib'
 import { useOutlines } from './composables/useOutlines'
 import { useRanking } from './composables/useRanking'
 import { readState, writeState } from './ui/urlState'
-import { useStoredChoice, useStoredFlag } from './ui/storedFlag'
+import { useSessionValues, useStoredChoice, useStoredFlag } from './ui/storedFlag'
 import { mapAreaSummary, mapValuesBanner, mapValuesOf } from './ui/areaNote'
 import MapMark from './components/MapMark.vue'
 import ControlsPanel from './components/ControlsPanel.vue'
@@ -40,11 +40,25 @@ const selectedCode = ref(initial.selected)
 
 const metric = computed(() => getMetric(metricId.value))
 const params = ref(initial.params)
-watch(metric, (m) => (params.value = defaultParams(m)))
-
 const projectionInfo = computed(() => getProjection(projection.value))
 const projectionParams = ref(initial.projectionParams)
-watch(projectionInfo, (p) => (projectionParams.value = defaultProjectionParams(p)))
+/**
+ * The last value chosen for every metric and projection option this session, including options
+ * the current metric or projection doesn't have. A newly chosen metric or projection takes its
+ * options from here (defaults for ones never set), so switching away and back keeps them. Values
+ * from the URL count as chosen.
+ */
+const lastParams = useSessionValues('lastParams')
+const lastProjectionParams = useSessionValues('lastProjectionParams')
+const remember = (into: Ref<ParamValues>) => (values: ParamValues) =>
+  (into.value = { ...into.value, ...values })
+watch(params, remember(lastParams), { deep: true, immediate: true })
+watch(projectionParams, remember(lastProjectionParams), { deep: true, immediate: true })
+watch(metric, (m) => (params.value = carryParams(m.params, lastParams.value)))
+watch(
+  projectionInfo,
+  (p) => (projectionParams.value = carryParams(p.params, lastProjectionParams.value)),
+)
 
 watch(
   [metricId, projection, params, projectionParams, selectedCode],

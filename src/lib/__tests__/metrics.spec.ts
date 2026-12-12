@@ -9,7 +9,14 @@ import {
 import { densify, rewindForD3 } from '../boundaries/normalize'
 import { BOUNDARY_SOURCE } from '../boundaries/source'
 import { MeasureCache } from '../measure'
-import { METRICS, computeMetric, defaultParams, getMetric, paramLabel } from '../metrics'
+import {
+  METRICS,
+  carryParams,
+  computeMetric,
+  defaultParams,
+  getMetric,
+  paramLabel,
+} from '../metrics'
 import { globeLengths } from '../globeLengths'
 import { rank, unavailable } from '../ranking'
 import type { ComputeContext, MetricId, ProjectionId, StateBoundary } from '../types'
@@ -234,5 +241,35 @@ describe('box option names', () => {
       'Box proportions',
       'Box orientation',
     ])
+  })
+})
+
+describe('carryParams', () => {
+  it('keeps shared options when the metric changes and defaults the rest', () => {
+    const fill = { boxSides: 'trapezoid', boxShape: 'square', orientation: 'rotated' }
+    expect(carryParams(getMetric('aspect-ratio').params, fill)).toEqual({
+      boxSides: 'trapezoid',
+      orientation: 'rotated',
+    })
+    expect(carryParams(getMetric('border-vs-square').params, fill)).toEqual({})
+    expect(carryParams(getMetric('bbox-fill').params, { orientation: 'rotated' })).toEqual({
+      ...defaultParams(getMetric('bbox-fill')),
+      orientation: 'rotated',
+    })
+  })
+
+  it('ignores values the new metric does not allow', () => {
+    expect(carryParams(getMetric('aspect-ratio').params, { orientation: 'sideways' })).toEqual(
+      defaultParams(getMetric('aspect-ratio')),
+    )
+  })
+})
+
+describe('carryParams with remembered values', () => {
+  it('restores options after passing through a metric without them', () => {
+    // What App keeps: every option's last value, including ones the current metric lacks.
+    const last = { boxSides: 'trapezoid', boxShape: 'square', orientation: 'rotated' }
+    expect(carryParams(getMetric('border-vs-square').params, last)).toEqual({})
+    expect(carryParams(getMetric('bbox-fill').params, last)).toEqual(last)
   })
 })
