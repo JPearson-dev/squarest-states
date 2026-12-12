@@ -151,12 +151,34 @@ describe('metrics on real states', () => {
     // A parallel isn't a great circle, so the straight distance is shorter.
     expect(g.boxWidth.straight).toBeLessThan(g.boxWidth.along)
     // Its height is a meridian, true in both senses.
-    expect(Math.abs(g.boxHeight.along / eq!.details.boxHeight! - 1)).toBeLessThan(0.001)
+    expect(Math.abs(g.boxHeight!.along / eq!.details.boxHeight! - 1)).toBeLessThan(0.001)
     // Local: map lengths are within about 1% of the globe for a mid-sized state.
     const [loc] = computeMetric('aspect-ratio', [co], ctx('local'), cache)
     const l = globeLengths(loc!, 'local', {})!
     expect(Math.abs(l.boxWidth.along / loc!.details.boxWidth! - 1)).toBeLessThan(0.01)
     expect(globeLengths(geo!, 'geodesic', {})).toBeUndefined()
+  })
+
+  it("maps a flat widest box's measured lines back onto the globe", () => {
+    const local = (boxType: string) =>
+      computeMetric('aspect-ratio', [co], ctx('local', { boxType }), cache)[0]!
+    const band = local('widest')
+    const g = globeLengths(band, 'local', {})!
+    expect(g.lines).toBe('measured')
+    expect(Math.abs(g.boxWidth.along / band.details.boxWidth! - 1)).toBeLessThan(0.01)
+    expect(g.boxWidth.straight).toBeLessThanOrEqual(g.boxWidth.along)
+    // The band's height is its extent, not a line; the variant without a box has a column.
+    expect(g.boxHeight).toBeUndefined()
+    const both = local('widest-both')
+    const h = globeLengths(both, 'local', {})!.boxHeight!
+    expect(Math.abs(h.along / both.details.boxHeight! - 1)).toBeLessThan(0.01)
+    // 3D: the widest parallel, and the great circle between its ends, a little shorter.
+    const ak = boundaries.find((b) => b.state.code === 'AK')!
+    const [geo] = computeMetric('aspect-ratio', [ak], ctx('geodesic', { boxType: 'widest' }), cache)
+    const w = globeLengths(geo!, 'geodesic', {})!.boxWidth
+    expect(Math.abs(w.along / geo!.details.boxWidth! - 1)).toBeLessThan(1e-6)
+    expect(w.straight / w.along).toBeGreaterThan(0.95)
+    expect(w.straight / w.along).toBeLessThan(0.999)
   })
 
   it('gives rotated 3D boxes nearly the same scores as rotated local ones', () => {

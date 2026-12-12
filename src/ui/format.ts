@@ -92,16 +92,32 @@ function lengthTip(
 ): string {
   // The ideal square is flat even when the area is measured on the globe.
   const note = key === 'idealPerimeter' ? '\nA flat (2D) square: 4 × √area' : ''
-  if (!isMap) return exactLength(v, units) + note
+  if (!isMap) {
+    // 3D widest boxes: the widest row is a parallel, longer than the great circle between its ends.
+    const row = key === 'boxWidth' && globe.lengths?.lines === 'measured' && globe.lengths.boxWidth
+    return (
+      exactLength(v, units) +
+      note +
+      (row ? `\nGreat circle between its ends: ${exactLength(row.straight, units)}` : '')
+    )
+  }
   const onMap = `${exactLength(v, units)} on the map${note}`
   const side = key === 'boxWidth' || key === 'boxHeight' ? globe.lengths?.[key] : undefined
+  const line =
+    globe.lengths?.lines === 'measured'
+      ? key === 'boxWidth'
+        ? 'the widest row'
+        : 'the tallest column'
+      : "the box's middle line"
+  if (side && exactLength(side.along, units) === exactLength(side.straight, units))
+    return `${onMap}\nOn the globe, ${line} is ${exactLength(side.along, units)}, also straight (great circle)`
   if (side)
     return (
-      `${onMap}\nOn the globe, the box's middle line is` +
+      `${onMap}\nOn the globe, ${line} is` +
       `\n  ${exactLength(side.along, units)} along its curve` +
       `\n  ${exactLength(side.straight, units)} straight (great circle)`
     )
-  if (key === 'boxPerimeter' && globe.lengths)
+  if (key === 'boxPerimeter' && globe.lengths?.boxPerimeter !== undefined)
     return `${onMap}\nOn the globe: ${exactLength(globe.lengths.boxPerimeter, units)} along its sides`
   if (key === 'perimeter' && globe.perimeter)
     return `${onMap}\nOn the globe: ${exactLength(globe.perimeter, units)}`

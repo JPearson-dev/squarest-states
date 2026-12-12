@@ -1,5 +1,5 @@
 /**
- * A flat projection's box mapped back onto the globe, to report what its map lengths correspond
+ * A flat projection's box (or a widest box's measured lines) mapped back onto the globe, to report what its map lengths correspond
  * to on the ground. A straight line on the map is generally a curve on the globe, so each length
  * comes as the length along that curve and the shortest (great-circle) distance between its ends.
  * Pure functions: no DOM or Vue.
@@ -19,27 +19,54 @@ export interface GlobeLength {
 }
 
 export interface GlobeLengths {
-  /** The box's middle line parallel to its width sides (as 3D measures along the middle parallel). */
+  /**
+   * Which lines the lengths are along: a box's middle lines, or a widest box's widest row (and
+   * for the variant without a box, its tallest column).
+   */
+  lines: 'middle' | 'measured'
+  /**
+   * The box's middle line parallel to its width sides (as 3D measures along the middle
+   * parallel), or the widest row.
+   */
   boxWidth: GlobeLength
-  /** The box's middle line parallel to its height sides. */
-  boxHeight: GlobeLength
-  /** The four sides along their curves on the globe. */
-  boxPerimeter: number
+  /**
+   * The box's middle line parallel to its height sides, or the tallest column. Absent for a
+   * widest box's band, whose height is its full extent rather than a line.
+   */
+  boxHeight?: GlobeLength
+  /** The four sides along their curves on the globe; absent for widest boxes. */
+  boxPerimeter?: number
 }
 
 /** Points sampled along each map segment; plenty for state-sized boxes (errors well under 0.1%). */
 const STEPS = 64
 
 /**
- * Globe lengths for a result's planar box, or undefined for results without one (3D boxes are
- * already on the globe).
+ * Globe lengths for a result's planar box or flat widest box, and for a 3D widest box the great
+ * circle between its widest parallel's ends; undefined otherwise (other 3D boxes are already on
+ * the globe).
  */
 export function globeLengths(
   result: Pick<MetricResult, 'box' | 'center'>,
   projection: ProjectionId,
   projectionParams: ParamValues,
 ): GlobeLengths | undefined {
-  if (projection === 'geodesic' || result.box?.kind !== 'planar' || !result.center) return
+  const box = result.box
+  if (box?.kind === 'band' && !box.flat) {
+    // 3D: the widest row is a parallel, already on the globe; its ends are closer along a great
+    // circle (Alaska's by about 1%). A tallest column is a meridian, a great circle itself.
+    const [row, column] = box.lines
+    const [a, b] = [row![0]!, row![row!.length - 1]!]
+    const along = Math.abs(b[0] - a[0]) * (Math.PI / 180) * Math.cos((a[1] * Math.PI) / 180)
+    const meridian = column && geoDistance(column[0]!, column[column.length - 1]!) * EARTH_RADIUS_M
+    return {
+      lines: 'measured',
+      boxWidth: { along: along * EARTH_RADIUS_M, straight: geoDistance(a, b) * EARTH_RADIUS_M },
+      boxHeight: meridian === undefined ? undefined : { along: meridian, straight: meridian },
+    }
+  }
+  if (projection === 'geodesic' || !result.center) return
+  if (box?.kind !== 'planar' && !(box?.kind === 'band' && box.flat)) return
   const proj = makeProjection(
     projection,
     result.center,
@@ -65,10 +92,20 @@ export function globeLengths(
       straight: geoDistance(invert(a), invert(b)) * EARTH_RADIUS_M,
     }
   }
+  if (box.kind === 'band') {
+    const ends = (l: [number, number][]) => [l[0]!, l[l.length - 1]!] as const
+    const [row, column] = box.lines
+    return {
+      lines: 'measured',
+      boxWidth: segment(...ends(row!)),
+      boxHeight: column && segment(...ends(column)),
+    }
+  }
   const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
   // Corners run from the box's (min, min) corner along its width side first (see bbox.ts).
-  const [c0, c1, c2, c3] = result.box.corners as unknown as [Point, Point, Point, Point]
+  const [c0, c1, c2, c3] = box.corners as unknown as [Point, Point, Point, Point]
   return {
+    lines: 'middle',
     boxWidth: segment(mid(c0, c3), mid(c1, c2)),
     boxHeight: segment(mid(c0, c1), mid(c3, c2)),
     boxPerimeter: [

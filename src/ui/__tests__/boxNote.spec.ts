@@ -192,4 +192,16 @@ describe('bandLineTips', () => {
     ])
     expect(bandLineTips({ box: axisBox, details }, 'metric')).toEqual([])
   })
+
+  it("adds the lines' lengths on the globe on flat maps, when given", () => {
+    const globe = {
+      lines: 'measured' as const,
+      boxWidth: { along: 598_000, straight: 597_000 },
+      boxHeight: { along: 451_000, straight: 451_000 },
+    }
+    expect(bandLineTips({ box: band(true, true), details }, 'metric', globe)).toEqual([
+      'Widest row: 600 km on this map\nOn the globe: 598 km along its curve, 597 km straight (great circle)',
+      'Tallest column: 450 km on this map\nOn the globe: 451 km, also straight (great circle)',
+    ])
+  })
 })

@@ -505,6 +505,7 @@ circle {
   stroke-opacity: 0.2;
 }
 .gap-tip {
+  white-space: pre-line;
   position: fixed;
   z-index: 10;
   max-width: min(18rem, calc(100vw - 16px));

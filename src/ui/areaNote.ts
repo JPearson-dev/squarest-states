@@ -18,7 +18,15 @@ export function mapValuesOf(
   projection: ProjectionId,
   params: ParamValues,
 ): ReadonlySet<keyof ResultDetails> {
-  const rotated = r.box?.kind === 'planar' && isRotated(r.box.corners)
+  const box = r.box
+  if (box?.kind === 'band' && box.flat) {
+    // The widest row is a map length in every flat projection: even equirectangular centered on
+    // the state's latitude is only true to scale along that latitude, not the row's.
+    const keys = new Set(mapQuantities(projection, params, Math.abs(box.angle) > 1e-9))
+    keys.add('boxWidth')
+    return keys
+  }
+  const rotated = box?.kind === 'planar' && isRotated(box.corners)
   return mapQuantities(projection, params, rotated)
 }
 

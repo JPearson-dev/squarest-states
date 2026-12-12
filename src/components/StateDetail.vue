@@ -206,7 +206,7 @@ function onClick(e: MouseEvent) {
           :drawing="drawing"
           :label="`Outline of ${result.state.name}`"
           :units="units"
-          :line-tips="bandLineTips(result, units)"
+          :line-tips="bandLineTips(result, units, globeContext(result).lengths)"
         />
       </div>
       <p v-if="drawing?.sides" class="legend">

@@ -3,7 +3,14 @@
  * state differ a lot between projections (Alaska: 1,750–3,980 mi) because each measures along a
  * different line or at a different scale, so the note names the line and the scale there.
  */
-import { EARTH_RADIUS_M, type MetricResult, type ParamValues, type ProjectionId } from '@/lib'
+import {
+  EARTH_RADIUS_M,
+  type GlobeLength,
+  type GlobeLengths,
+  type MetricResult,
+  type ParamValues,
+  type ProjectionId,
+} from '@/lib'
 import { exactLength, formatLength, type Units } from './format'
 
 const RAD = Math.PI / 180
@@ -315,6 +322,8 @@ function boxNoteText(
 export function bandLineTips(
   result: Pick<MetricResult, 'box' | 'details'>,
   units: Units,
+  /** On flat maps, the lines' lengths on the globe (`globeLengths`). */
+  globe?: GlobeLengths,
 ): string[] {
   const { box, details } = result
   if (box?.kind !== 'band' || details.boxWidth === undefined) return []
@@ -324,14 +333,25 @@ export function bandLineTips(
   const width = formatLength(details.boxWidth, units)
   const height = formatLength(details.boxHeight ?? 0, units)
   const column = box.lines[1]
+  const onGlobe = (l: GlobeLength | undefined) => {
+    if (!l) return ''
+    const [along, straight] = [formatLength(l.along, units), formatLength(l.straight, units)]
+    // Equal when shown (lines near the middle of the local map, which are near great circles).
+    return along === straight
+      ? `\nOn the globe: ${along}, also straight (great circle)`
+      : `\nOn the globe: ${along} along its curve, ${straight} straight (great circle)`
+  }
   if (box.flat)
     return [
-      `Widest row: ${width} on this map`,
-      ...(column ? [`Tallest column: ${height} on this map`] : []),
+      `Widest row: ${width} on this map${onGlobe(globe?.boxWidth)}`,
+      ...(column ? [`Tallest column: ${height} on this map${onGlobe(globe?.boxHeight)}`] : []),
     ]
   const φ = box.lines[0]![0]![1]
+  const chord = globe
+    ? `\nGreat circle between its ends: ${formatLength(globe.boxWidth.straight, units)}`
+    : ''
   return [
-    `Widest at one latitude: ${width} along ${plain(φ, 'N', 'S')}`,
+    `Widest at one latitude: ${width} along ${plain(φ, 'N', 'S')}${chord}`,
     ...(column
       ? [`Tallest at one longitude: ${height} along ${plain(wrap(column[0]![0]), 'E', 'W')}`]
       : []),
