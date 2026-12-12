@@ -1,3 +1,4 @@
+import { geoDistance } from 'd3-geo'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -176,7 +177,7 @@ describe('metrics on real states', () => {
     const ak = boundaries.find((b) => b.state.code === 'AK')!
     const [geo] = computeMetric('aspect-ratio', [ak], ctx('geodesic', { boxType: 'widest' }), cache)
     const w = globeLengths(geo!, 'geodesic', {})!.boxWidth
-    expect(Math.abs(w.along / geo!.details.boxWidth! - 1)).toBeLessThan(1e-6)
+    expect(Math.abs(w.along / geo!.details.boxWidth! - 1)).toBeLessThan(1e-4)
     expect(w.straight / w.along).toBeGreaterThan(0.95)
     expect(w.straight / w.along).toBeLessThan(0.999)
   })
@@ -253,9 +254,7 @@ describe('metrics on real states', () => {
       expect(geo!.details.boxHeight).toBeCloseTo(bounds!.details.boxHeight!, -2)
       expect(geo!.box?.kind).toBe('band')
       for (const projection of ['geodesic', 'local', 'mercator'] as const)
-        for (const orientation of projection === 'geodesic'
-          ? ['aligned']
-          : ['aligned', 'rotated']) {
+        for (const orientation of ['aligned', 'rotated']) {
           const fill = computeMetric(
             'bbox-fill',
             boundaries,
@@ -285,6 +284,36 @@ describe('metrics on real states', () => {
     },
   )
 
+  it(
+    'turns 3D widest boxes around a pole 90° from the centroid, never doing worse than aligned',
+    { timeout: 60000 },
+    () => {
+      const run = (orientation: string) =>
+        computeMetric(
+          'bbox-fill',
+          boundaries,
+          ctx('geodesic', { boxType: 'widest', orientation }),
+          cache,
+        )
+      const aligned = run('aligned')
+      const turned = run('rotated')
+      turned.forEach((r, i) => expect(r.score!).toBeGreaterThanOrEqual(aligned[i]!.score! - 1e-12))
+      // Some states do better with turned rows; their box names the moved pole, 90° from the centroid.
+      // Colorado keeps the real parallels, and its box says turning was tried.
+      const co = turned.find((r) => r.state.code === 'CO')!.box
+      expect(co?.kind === 'band' && co.rotated && !co.pole).toBe(true)
+      const coAligned = aligned.find((r) => r.state.code === 'CO')!.box
+      expect(coAligned?.kind === 'band' && coAligned.rotated).toBeFalsy()
+      const moved = turned.filter((r) => r.box?.kind === 'band' && r.box.pole)
+      expect(moved.length).toBeGreaterThan(0)
+      for (const r of moved) {
+        if (r.box?.kind !== 'band' || !r.box.pole) continue
+        const d = geoDistance(r.box.pole, r.center!) * (180 / Math.PI)
+        expect(d).toBeCloseTo(90, 6)
+      }
+    },
+  )
+
   it('includes a drawable box for flat projections', () => {
     const [r] = computeMetric('aspect-ratio', [co], ctx('albers'), cache)
     expect(r!.box?.kind === 'planar' && r!.box.corners).toHaveLength(4)
@@ -308,11 +337,14 @@ describe('box option names', () => {
     expect(names('aspect-ratio', 'local')).toEqual(['Box shape', 'Box orientation'])
   })
 
-  it('hides the box type where it has one option, and orientation for 3D widest boxes', () => {
+  it('hides the box type where it has one option, and proportions for widest boxes', () => {
     // Box perimeter offers no widest type, so on flat maps only the bounding box is left.
     expect(names('bbox-border-vs-square', 'local')).toEqual(['Box orientation'])
-    expect(names('aspect-ratio', 'geodesic', 'widest-both')).toEqual(['Box shape'])
-    expect(names('bbox-fill', 'geodesic', 'widest')).toEqual(['Box shape'])
+    expect(names('aspect-ratio', 'geodesic', 'widest-both')).toEqual([
+      'Box shape',
+      'Box orientation',
+    ])
+    expect(names('bbox-fill', 'geodesic', 'widest')).toEqual(['Box shape', 'Box orientation'])
   })
 
   it('says "Box type" and "Box proportions" when both are shown', () => {

@@ -53,11 +53,14 @@ export function globeLengths(
 ): GlobeLengths | undefined {
   const box = result.box
   if (box?.kind === 'band' && !box.flat) {
-    // 3D: the widest row is a parallel, already on the globe; its ends are closer along a great
-    // circle (Alaska's by about 1%). A tallest column is a meridian, a great circle itself.
+    // 3D: the widest row is a parallel (of the real pole or a moved one), already on the globe;
+    // its ends are closer along a great circle (Alaska's by about 1% along the real parallels).
+    // A tallest column is a meridian, a great circle itself. The row is densified (32 steps), so
+    // summing its steps gives its length to well under 0.01%.
     const [row, column] = box.lines
+    let along = 0
+    for (let i = 1; i < row!.length; i++) along += geoDistance(row![i - 1]!, row![i]!)
     const [a, b] = [row![0]!, row![row!.length - 1]!]
-    const along = Math.abs(b[0] - a[0]) * (Math.PI / 180) * Math.cos((a[1] * Math.PI) / 180)
     const meridian = column && geoDistance(column[0]!, column[column.length - 1]!) * EARTH_RADIUS_M
     return {
       lines: 'measured',

@@ -33,10 +33,10 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
   - Argument against: it's the least intuitive definition. People expect "long" and "wide" to run between sides facing up, down, left and right, not between points.
   - Argument against: small, distant points (like islands) can skew the results. But that's more an argument for allowing the exclusion of outlying islands.
   - NETSTATE: its pages say "at its most distant points", and the long line is that phrase taken literally. But the longest line overshoots NETSTATE's longer figure (median 0.88, 17 of 49 within 10%; docs/wikipedia.md), so it's at most a note in the Wikipedia write-up, not a reproduction of NETSTATE's method.
-- [ ] Additional box types
+- [x] Additional box types
   - [x] **Widest at one latitude**, a box type in every projection, with a variant that also takes the longest single meridian as height (aspect ratio only). See DECISIONS.md, "Widest at one latitude".
-    - [ ] Rotated in 3D: pole 90° from the centroid, so the state sits on that pole's equator, with the compass direction as the one free parameter (a smooth one-dimensional search). Catch: aligned uses the real pole, which isn't one of those, so rotated could do worse than aligned for some states.
-    - [ ] Compare rankings with the bounding box: one latitude sets the width, so a single peninsula or island can move a score a lot.
+    - [x] Rotated in 3D: pole 90° from the centroid, keeping the real pole where it does better. See DECISIONS.md.
+    - [x] Compare rankings with the bounding box: differences come mainly from shape (diagonal or split states); islands move both, the bounding box usually more. See DECISIONS.md.
 
 ## 6. Content
 
@@ -51,7 +51,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
   - Leave out the one-line-of-symmetry box type and any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries").
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
 - [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
-- [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan (?), Hawaii and island-heavy coastal states.
+- [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan (?), Hawaii and island-heavy coastal states. For all metrics at once; see DECISIONS.md, "Islands affect both", for how much it moves widest and bounding box widths.
 - [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects. Partly done: the detail view's tips give the box's middle lines, sides and perimeter on the globe (`src/lib/globeLengths.ts`); drawing the reprojected box on a globe view is still open.
 - [ ] State Plane Coordinate System projection. This is the official flat representation of each state, but they can have multiple zones and be fiddly.
 - [ ] "Include water territory" boundary option.

@@ -135,8 +135,18 @@ export type ResultBox =
       ring?: [number, number][]
       /** The widest row, then for `widest-both` the longest column, as polylines. */
       lines: [number, number][][]
-      /** Angle of the rows on a flat map, radians (0 along its horizontal). */
+      /**
+       * Angle of the rows, radians: on a flat map from its horizontal; in 3D, how far they're
+       * turned from east–west at the centroid (0 along the real parallels).
+       */
       angle: number
+      /** In 3D, [lon, lat] of the pole whose parallels the rows follow, if not the real one. */
+      pole?: [number, number]
+      /**
+       * Whether the rows were free to turn (any angle). In 3D without `pole`, turning did no
+       * better than the real parallels.
+       */
+      rotated?: boolean
     }
   /** Geodesic, with great-circle sides (see `greatCircleBox`): a closed ring, densified. */
   | {

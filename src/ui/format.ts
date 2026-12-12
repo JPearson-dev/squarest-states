@@ -94,11 +94,15 @@ function lengthTip(
   const note = key === 'idealPerimeter' ? '\nA flat (2D) square: 4 × √area' : ''
   if (!isMap) {
     // 3D widest boxes: the widest row is a parallel, longer than the great circle between its ends.
+    // Left out where it rounds the same: rows near a moved pole's equator are nearly great circles.
     const row = key === 'boxWidth' && globe.lengths?.lines === 'measured' && globe.lengths.boxWidth
+    const straight = row && exactLength(row.straight, units)
     return (
       exactLength(v, units) +
       note +
-      (row ? `\nGreat circle between its ends: ${exactLength(row.straight, units)}` : '')
+      (straight && straight !== exactLength(v, units)
+        ? `\nGreat circle between its ends: ${straight}`
+        : '')
     )
   }
   const onMap = `${exactLength(v, units)} on the map${note}`

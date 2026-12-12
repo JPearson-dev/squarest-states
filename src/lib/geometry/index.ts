@@ -32,3 +32,4 @@ export {
 } from './greatCircleBoxes'
 export { latLongBox, type LatLongBox } from './latLongBox'
 export { widestBox, rotatedWidestBox, type WidestBox } from './widest'
+export { sphericalWidest, type SphericalWidest } from './widestSphere'

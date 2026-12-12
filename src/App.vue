@@ -191,6 +191,8 @@ const poleMoves = computed(
       resultMetric.value.params,
     ),
 )
+/** Whether the shown widest boxes may turn their rows (any angle). */
+const widestTurned = computed(() => resultMetric.value?.params.orientation === 'rotated')
 /** The widest-box type of the shown results, if they use one (see `boxTypeParam`). */
 const widestType = computed(() => {
   const m = resultMetric.value
@@ -265,13 +267,25 @@ const resultProjectionInfo = computed(() =>
           not just the North Pole. The pole may end up just outside a state, curving its box into a
           fan, so some boxes look surprising.
         </p>
-        <p v-if="ranked.length && widestType && onGlobe" class="map-areas">
+        <p v-if="ranked.length && widestType && onGlobe && !widestTurned" class="map-areas">
           Widths are measured on the globe along a single parallel, the one where each state's
           outermost land is farthest apart, and heights
           {{
             widestType === 'widest'
               ? 'are its full north–south extent along a meridian'
               : 'along the single meridian where it runs longest'
+          }}.
+        </p>
+        <p v-else-if="ranked.length && widestType && onGlobe" class="map-areas">
+          Rows follow the parallels of a pole moved 90° from each state's centroid, so they run
+          nearly straight across it, turned to whichever direction gives the smallest
+          {{ widestType === 'widest' ? 'band' : 'width × height' }}. Keeps the real pole if it does
+          better. Widths are measured on the globe along the row where each state's outermost land
+          is farthest apart, and heights
+          {{
+            widestType === 'widest'
+              ? 'are its full extent across the rows'
+              : 'along the single meridian of that pole where it runs longest'
           }}.
         </p>
         <p v-else-if="ranked.length && widestType" class="map-areas">

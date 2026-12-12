@@ -24,6 +24,7 @@ import {
   squareOf,
   widestBox,
   rotatedWidestBox,
+  sphericalWidest,
   type Box,
   type Point,
 } from './geometry'
@@ -59,26 +60,7 @@ export interface BoxSpec {
   type: BoxType
 }
 
-/**
- * A [lon, lat] ring with points added along its constant-latitude edges (a band's top and bottom),
- * at most 0.25° apart: they're parallels, which curve on the drawing, and a single straight chord
- * between their ends would cut inside the state (North Dakota's and Montana's southern borders).
- */
-function alongParallels(ring: readonly Point[]): [number, number][] {
-  const out: [number, number][] = []
-  ring.forEach(([λ, φ], i) => {
-    const prev = ring[i - 1]
-    if (prev && prev[1] === φ) {
-      const n = Math.ceil(Math.abs(λ - prev[0]) / 0.25)
-      for (let k = 1; k < n; k++) out.push([prev[0] + ((λ - prev[0]) * k) / n, φ])
-    }
-    out.push([λ, φ])
-  })
-  return out
-}
-
 const isWidest = (t: BoxType): t is WidestType => t === 'widest' || t === 'widest-both'
-const RAD = Math.PI / 180
 
 export interface Measured {
   /** [lon, lat] the state's projection is centered on. */
@@ -150,7 +132,9 @@ class FlatMeasured implements Measured {
     if (!cached) {
       const rings = this.shape.map((poly) => poly[0] ?? [])
       const both = type === 'widest-both'
-      const b = rotated ? rotatedWidestBox(rings, both) : { ...widestBox(rings, { both }), angle: 0 }
+      const b = rotated
+        ? rotatedWidestBox(rings, both)
+        : { ...widestBox(rings, { both }), angle: 0 }
       cached = {
         width: b.width * R,
         height: b.height * R,
@@ -192,10 +176,8 @@ class SphericalMeasured implements Measured {
   }
 
   box({ rotated, square, type }: BoxSpec): MeasuredBox {
-    // Squares are only defined for boxes with two lines of symmetry; widest boxes follow the
-    // real parallels.
+    // Squares are only defined for boxes with two lines of symmetry.
     if (type !== 'bounds' && type !== 'rectangle') square = false
-    if (isWidest(type)) rotated = false
     const key = `${type}|${rotated}|${square}`
     let cached = this.boxes.get(key)
     if (!cached) {
@@ -204,7 +186,7 @@ class SphericalMeasured implements Measured {
         type === 'bounds'
           ? this.latLong(rings, rotated, square)
           : isWidest(type)
-            ? this.widest(rings, type)
+            ? this.widest(rings, type, rotated)
             : this.greatCircle(rings, type, rotated, square)
       this.boxes.set(key, cached)
     }
@@ -236,36 +218,26 @@ class SphericalMeasured implements Measured {
   }
 
   /**
-   * Along the real parallels: widths along a parallel (degrees of longitude × cos latitude),
-   * heights along a meridian. The band's area is exactly width × height on the sphere.
+   * Along a pole's parallels (the real ones, or rotated those of a pole 90° from the centroid):
+   * widths along a parallel, heights along a meridian. The band's area is exactly width × height
+   * on the sphere.
    */
-  private widest(rings: [number, number][][], type: WidestType): MeasuredBox {
+  private widest(rings: [number, number][][], type: WidestType, rotated: boolean): MeasuredBox {
     const both = type === 'widest-both'
-    const b = widestBox(rings, {
-      both,
-      scale: (φ) => Math.cos(φ * RAD) * RAD,
-      unscale: (w, φ) => w / RAD / Math.cos(φ * RAD),
-    })
-    const width = b.width
-    const height = b.height * RAD
-    // Parallels curve on the drawing, so the widest row is densified; meridians stay straight
-    // in the local projection's center but are densified too for other views.
-    const densify = ([a, z]: [Point, Point]) =>
-      Array.from({ length: 33 }, (_, k) => {
-        const t = k / 32
-        return [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t] as [number, number]
-      })
+    const b = sphericalWidest(rings, this.center, { both, rotated })
     return {
-      width: width * R,
-      height: height * R,
-      ...(both ? {} : { area: width * height * R * R }),
+      width: b.width * R,
+      height: b.height * R,
+      ...(both ? {} : { area: b.width * b.height * R * R }),
       shape: {
         kind: 'band',
         type,
         flat: false,
-        ring: b.ring && alongParallels(b.ring),
-        lines: b.lines.map(densify),
-        angle: 0,
+        ring: b.ring,
+        lines: b.lines,
+        angle: b.pole?.turn ?? 0,
+        ...(b.pole && { pole: b.pole.at }),
+        ...(rotated && { rotated }),
       },
     }
   }

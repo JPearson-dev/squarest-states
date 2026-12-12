@@ -131,6 +131,8 @@ const ALIGNED_HINTS: Partial<Record<BoxType, string>> = {
   parallelogram: 'Two sides cross the meridian through its center at right angles.',
   trapezoid: 'Its line of symmetry runs along a meridian.',
   saccheri: 'Its line of symmetry runs along a meridian, with the base to the north or south.',
+  widest: 'Rows follow the real parallels.',
+  'widest-both': 'Rows follow the real parallels, columns the real meridians.',
 }
 const ROTATED_HINTS: Partial<Record<BoxType, string>> = {
   bounds:
@@ -140,15 +142,16 @@ const ROTATED_HINTS: Partial<Record<BoxType, string>> = {
     'Turned and leaned to whichever angles give the box the smallest area on the globe.',
   trapezoid: 'Turned and shaped to give the box the smallest area on the globe.',
   saccheri: 'Turned to whichever angle gives the box the smallest area on the globe.',
+  widest:
+    'Rows follow the parallels of a pole moved 90° from the state’s centroid, so they run nearly straight across it, turned to whichever direction gives the band the smallest area on the globe. Keeps the real pole if it does better.',
+  'widest-both':
+    'Rows and columns follow the parallels and meridians of a pole moved 90° from the state’s centroid, turned to whichever direction gives width × height its smallest value on the globe. Keeps the real pole if it does better.',
 }
 
 const ORIENTATION_PARAM: Param = {
   kind: 'choice',
   key: 'orientation',
   label: 'Box orientation',
-  // Widest boxes in 3D follow the real parallels only: a moved pole's parallels drift apart
-  // across a state (see DECISIONS.md).
-  visible: (ctx) => !(is3D(ctx) && isWidest(typeOf(ctx))),
   options: [
     {
       value: 'aligned',

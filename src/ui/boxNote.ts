@@ -203,10 +203,44 @@ function boxNoteText(
     const height = details.boxHeight ?? 0
     const [rowStart, rowEnd] = [box.lines[0]![0]!, box.lines[0]![box.lines[0]!.length - 1]!]
     const column = box.lines[1]
+    if (!box.flat && box.pole) {
+      const [pλ, pφ] = box.pole
+      const at = ([λ, φ]: [number, number]) => `${lat(φ)} ${lon(λ)}`
+      const t = box.angle / RAD
+      const turn =
+        Math.abs(t) < 0.05
+          ? 'running east–west at its centroid'
+          : `turned ${angle(Math.abs(t))} from east–west at its centroid (${t > 0 ? 'rising' : 'falling'} toward the east)`
+      const rows =
+        `Rows follow the parallels of a pole moved to ${at([pλ, pφ])}, 90° from the state's ` +
+        `${CENTROID}, so they run nearly straight across it, ${turn}: the direction where ` +
+        `${box.type === 'widest' ? 'the box is smallest' : 'width × height is smallest'}.`
+      const widthText =
+        `${box.type === 'widest' ? 'Box width' : 'Width'} is the widest distance along one of ` +
+        `those rows between the state's outermost land: ${length(width)}, from ${at(rowStart)} ` +
+        `to ${at(rowEnd)} (the solid line).`
+      if (box.type === 'widest' || !column)
+        return (
+          `${rows} ${widthText} Box height is the state's full span across the rows, along that ` +
+          `pole's meridians. The box is a band that wide, as straight as it can be while holding ` +
+          `the whole state; on the globe its area is exactly width × height.`
+        )
+      return (
+        `${rows} ${widthText} Height is the longest distance along one of that pole's meridians ` +
+        `between the state's outermost land: ${length(height)}, from ${at(column[0]!)} to ` +
+        `${at(column[column.length - 1]!)}. There's no box: width × height can be less than the ` +
+        `state's area, so only the two lines are drawn.`
+      )
+    }
     if (!box.flat) {
       const [λ0, φ] = rowStart
       const [λ1] = rowEnd
+      const kept = box.rotated
+        ? 'Rows turned around a pole moved 90° from the centroid did no better here, so they ' +
+          'follow the real parallels. '
+        : ''
       const widthText =
+        kept +
         `${box.type === 'widest' ? 'Box width' : 'Width'} is the widest distance along a single ` +
         `parallel between the state's outermost land: ${length(width)} along ${lat(φ)}, from ` +
         `${lon(Math.min(λ0, λ1))} to ${lon(Math.max(λ0, λ1))} (the solid line).`
@@ -347,11 +381,18 @@ export function bandLineTips(
       ...(column ? [`Tallest column: ${height} on this map${onGlobe(globe?.boxHeight)}`] : []),
     ]
   const φ = box.lines[0]![0]![1]
-  const chord = globe
-    ? `\nGreat circle between its ends: ${formatLength(globe.boxWidth.straight, units)}`
-    : ''
+  // Left out where it rounds the same: rows near a moved pole's equator are nearly great circles.
+  const straight = globe && formatLength(globe.boxWidth.straight, units)
+  const chord = straight && straight !== width ? `\nGreat circle between its ends: ${straight}` : ''
+  if (box.pole) {
+    const t = box.angle / RAD
+    const turn = Math.abs(t) < 0.05 ? '' : `, rows turned ${Math.abs(t).toFixed(1)}° from east–west`
+    return [`Widest row: ${width}${turn}${chord}`, ...(column ? [`Tallest column: ${height}`] : [])]
+  }
+  // Turned rows that did no better: say so where someone looks for more on the line.
+  const kept = box.rotated ? '\nTurned rows did no better, so this follows a real parallel' : ''
   return [
-    `Widest at one latitude: ${width} along ${plain(φ, 'N', 'S')}${chord}`,
+    `Widest at one latitude: ${width} along ${plain(φ, 'N', 'S')}${chord}${kept}`,
     ...(column
       ? [`Tallest at one longitude: ${height} along ${plain(wrap(column[0]![0]), 'E', 'W')}`]
       : []),

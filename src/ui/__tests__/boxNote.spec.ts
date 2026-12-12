@@ -78,7 +78,7 @@ describe('boxNote', () => {
     const note = boxNote(
       { box, center: [-89, 40], details: { boxWidth: 300e3, boxHeight: 600e3 } },
       'geodesic',
-      { orientation: 'rotated' },
+      {},
       'metric',
     )
     expect(note).toContain('a pole moved to 40.2°N 86.3°W')
@@ -203,5 +203,45 @@ describe('bandLineTips', () => {
       'Widest row: 600 km on this map\nOn the globe: 598 km along its curve, 597 km straight (great circle)',
       'Tallest column: 450 km on this map\nOn the globe: 451 km, also straight (great circle)',
     ])
+  })
+})
+
+describe('boxNote for 3D widest boxes', () => {
+  const details = { boxWidth: 600_000, boxHeight: 450_000 }
+  const row: [number, number][] = [
+    [-109, 37],
+    [-102, 37],
+  ]
+  const band = (pole?: [number, number], rotated = true) => ({
+    kind: 'band' as const,
+    type: 'widest' as const,
+    flat: false,
+    lines: [row],
+    angle: pole ? (24.6 * Math.PI) / 180 : 0,
+    ...(pole && { pole }),
+    rotated,
+  })
+
+  it('names the moved pole and how far the rows are turned', () => {
+    const note = boxNote({ box: band([141.2, 53]), details }, 'geodesic', {}, 'metric')
+    expect(note).toContain('pole moved to 53.0°N 141.2°E')
+    expect(note).toContain('turned 24.6° from east–west at its centroid (rising toward the east)')
+  })
+
+  it('says when turning did no better than the real parallels', () => {
+    const turned = boxNote({ box: band(), details }, 'geodesic', {}, 'metric')
+    expect(turned).toContain('did no better here')
+    expect(
+      boxNote({ box: band(undefined, false), details }, 'geodesic', {}, 'metric'),
+    ).not.toContain('did no better')
+  })
+
+  it("says so in the widest row's tip too", () => {
+    const [tip] = bandLineTips({ box: band(), details }, 'metric')
+    expect(tip).toBe(
+      'Widest at one latitude: 600 km along 37.0°N\nTurned rows did no better, so this follows a real parallel',
+    )
+    const [aligned] = bandLineTips({ box: band(undefined, false), details }, 'metric')
+    expect(aligned).toBe('Widest at one latitude: 600 km along 37.0°N')
   })
 })
