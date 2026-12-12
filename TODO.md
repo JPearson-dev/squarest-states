@@ -43,33 +43,44 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - [ ] A short intro on the site's motivation (README "Old notes").
 - [ ] A methodology description per metric: the calculation, pros and cons, and why it may differ from other "squarest states" lists.
 
-## Later (from README, plus new ones)
+## Later
+
+### Style and Polish
 
 - [ ] Show in-line math using a math display library
-- [ ] Consider option to show a view based on one state, maybe with a map-based picker and state name list as the two ways to navigate to the right state.
-  - Leave out the one-line-of-symmetry box type and any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries").
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
-- [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
-- [ ] **Widest and tallest using only geodesics**: Define two axes as geodesics that meet with a right angle at the centroid. Width is measured with geodesics that cross one of those two axes and height with geodesics that cross the other. Both directions are measured with geodesics that relate via right angles, but the longest width and longest height might not cross with a right angle themselves. This works for widest,tallest. But it won't work for just widest, because we lose the parallels needed to measure a constant height across the width. The choice of the right angles being at the centroid might be a little arbitrary, but probably not too arbitrary. Alternatively, both axes are defined to cut the state in half by area and meet at a right angle. This will generally produce extremely similar values to the existing widest and tallest metric, so it probably won't significantly reorder the results, but it avoids using non-shortest lines. An aligned variant needs to figure out what it chooses to be aligned with, because it can't align to both real meridians and real parallels if everything is a geodesic.
-- [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan (?), Hawaii and island-heavy coastal states. For all metrics at once; see DECISIONS.md, "Islands affect both", for how much it moves widest and bounding box widths.
 - [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects. Partly done: the detail view's tips give the box's middle lines, sides and perimeter on the globe (`src/lib/globeLengths.ts`); drawing the reprojected box on a globe view is still open.
-- [ ] State Plane Coordinate System projection. This is the official flat representation of each state, but they can have multiple zones and be fiddly.
-- [ ] "Include water territory" boundary option.
-  - [ ] Potentially multiple definitions available: ocean territory, ocean eez, great lakes, internal lakes and waterways
-  - [ ] We currently have metrics and projections. This might be a "border definitions" or similar kind of thing. Alternate map definition files could potentially be here, but probably not. With three categories of settings, it may make sense to put them in sidebar groups and allow them to be collapsed by group.
-- [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
-- [ ] A table with many rankings.
-- [ ] A curated home page of analyses.
-  - Same exclusions as the per-state view.
-- [ ] Metrics that need more theory: number of corners, linear sides, square corners.
-- [ ] Ideas: matching in/out area boxes, roundness/triangle-ness.
 - [ ] UI cleanup
   - [ ] Improve appearance of the controls overall
   - [ ] Improve modal overall
     - [ ] Show projection and other settings, so they aren't solely implied by the page under the modal
     - [ ] Potentially reword the paragraph into topic-based bullet points for easier reference and digestion.
     - [ ] Maybe: Settings for the detail view's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box.
+- Any code quality cleanup passes
+
+### Pages and Views
+
+- [ ] Consider option to show a view based on one state, maybe with a map-based picker and state name list as the two ways to navigate to the right state.
+  - Leave out the one-line-of-symmetry box type and any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries").
+- [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
+- [ ] A table with many rankings.
+- [ ] A curated home page of analyses.
+  - Same exclusions as the per-state view.
+
+### Performance and SEO
+
+- [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
 - [ ] SEO: canonical pages per configuration
   - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
-- [ ] Use an elipsoid instead of a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
-- Any code quality cleanup passes
+
+### Metrics and Options
+
+- [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan (?), Hawaii and island-heavy coastal states. For all metrics at once; see DECISIONS.md, "Islands affect both", for how much it moves widest and bounding box widths.
+- [ ] "Include water territory" boundary option.
+  - [ ] Potentially multiple definitions available: ocean territory, ocean eez, great lakes, internal lakes and waterways
+  - [ ] We currently have metrics and projections. This might be a "border definitions" or similar kind of thing. Alternate map definition files could potentially be here, but probably not. With three categories of settings, it may make sense to put them in sidebar groups and allow them to be collapsed by group.
+- [ ] Offer common elipsoids in addition to a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
+- [ ] **Widest and tallest metric using only geodesics**: Define two axes as geodesics that meet with a right angle at the centroid. Width is measured with geodesics that cross one of those two axes and height with geodesics that cross the other. Both directions are measured with geodesics that relate via right angles, but the longest width and longest height might not cross with a right angle themselves. This works for widest,tallest. But it won't work for just widest, because we lose the parallels needed to measure a constant height across the width. The choice of the right angles being at the centroid might be a little arbitrary, but probably not too arbitrary. Alternatively, both axes are defined to cut the state in half by area and meet at a right angle. This will generally produce extremely similar values to the existing widest and tallest metric, so it probably won't significantly reorder the results, but it avoids using non-shortest lines. An aligned variant needs to figure out what it chooses to be aligned with, because it can't align to both real meridians and real parallels if everything is a geodesic.
+- [ ] State Plane Coordinate System projection. This is the official flat representation of each state, but they can have multiple zones and be fiddly.
+- [ ] Metrics that need more theory: number of corners, linear sides, square corners. Not sure these exist in a meaningful way. Mainly keeping around as something to maybe think about sometimes.
+- [ ] Ideas: matching in/out area boxes, roundness/triangle-ness. Probably not.
