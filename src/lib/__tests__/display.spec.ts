@@ -3,7 +3,7 @@ import type { MultiPolygon } from 'geojson'
 import { computeMetric } from '../metrics'
 import { drawContext, drawState, formatAngle, thin } from '../display'
 import { rewindForD3 } from '../boundaries/normalize'
-import type { StateBoundary } from '../types'
+import type { ProjectionId, StateBoundary } from '../types'
 
 /** A 2° × 1° lat/long box at 40°N, as a d3-oriented MultiPolygon. */
 const geometry: MultiPolygon = rewindForD3({
@@ -166,7 +166,7 @@ describe('corner angle labels', () => {
 
   it("shows how a turned box's right angles land on the globe in raw lat/long", () => {
     const labels = labelsFor('equirectangular', { orientation: 'rotated' }, diagonal)
-    const angles = labels.map((l) => parseFloat(l.exact))
+    const angles = labels.map((l) => parseFloat(l.precise))
     // Longitude is stretched relative to latitude on the globe, so the corners open and close.
     expect(Math.min(...angles)).toBeLessThan(85)
     expect(Math.max(...angles)).toBeGreaterThan(95)
@@ -250,16 +250,94 @@ describe('corner angle labels', () => {
     // The wedge's tip spans the box's 20° of longitude.
     expect(d.angles!.labels.map((l) => l.text).sort()).toEqual(['20.0°', '90.0°', '90.0°'])
     // Its tooltip explains why two right-angle corners show as one.
-    const tip = d.angles!.labels.find((l) => l.text === '20.0°')!.exact
-    expect(tip).toMatch(/^20\.000° on the globe\. Two 90° corners meet here/)
-    expect(d.angles!.labels.find((l) => l.text === '90.0°')!.exact).toBe('90.000° on the globe')
+    const tip = d.angles!.labels.find((l) => l.text === '20.0°')!
+    expect(tip).toMatchObject({ precise: '20.000°', merged: true })
+    expect(d.angles!.labels.find((l) => l.text === '90.0°')!.merged).toBe(false)
   })
 
-  it('shows a hundredth of a degree only when a tenth would hide the difference from 90°', () => {
+  it('shows a hundredth of a degree within 0.1° of 90°, unless it rounds to 90°', () => {
     expect(formatAngle(92.31)).toBe('92.3°')
     expect(formatAngle(90.02)).toBe('90.02°')
     expect(formatAngle(90.001)).toBe('90.0°')
+    expect(formatAngle(89.95)).toBe('89.95°')
+    expect(formatAngle(90.12)).toBe('90.1°')
     expect(formatAngle(89.97)).toBe('89.97°')
+  })
+})
+
+describe('side types', () => {
+  const strip: MultiPolygon = rewindForD3({
+    type: 'MultiPolygon',
+    coordinates: [
+      [
+        [
+          [-100, 40],
+          [-99.6, 39.8],
+          [-96, 42.4],
+          [-96.4, 42.6],
+          [-100, 40],
+        ],
+      ],
+    ],
+  })
+  const diagonal: StateBoundary = { ...boundary, geometry: strip }
+  const sidesFor = (
+    projection: ProjectionId,
+    params: Record<string, string> = {},
+    shape: StateBoundary = boundary,
+  ) => {
+    const ctx = { projection, projectionParams: {}, params }
+    const [r] = computeMetric('bbox-fill', [shape], ctx)
+    return drawState(shape.geometry, r!, projection, {}, { sides: true }).sides!
+  }
+  const kinds = (s: ReturnType<typeof sidesFor>) => s.sides.map((x) => `${x.kind} ${x.direction}`)
+
+  it('knows a 3D lat/long box has meridians and parallels, with geodesics beside the parallels', () => {
+    const s = sidesFor('geodesic')
+    expect(kinds(s)).toEqual(['parallel ew', 'meridian ns', 'parallel ew', 'meridian ns'])
+    expect(s.geodesics).toHaveLength(2)
+  })
+
+  it('measures the gap between a parallel and its geodesic', () => {
+    const s = sidesFor('geodesic')
+    // The 41°N side, 2° of longitude: the geodesic bows toward the pole by about
+    // Δλ²·sin φ·cos φ / 8, and the gap is about ⅔ of its length times that.
+    const [dl, phi, R] = [(2 * Math.PI) / 180, (41 * Math.PI) / 180, 6371008.8]
+    const bow = ((dl * dl) / 8) * Math.sin(phi) * Math.cos(phi)
+    const expected = (2 / 3) * dl * Math.cos(phi) * bow * R * R
+    const north = s.geodesics[0]!
+    expect(north.area / expected).toBeCloseTo(1, 1)
+    expect(north.mapArea).toBeUndefined()
+    // Mercator's map area differs from the globe's.
+    const m = sidesFor('mercator', { orientation: 'rotated' }, diagonal).geodesics[0]!
+    expect(m.mapArea! / m.area).toBeGreaterThan(1.2)
+  })
+
+  it('knows great-circle boxes are all geodesics', () => {
+    const s = sidesFor('geodesic', { boxSides: 'rectangle' })
+    expect(new Set(s.sides.map((x) => x.kind))).toEqual(new Set(['geodesic']))
+    expect(s.geodesics).toHaveLength(0)
+  })
+
+  it("works out a flat map's straight sides on the globe", () => {
+    // Mercator and raw lat/long draw meridians and parallels straight; Mercator's turned lines are
+    // rhumb lines; the local projection's box sides are none of these.
+    expect(kinds(sidesFor('mercator'))).toEqual([
+      'parallel ew',
+      'meridian ns',
+      'parallel ew',
+      'meridian ns',
+    ])
+    expect(kinds(sidesFor('equirectangular'))).toEqual([
+      'parallel ew',
+      'meridian ns',
+      'parallel ew',
+      'meridian ns',
+    ])
+    const turned = sidesFor('mercator', { orientation: 'rotated' }, diagonal)
+    expect(new Set(turned.sides.map((x) => x.kind))).toEqual(new Set(['rhumb']))
+    const local = sidesFor('local', { orientation: 'rotated' }, diagonal)
+    expect(local.sides.filter((x) => x.kind === 'curve').length).toBeGreaterThan(0)
   })
 })
 

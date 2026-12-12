@@ -2,16 +2,29 @@
  * Build SVG path data for a state's outline and its bounding box, in the same projection the
  * metric used, so the box lines up with the outline. Pure functions: no DOM or Vue.
  */
-import type { GeoProjection } from 'd3-geo'
+import { geoArea, geoInterpolate, type GeoProjection } from 'd3-geo'
 import type { MultiPolygon } from 'geojson'
 import {
+  EARTH_RADIUS_M,
   makeProjection,
   projectionCenter,
   projectShape,
   sphericalBounds,
   type Point,
 } from './geometry'
-import { dot, toVec, toward, type Vec } from './geometry/sphere'
+import {
+  add,
+  cross,
+  distance,
+  dot,
+  eastNorth,
+  midpoint,
+  normalize,
+  toLonLat,
+  toVec,
+  toward,
+  type Vec,
+} from './geometry/sphere'
 import { projectionOptions } from './projections'
 import type { MetricResult, ParamValues, ProjectionId, ResultBox } from './types'
 
@@ -44,16 +57,57 @@ export interface StateDrawing {
   graticule?: Graticule
   /** Labels for the box's corner angles, when requested and the result has a box. */
   angles?: AngleLabels
+  /** What kind of line each side of the box is on the globe, when requested. */
+  sides?: SideTypes
+}
+
+/**
+ * What a box side is on the globe. Geodesics (shortest paths): `meridian`, `geodesic` (any
+ * other great-circle arc) and `pole-meridian` (a geodesic through a moved pole). Not geodesics:
+ * `parallel` (constant latitude), `pole-circle` (constant distance from a moved pole), `rhumb`
+ * (constant bearing: a straight line on a Mercator map) and `curve` (anything else: straight on
+ * the map, but none of these on the globe).
+ */
+export type SideKind =
+  'meridian' | 'geodesic' | 'pole-meridian' | 'parallel' | 'pole-circle' | 'rhumb' | 'curve'
+
+export const isGeodesic = (kind: SideKind) =>
+  kind === 'meridian' || kind === 'geodesic' || kind === 'pole-meridian'
+
+export interface SideTypes {
+  /**
+   * Each side's kind and rough direction on the globe (closer to north–south or east–west), in
+   * corner order. Sides of no length (a lat/long box reaching its pole) are left out.
+   */
+  sides: { kind: SideKind; direction: 'ns' | 'ew' }[]
+  /** The geodesic between the ends of each side that isn't one (see `GapGeodesic`). */
+  geodesics: GapGeodesic[]
+}
+
+/** A geodesic drawn beside a box side that isn't one, and the gap between the two. */
+export interface GapGeodesic {
+  /** Path data for the geodesic. */
+  line: string
+  /** Path data for the side itself (as drawn), for hovering near it too. */
+  side: string
+  /** Path data for the gap between the side and the geodesic, closed. */
+  gap: string
+  /** The gap's area on the globe, m². */
+  area: number
+  /** The gap's area on a flat map, m² (absent in 3D). */
+  mapArea?: number
+  /** Unit vector away from the box, in drawing coordinates, for placing a tip outside it. */
+  outward: [number, number]
 }
 
 export interface AngleLabels {
   /**
    * One label per corner, inside the box, centered on x/y. `text` is the angle on the globe, to
-   * a tenth of a degree (or a hundredth, when that's all that separates it from 90°); `exact`
-   * gives three decimals, and for a lat/long box's corner at its own pole, why two right-angle
-   * corners show as one.
+   * a tenth of a degree (or a hundredth, when that's all that separates it from 90°); `precise`
+   * gives three decimals. `merged` marks a lat/long box's corner at its own pole, where two
+   * right-angle corners are one point (see `boxCorners`).
    */
-  labels: { x: number; y: number; text: string; exact: string }[]
+  labels: { x: number; y: number; text: string; precise: string; merged: boolean }[]
   /**
    * Path data marking each angle: an arc across it, with ticks shared by equal angles, or a
    * right-angle mark (two strokes along the sides, a square where the map keeps the angle).
@@ -86,6 +140,8 @@ export interface DrawOptions {
   graticule?: boolean
   /** Label the box's corner angles (see `AngleLabels`). */
   angles?: boolean
+  /** Classify the box's sides and draw geodesics beside those that aren't (see `SideTypes`). */
+  sides?: boolean
   /**
    * Drop outline points closer than `1 / detail` of the drawing's size to the previous kept
    * point. Lets full-resolution boundaries be drawn without paths far denser than the screen.
@@ -272,6 +328,7 @@ export function drawState(
     viewBox: [view.minX, view.minY, view.maxX - view.minX, view.maxY - view.minY].map(n).join(' '),
     graticule: grid,
     angles,
+    sides: options.sides && result.box ? sideTypes(result.box, proj, projection, n) : undefined,
     outline: rings.map(path).join(''),
     box: boxRing && path(boxRing),
     smallParts: partsWhere((b) => ext(b) < size * SMALL_PART),
@@ -281,10 +338,13 @@ export function drawState(
   }
 }
 
-/** "90.1°"; a hundredth of a degree when a tenth would round a non-right angle to 90.0°. */
+/**
+ * "92.3°"; a hundredth of a degree within 0.1° of 90° (unless it rounds to 90.00°), so near-right
+ * angles all show the same precision.
+ */
 export function formatAngle(deg: number): string {
-  const tenth = deg.toFixed(1)
-  return (tenth === '90.0' && Math.abs(deg - 90) >= 0.005 ? deg.toFixed(2) : tenth) + '°'
+  const off = Math.abs(deg - 90)
+  return (off < 0.1 && off >= 0.005 ? deg.toFixed(2) : deg.toFixed(1)) + '°'
 }
 
 /**
@@ -371,8 +431,142 @@ function boxCorners(
   })
 }
 
-/** Angles this close to 90° get a right-angle mark instead of an arc. */
-const RIGHT_ANGLE = 0.05
+/** Samples along each flat-map side when classifying it on the globe. */
+const SIDE_SAMPLES = 32
+/** Samples along a side and its geodesic when drawing and measuring the gap between them. */
+const GAP_SAMPLES = 128
+
+/**
+ * Each box side's kind on the globe (see `SideKind`), and the geodesic between the ends of those
+ * that aren't geodesics, drawn in the same projection. 3D boxes' kinds follow from how they're
+ * built; a flat map's straight sides are mapped back onto the globe and compared with the great
+ * circle through their ends, then with a parallel.
+ */
+function sideTypes(
+  box: ResultBox,
+  proj: GeoProjection,
+  projection: ProjectionId,
+  n: (v: number) => number,
+): SideTypes {
+  const invert = (p: readonly [number, number]): [number, number] => {
+    const lonLat = proj.invert?.([p[0], p[1]])
+    if (!lonLat) throw new Error(`Point ${p} could not be inverted`)
+    return lonLat as [number, number]
+  }
+  const corners = box.kind === 'planar' ? box.corners.map(invert) : box.corners
+  const flatKind = (a: readonly [number, number], b: readonly [number, number]): SideKind => {
+    const pts: [number, number][] = []
+    for (let k = 0; k <= SIDE_SAMPLES; k++) {
+      const t = k / SIDE_SAMPLES
+      pts.push(invert([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]))
+    }
+    const va = toVec(pts[0]!)
+    const vb = toVec(pts[SIDE_SAMPLES]!)
+    const plane = normalize(cross(va, vb))
+    const off = Math.max(...pts.map((p) => Math.abs(dot(toVec(p), plane))))
+    const spread = (i: 0 | 1) =>
+      Math.max(...pts.map((p) => p[i])) - Math.min(...pts.map((p) => p[i]))
+    // Within a millionth of the side's length of the great circle: a geodesic.
+    if (off < distance(va, vb) * 1e-6) return spread(0) < 1e-6 ? 'meridian' : 'geodesic'
+    if (spread(1) < 1e-6) return 'parallel'
+    return projection === 'mercator' ? 'rhumb' : 'curve'
+  }
+
+  /** Points along a side on the globe, from a to b, as [lon, lat]. */
+  const alongSide = (i: number, a: [number, number], b: [number, number]): [number, number][] => {
+    const pts: [number, number][] = []
+    if (box.kind === 'planar') {
+      const [p, q] = [box.corners[i]!, box.corners[(i + 1) % box.corners.length]!]
+      for (let k = 0; k <= GAP_SAMPLES; k++) {
+        const t = k / GAP_SAMPLES
+        pts.push(invert([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]))
+      }
+      return pts
+    }
+    // A circle around the box's pole: turn a about the pole until it reaches b.
+    const P = box.kind === 'lonlat' && box.pole ? toVec(box.pole.at) : ([0, 0, 1] as Vec)
+    const [va, vb] = [toVec(a), toVec(b)]
+    const [pa, pb] = [add(va, P, -dot(va, P)), add(vb, P, -dot(vb, P))]
+    const turn = Math.atan2(dot(cross(pa, pb), P), dot(pa, pb))
+    const w = cross(P, va)
+    for (let k = 0; k <= GAP_SAMPLES; k++) {
+      const t = (turn * k) / GAP_SAMPLES
+      const v = add(
+        add(add(va, va, Math.cos(t) - 1), w, Math.sin(t)),
+        P,
+        dot(P, va) * (1 - Math.cos(t)),
+      )
+      pts.push(toLonLat(v, a[0]))
+    }
+    return pts
+  }
+  const projected = project(proj, corners)
+  const centroid: Point = [
+    projected.reduce((sum, p) => sum + p[0], 0) / projected.length,
+    projected.reduce((sum, p) => sum + p[1], 0) / projected.length,
+  ]
+  const pathOf = (pts: readonly Point[], close = false) =>
+    pts.map(([x, y], k) => `${k ? 'L' : 'M'}${n(x)} ${n(y)}`).join('') + (close ? 'Z' : '')
+
+  const sides: SideTypes['sides'] = []
+  const geodesics: GapGeodesic[] = []
+  corners.forEach((a, i) => {
+    const b = corners[(i + 1) % corners.length]!
+    const [va, vb] = [toVec(a), toVec(b)]
+    if (distance(va, vb) < 1e-9) return
+    let kind: SideKind
+    if (box.kind === 'spherical') kind = 'geodesic'
+    else if (box.kind === 'lonlat') {
+      // Corners run along the parallel nearest the pole first, then down a meridian.
+      const moved = !!box.pole
+      kind =
+        i % 2 === 0 ? (moved ? 'pole-circle' : 'parallel') : moved ? 'pole-meridian' : 'meridian'
+    } else kind = flatKind(box.corners[i]!, box.corners[(i + 1) % corners.length]!)
+    const mid = midpoint(va, vb)
+    const direction =
+      Math.abs(dot(toward(mid, vb), eastNorth(mid)[1])) >= Math.SQRT1_2 ? 'ns' : 'ew'
+    sides.push({ kind, direction })
+    if (!isGeodesic(kind)) {
+      const along = geoInterpolate(a, b)
+      const geo: [number, number][] = []
+      for (let k = 0; k <= GAP_SAMPLES; k++) geo.push(along(k / GAP_SAMPLES) as [number, number])
+      const side = alongSide(i, a, b)
+      // The gap: out along the side, back along the geodesic.
+      const ring = [...side, ...geo.slice(0, -1).reverse()]
+      const sphere = geoArea({ type: 'Polygon', coordinates: [[...ring, ring[0]!]] })
+      const geoXY = project(proj, geo)
+      const sideXY =
+        box.kind === 'planar'
+          ? [box.corners[i]!, box.corners[(i + 1) % corners.length]!]
+          : project(proj, side)
+      const flat = [...sideXY, ...geoXY.slice(0, -1).reverse()]
+      let shoelace = 0
+      flat.forEach((p, k) => {
+        const q = flat[(k + 1) % flat.length]!
+        shoelace += p[0] * q[1] - q[0] * p[1]
+      })
+      // Away from the box: the side of the chord facing away from the corners' center.
+      const [pa, pb] = [projected[i]!, projected[(i + 1) % corners.length]!]
+      const len = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1
+      let normal: [number, number] = [-(pb[1] - pa[1]) / len, (pb[0] - pa[0]) / len]
+      const mid: Point = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2]
+      if (normal[0] * (mid[0] - centroid[0]) + normal[1] * (mid[1] - centroid[1]) < 0)
+        normal = [-normal[0], -normal[1]]
+      geodesics.push({
+        line: pathOf(geoXY),
+        side: pathOf(sideXY),
+        gap: pathOf(flat, true),
+        area: Math.min(sphere, 4 * Math.PI - sphere) * EARTH_RADIUS_M ** 2,
+        mapArea: box.kind === 'planar' ? (Math.abs(shoelace) / 2) * EARTH_RADIUS_M ** 2 : undefined,
+        outward: normal,
+      })
+    }
+  })
+  return { sides, geodesics }
+}
+
+/** Angles this close to 90° (labeled 90.0°) get a right-angle mark instead of an arc. */
+const RIGHT_ANGLE = 0.005
 /** Angles this close to each other count as equal and share tick marks. */
 const EQUAL_ANGLES = 0.05
 
@@ -484,12 +678,8 @@ function angleLabels(
       x: n(l.center[0]),
       y: n(l.center[1]),
       text: l.text,
-      exact: l.merged
-        ? `${l.angle.toFixed(3)}° on the globe. Two 90° corners meet here: the box reaches the ` +
-          'pole its lines are drawn around, so its side along the parallel there has no length, ' +
-          "and the two corners are one point. It's measured as a single corner, the angle " +
-          'between the two meridians leaving the pole (the box’s longitude span).'
-        : `${l.angle.toFixed(3)}° on the globe`,
+      precise: `${l.angle.toFixed(3)}°`,
+      merged: !!l.merged,
     })),
     marks: marks.join(''),
     fontSize: n(fontSize),

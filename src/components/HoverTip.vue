@@ -4,6 +4,11 @@
  * inconsistent), on keyboard focus, or pinned open by a click or tap. Escape, or a click
  * elsewhere, closes it. Positioned in viewport coordinates so it isn't clipped by scrolling
  * containers such as the detail dialog.
+ *
+ * A hovered tip follows the pointer: it lets the pointer through to the text under it and closes
+ * as soon as the pointer leaves its own text, so tips on lines above each other can be read one
+ * after another, and moving from one to the next opens it without the delay. A pinned tip takes
+ * the pointer, so its text can be selected and copied.
  */
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 
@@ -14,9 +19,11 @@ const props = defineProps<{
 }>()
 
 const SHOW_DELAY_MS = 100
-/** Lets the pointer cross the gap between the text and the tip without closing it. */
-const HIDE_DELAY_MS = 150
+/** A tip opening this soon after another closed skips the delay (moving between tips). */
+const WARM_MS = 300
 const MARGIN = 8
+/** When a hovered (unpinned) tip last closed, shared by every tip. */
+let lastClosed = 0
 
 const id = useId()
 const anchor = ref<HTMLElement>()
@@ -67,6 +74,7 @@ function setOpen(value: boolean) {
     document.addEventListener('pointerdown', onOutside, true)
     document.addEventListener('keydown', onKey, true)
   } else {
+    if (!pinned.value) lastClosed = performance.now()
     pinned.value = false
     removeListeners()
   }
@@ -76,8 +84,15 @@ function later(fn: () => void, ms: number) {
   clearTimeout(timer)
   timer = setTimeout(fn, ms)
 }
-const onEnter = () => later(() => setOpen(true), open.value ? 0 : SHOW_DELAY_MS)
-const onLeave = () => later(() => !pinned.value && setOpen(false), HIDE_DELAY_MS)
+const onEnter = () =>
+  later(
+    () => setOpen(true),
+    open.value || performance.now() - lastClosed < WARM_MS ? 0 : SHOW_DELAY_MS,
+  )
+function onLeave() {
+  clearTimeout(timer)
+  if (open.value && !pinned.value) setOpen(false)
+}
 function onClick() {
   clearTimeout(timer)
   pinned.value = !pinned.value || !open.value
@@ -124,7 +139,7 @@ onBeforeUnmount(() => {
       ref="bubble"
       role="tooltip"
       class="tip"
-      :class="{ below: pos.below, prose, lines: tip.includes('\n') }"
+      :class="{ below: pos.below, prose, lines: tip.includes('\n'), pinned }"
       :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
       @click.stop
       >{{ tip }}</span
@@ -166,8 +181,8 @@ onBeforeUnmount(() => {
   line-height: 1;
   text-box: trim-both cap alphabetic;
   white-space: nowrap;
-  pointer-events: auto;
-  cursor: text;
+  /* Hovered tips let the pointer through to the text under them; pinned ones can be copied. */
+  pointer-events: none;
   user-select: text;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
 }
@@ -186,6 +201,10 @@ onBeforeUnmount(() => {
   text-box: none;
   white-space: normal;
   text-wrap: balance;
+}
+.tip.pinned {
+  pointer-events: auto;
+  cursor: text;
 }
 .tip.below {
   transform: translate(-50%, 6px);

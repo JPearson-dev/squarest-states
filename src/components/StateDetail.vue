@@ -14,6 +14,7 @@ import {
 } from '@/lib'
 import { areaNote, mapValuesOf } from '@/ui/areaNote'
 import { boxNote } from '@/ui/boxNote'
+import { sideLegend } from '@/ui/sideLegend'
 import { detailRows, type Units } from '@/ui/format'
 import ContextMap from './ContextMap.vue'
 import HoverTip from './HoverTip.vue'
@@ -58,6 +59,7 @@ const areaContext = (r: MetricResult) => ({
 /** Display settings, kept by the parent so they persist across states. */
 const graticule = defineModel<boolean>('graticule', { default: true })
 const angles = defineModel<boolean>('angles', { default: false })
+const sideTypes = defineModel<boolean>('sideTypes', { default: false })
 const units = defineModel<Units>('units', { required: true })
 
 /**
@@ -160,6 +162,10 @@ function onClick(e: MouseEvent) {
               <input v-model="angles" type="checkbox" :disabled="!result.box" /> Label corner
               angles<template v-if="!result.box"> (no box)</template>
             </label>
+            <label>
+              <input v-model="sideTypes" type="checkbox" :disabled="!result.box" /> Label side
+              types<template v-if="!result.box"> (no box)</template>
+            </label>
             <UnitsToggle v-model="units" />
           </div>
           <button type="button" class="icon" aria-label="Close" @click="emit('close')">
@@ -179,8 +185,17 @@ function onClick(e: MouseEvent) {
           v-if="drawing"
           :drawing="drawing"
           :label="`Outline of ${result.state.name}`"
+          :units="units"
         />
       </div>
+      <p v-if="drawing?.sides" class="legend">
+        <template v-for="(part, i) in sideLegend(drawing.sides)" :key="i"
+          ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{
+            part.text
+          }}</HoverTip
+          ><template v-else>{{ part.text }}</template></template
+        >
+      </p>
       <div class="facts">
         <dl>
           <template
@@ -219,7 +234,11 @@ function onClick(e: MouseEvent) {
           >Corner labels give the box's angles on the globe<template
             v-if="result.box?.kind === 'planar'"
             >; on this map they're all 90°</template
-          >.
+          >; hover one for more digits.<template v-if="drawing.angles.labels.some((l) => l.merged)">
+            The box reaches the pole its lines are drawn around, so two of its 90° corners are one
+            point there; that corner's label gives the angle between the two meridians leaving the
+            pole (the box's longitude span).</template
+          >
         </template>
         <template v-if="hasMapValues(result)"
           >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the
@@ -350,6 +369,11 @@ dd {
   margin: 0;
   /* A value never splits from its unit; a long label wraps instead. */
   white-space: nowrap;
+}
+.legend {
+  margin: 0.5rem 0 0;
+  font-size: 0.85em;
+  color: var(--color-text-muted);
 }
 .note {
   margin: 0;

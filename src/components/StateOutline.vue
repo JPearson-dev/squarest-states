@@ -1,20 +1,122 @@
 <script setup lang="ts">
-import { useId } from 'vue'
-import type { StateDrawing } from '@/lib'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import type { GapGeodesic, StateDrawing } from '@/lib'
+import { formatArea, type Units } from '@/ui/format'
 
 /**
  * The border is drawn inset (a stroke clipped to the state's own shape, so only its inner half
  * shows and it doesn't enlarge small parts) in a blue close to the fill. A dark border makes
  * jagged coasts and small islands as heavy as the main border, so dense detail reads as emphasis.
  */
-defineProps<{ drawing: StateDrawing; label: string; compact?: boolean }>()
+const props = defineProps<{
+  drawing: StateDrawing
+  label: string
+  compact?: boolean
+  /** Units for the gap tip beside geodesics (detail view). */
+  units?: Units
+}>()
+defineOptions({ inheritAttrs: false })
 const id = useId()
+
+/**
+ * Hovering an angle label pulls its number out of the degree sign: the whole number slides left
+ * relative to the sign, its new digits coming out from behind it, while the label stays centered
+ * (the shown last digit may change at once, when the rounded value differs). "On the globe" fades
+ * in underneath over the same time; leaving runs it back.
+ */
+const ANIM_MS = 300
+const active = ref<number>()
+const progress = ref(0)
+const widths = ref({ prefix: 0, extra: 0, degree: 0 })
+const measurer = ref<SVGTextElement>()
+let raf = 0
+const width = (text: string) => {
+  const el = measurer.value
+  if (!el) return 0
+  el.textContent = text
+  return el.getComputedTextLength()
+}
+const parts = (i: number) => {
+  const l = props.drawing.angles!.labels[i]!
+  const keep = l.text.length - 1 // the shown digits, without the degree sign
+  return { prefix: l.precise.slice(0, keep), digits: l.precise.slice(0, -1) }
+}
+function expand(i: number) {
+  if (active.value !== i) {
+    active.value = i
+    progress.value = 0
+    const { prefix, digits } = parts(i)
+    const [short, full] = [width(prefix), width(digits)]
+    widths.value = { prefix: short, extra: full - short, degree: width('°') }
+  }
+  animateTo(1)
+}
+const collapse = () => animateTo(0)
+function animateTo(target: number) {
+  cancelAnimationFrame(raf)
+  let last = performance.now()
+  const step = (now: number) => {
+    const d = (now - last) / ANIM_MS
+    last = now
+    const p = progress.value
+    progress.value = target > p ? Math.min(target, p + d) : Math.max(target, p - d)
+    if (progress.value !== target) raf = requestAnimationFrame(step)
+    else if (target === 0) active.value = undefined
+  }
+  raf = requestAnimationFrame(step)
+}
+/** Eased progress, for positions. */
+const eased = computed(() => {
+  const p = progress.value
+  return p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2
+})
+/** Where the expanding label's pieces go, keeping it centered. */
+function layout(i: number) {
+  const l = props.drawing.angles!.labels[i]!
+  const w = widths.value
+  // The visible part of the number grows by the new digits' width; the number's left end moves
+  // left by half of that and the sign right by half, so the digits move left relative to the sign.
+  const visible = w.prefix + eased.value * w.extra
+  const start = l.x - (visible + w.degree) / 2
+  return { start, degreeAt: start + visible }
+}
+
+/**
+ * The gap tip: follows the pointer near a geodesic, set off from it on the side away from the
+ * box so it doesn't cover the line under the pointer.
+ */
+const gap = ref<{ g: GapGeodesic; x: number; y: number }>()
+function trackGap(g: GapGeodesic, e: PointerEvent) {
+  gap.value = { g, x: e.clientX, y: e.clientY }
+}
+const gapTip = computed(() => {
+  const v = gap.value
+  if (!v || !props.units) return undefined
+  const [ox, oy] = v.g.outward
+  const off = 16
+  const vertical = Math.abs(oy) >= Math.abs(ox)
+  const transform = vertical
+    ? `translate(-50%, ${oy < 0 ? '-100%' : '0'})`
+    : `translate(${ox < 0 ? '-100%' : '0'}, -50%)`
+  const globe = formatArea(v.g.area, props.units)
+  const map =
+    v.g.mapArea !== undefined && Math.abs(v.g.mapArea / v.g.area - 1) > 0.005
+      ? formatArea(v.g.mapArea, props.units)
+      : undefined
+  return {
+    style: { left: `${v.x + ox * off}px`, top: `${v.y + oy * off}px`, transform },
+    text: `Gap between this side and the geodesic: ${globe} on the globe${map ? `, ${map} on this map` : ''}`,
+  }
+})
+onBeforeUnmount(() => cancelAnimationFrame(raf))
 const gridClipId = `graticule-${id}`
 const shapeClipId = `shape-${id}`
+const angleClipId = `angle-${id}`
 </script>
 
 <template>
   <svg
+    v-bind="$attrs"
     class="outline"
     :class="{ compact, sparse: drawing.markers.length > 0 }"
     :viewBox="drawing.viewBox"
@@ -40,6 +142,20 @@ const shapeClipId = `shape-${id}`
       :cy="m.cy"
       :r="drawing.markerRadius"
     />
+    <!-- Each geodesic, with wider invisible strokes along it and along its side, so hovering
+         near either is enough; the gap between them is tinted after a moment. -->
+    <g
+      v-for="(g, i) in drawing.sides?.geodesics ?? []"
+      :key="i"
+      class="geodesic"
+      @pointermove="trackGap(g, $event)"
+      @pointerleave="gap = undefined"
+    >
+      <path class="gap" :d="g.gap" />
+      <path class="hit" :d="g.side" />
+      <path class="hit" :d="g.line" />
+      <path class="line" :d="g.line" />
+    </g>
     <path v-if="drawing.box" class="box" :d="drawing.box" />
     <template v-if="drawing.smallParts">
       <path class="state" :d="drawing.smallParts" />
@@ -62,20 +178,67 @@ const shapeClipId = `shape-${id}`
     </g>
     <path v-if="drawing.angles" class="angle-marks" :d="drawing.angles.marks" />
     <g v-if="drawing.angles" class="angles" :font-size="drawing.angles.fontSize">
-      <text
+      <text ref="measurer" class="measure" aria-hidden="true" />
+      <g
         v-for="(a, i) in drawing.angles.labels"
         :key="i"
-        :x="a.x"
-        :y="a.y"
-        text-anchor="middle"
-        dominant-baseline="central"
-        :stroke-width="drawing.angles.fontSize * 0.25"
+        @pointerenter="expand(i)"
+        @pointerleave="collapse"
       >
-        <title>{{ a.exact }}</title>
-        {{ a.text }}
-      </text>
+        <text
+          v-if="active !== i"
+          :x="a.x"
+          :y="a.y"
+          text-anchor="middle"
+          dominant-baseline="central"
+          :stroke-width="drawing.angles.fontSize * 0.25"
+        >
+          {{ a.text }}
+        </text>
+        <template v-else>
+          <!-- The number, hidden past the degree sign's left edge until it slides out. -->
+          <clipPath :id="`${angleClipId}-${i}`">
+            <rect
+              :x="layout(i).start - drawing.angles.fontSize"
+              :y="a.y - drawing.angles.fontSize"
+              :width="layout(i).degreeAt - layout(i).start + drawing.angles.fontSize"
+              :height="drawing.angles.fontSize * 2"
+            />
+          </clipPath>
+          <text
+            :x="layout(i).start"
+            :y="a.y"
+            dominant-baseline="central"
+            :stroke-width="drawing.angles.fontSize * 0.25"
+            :clip-path="`url(#${angleClipId}-${i})`"
+          >
+            {{ parts(i).digits }}
+          </text>
+          <text
+            :x="layout(i).degreeAt"
+            :y="a.y"
+            dominant-baseline="central"
+            :stroke-width="drawing.angles.fontSize * 0.25"
+          >
+            °
+          </text>
+        </template>
+        <text
+          class="note"
+          :x="a.x"
+          :y="a.y + drawing.angles.fontSize * 1.05"
+          text-anchor="middle"
+          dominant-baseline="central"
+          :font-size="drawing.angles.fontSize * 0.7"
+          :stroke-width="drawing.angles.fontSize * 0.2"
+          :opacity="active === i ? progress : 0"
+        >
+          {{ a.merged ? 'on the globe: two 90° corners at the pole' : 'on the globe' }}
+        </text>
+      </g>
     </g>
   </svg>
+  <div v-if="gapTip" class="gap-tip" :style="gapTip.style">{{ gapTip.text }}</div>
 </template>
 
 <style scoped>
@@ -108,17 +271,62 @@ circle {
   stroke-width: 1;
 }
 .labels text {
+  /* Not interactive, so they don't block hovering the lines under them. */
+  pointer-events: none;
   fill: var(--color-text-muted);
   stroke: var(--color-bg);
   paint-order: stroke;
   font-family: inherit;
 }
+/* Geodesics beside sides that aren't: visible but quiet, a little stronger and thicker when the
+   pointer is near, eased so the change is noticed without flashing. */
+.geodesic .line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent) 45%, var(--color-bg));
+  stroke-width: 1;
+  transition:
+    stroke 0.25s ease,
+    stroke-width 0.25s ease;
+}
+/* The gap between side and geodesic, tinted along with the line. */
+.geodesic .gap {
+  fill: var(--color-accent);
+  fill-opacity: 0;
+  stroke: none;
+  pointer-events: none;
+  transition: fill-opacity 0.25s ease;
+}
+.geodesic:hover .gap {
+  fill-opacity: 0.18;
+  transition: fill-opacity 0.25s ease;
+}
+.geodesic .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+}
+.geodesic:hover .line {
+  stroke: color-mix(in srgb, var(--color-accent) 80%, var(--color-bg));
+  stroke-width: 1.75;
+}
 .angle-marks {
   fill: none;
   stroke: var(--color-accent);
   stroke-width: 1;
+  pointer-events: none;
 }
 /* In the box's color, haloed so they read over the state and grid lines. */
+.angles g {
+  cursor: default;
+}
+.angles .note,
+.angles .measure {
+  pointer-events: none;
+}
+.angles .measure {
+  visibility: hidden;
+}
 .angles text {
   fill: var(--color-accent);
   stroke: var(--color-bg);
@@ -146,10 +354,33 @@ circle {
   stroke: var(--color-text);
   stroke-width: 1;
 }
+/* Drawn over the geodesics' hover targets, so it lets the pointer through: otherwise its dashes
+   (but not the gaps between them) would block hovering the side under them. */
 .box {
   fill: none;
   stroke: var(--color-accent);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.gap-tip {
+  position: fixed;
+  z-index: 10;
+  max-width: min(18rem, calc(100vw - 16px));
+  padding: 0.3rem 0.5rem;
+  border-radius: 4px;
+  background: var(--color-tip-bg);
+  color: var(--color-tip-text);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  animation: gap-tip-in 0.25s ease both;
+}
+/* Appears with the gap's tint. */
+@keyframes gap-tip-in {
+  from {
+    opacity: 0;
+  }
 }
 </style>
