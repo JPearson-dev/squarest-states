@@ -28,6 +28,9 @@ import {
 import { projectionOptions } from './projections'
 import type { MetricResult, ParamValues, ProjectionId, ResultBox } from './types'
 
+/** Boxes with corners and sides to label (a widest box's band has neither). */
+type CorneredBox = Exclude<ResultBox, { kind: 'band' }>
+
 export interface StateDrawing {
   /** SVG viewBox covering the outline and box, with a small margin. */
   viewBox: string
@@ -35,6 +38,11 @@ export interface StateDrawing {
   outline: string
   /** Path data for the bounding box, if the result has one. */
   box?: string
+  /**
+   * Path data for the lines a widest box's width (and height) were measured along: the widest
+   * row, and for the variant without a box, the longest column.
+   */
+  boxLines?: string
   /**
    * Path data for small parts (islands), repeated from `outline` so they can be drawn over the
    * box: a box edge often runs right along an outlying island and would otherwise hide it.
@@ -261,6 +269,20 @@ function project(proj: GeoProjection, ring: readonly [number, number][]): Point[
   })
 }
 
+/** The box's outline in drawing coordinates, if it has one. */
+function boxOutline(box: ResultBox | undefined, proj: GeoProjection): Point[] | undefined {
+  if (!box) return undefined
+  if (box.kind === 'planar') return box.corners
+  if (box.kind === 'band') return box.ring && (box.flat ? box.ring : project(proj, box.ring))
+  return project(proj, box.ring)
+}
+
+/** The lines a widest box's width (and height) were measured along, in drawing coordinates. */
+function boxLines(box: ResultBox | undefined, proj: GeoProjection): Point[][] {
+  if (box?.kind !== 'band') return []
+  return box.lines.map((l) => (box.flat ? l : project(proj, l)))
+}
+
 /**
  * Draw `outline` (a display-resolution boundary) with the result's box. Uses the result's
  * projection center so the outline and box share coordinates; falls back to the outline's own
@@ -278,11 +300,10 @@ export function drawState(
   let parts = projectShape(proj, outline)
   let rings = parts.flat()
 
-  let boxRing: Point[] | undefined
-  if (result.box?.kind === 'planar') boxRing = result.box.corners
-  else if (result.box) boxRing = project(proj, result.box.ring)
+  const boxRing = boxOutline(result.box, proj)
+  const lines = boxLines(result.box, proj)
 
-  const { minX, minY, maxX, maxY } = boundsOf(boxRing ? [...rings, boxRing] : rings)
+  const { minX, minY, maxX, maxY } = boundsOf([...rings, ...(boxRing ? [boxRing] : []), ...lines])
   const size = Math.max(maxX - minX, maxY - minY) || 1
   if (options.detail) {
     const tolerance = size / options.detail
@@ -298,7 +319,7 @@ export function drawState(
 
   let view: Bounds = { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad }
   let angles: AngleLabels | undefined
-  if (options.angles && result.box) {
+  if (options.angles && result.box && result.box.kind !== 'band') {
     const { extent, ...labels } = angleLabels(result.box, proj, size, n)
     angles = labels
     // Room for labels moved outside the box.
@@ -328,9 +349,15 @@ export function drawState(
     viewBox: [view.minX, view.minY, view.maxX - view.minX, view.maxY - view.minY].map(n).join(' '),
     graticule: grid,
     angles,
-    sides: options.sides && result.box ? sideTypes(result.box, proj, projection, n) : undefined,
+    sides:
+      options.sides && result.box && result.box.kind !== 'band'
+        ? sideTypes(result.box, proj, projection, n)
+        : undefined,
     outline: rings.map(path).join(''),
     box: boxRing && path(boxRing),
+    boxLines: lines.length
+      ? lines.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('')).join('')
+      : undefined,
     smallParts: partsWhere((b) => ext(b) < size * SMALL_PART),
     tinyParts: partsWhere((b, i) => marked.has(i) && ext(b) < size * DOT_PART),
     markers: markers.map(({ cx, cy }) => ({ cx: n(cx), cy: n(cy) })),
@@ -357,7 +384,7 @@ export function formatAngle(deg: number): string {
  * longitude span, so it's drawn as the wedge it is.
  */
 function boxCorners(
-  box: ResultBox,
+  box: CorneredBox,
   proj: GeoProjection,
   size: number,
 ): { at: Point; angle: number; toward: [Point, Point]; merged?: boolean }[] {
@@ -443,7 +470,7 @@ const GAP_SAMPLES = 128
  * circle through their ends, then with a parallel.
  */
 function sideTypes(
-  box: ResultBox,
+  box: CorneredBox,
   proj: GeoProjection,
   projection: ProjectionId,
   n: (v: number) => number,
@@ -579,7 +606,7 @@ const EQUAL_ANGLES = 0.05
  * covers every label, so the view can grow to fit those outside.
  */
 function angleLabels(
-  box: ResultBox,
+  box: CorneredBox,
   proj: GeoProjection,
   size: number,
   n: (v: number) => number,
@@ -752,13 +779,18 @@ function graticule(
   n: (v: number) => number,
 ): { view: Bounds; graticule: Graticule } {
   let { minLon, maxLon, minLat, maxLat } = sphericalBounds(outline)
-  if (box && box.kind !== 'planar')
-    for (const [lon, lat] of box.ring) {
-      minLon = Math.min(minLon, lon)
-      maxLon = Math.max(maxLon, lon)
-      minLat = Math.min(minLat, lat)
-      maxLat = Math.max(maxLat, lat)
-    }
+  const globePoints =
+    !box || box.kind === 'planar' || (box.kind === 'band' && box.flat)
+      ? []
+      : box.kind === 'band'
+        ? [...(box.ring ?? []), ...box.lines.flat()]
+        : box.ring
+  for (const [lon, lat] of globePoints) {
+    minLon = Math.min(minLon, lon)
+    maxLon = Math.max(maxLon, lon)
+    minLat = Math.min(minLat, lat)
+    maxLat = Math.max(maxLat, lat)
+  }
   const cos = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180)
   const span = Math.max((maxLon - minLon) * cos, maxLat - minLat)
   const step = GRATICULE_STEPS.find((s) => span / s <= MAX_LINES) ?? 30
@@ -896,9 +928,7 @@ export function drawContext(
     .filter(([c]) => c === code || !CONTEXT_EXCLUDED.has(c))
     .map(([c, geometry]) => ({ c, rings: projectShape(proj, geometry).flat() }))
 
-  let boxRing: Point[] | undefined
-  if (result.box?.kind === 'planar') boxRing = result.box.corners
-  else if (result.box) boxRing = project(proj, result.box.ring)
+  const boxRing = boxOutline(result.box, proj)
 
   const all = boundsOf(shapes.flatMap((s) => s.rings).concat(boxRing ? [boxRing] : []))
   const allSize = Math.max(all.maxX - all.minX, all.maxY - all.minY)

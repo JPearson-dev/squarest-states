@@ -230,6 +230,7 @@ const angleClipId = `angle-${id}`
       <path class="line" :d="g.line" />
     </g>
     <path v-if="drawing.box" class="box" :d="drawing.box" />
+    <path v-if="drawing.boxLines" class="box-lines" :d="drawing.boxLines" />
     <template v-if="drawing.smallParts">
       <path class="state" :d="drawing.smallParts" />
       <path class="inset" :d="drawing.smallParts" :clip-path="`url(#${shapeClipId})`" />
@@ -440,6 +441,14 @@ circle {
   stroke: var(--color-accent);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+/* The widest row (and longest column) a widest box was measured along: solid, so they read as
+   measurements rather than box edges. */
+.box-lines {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
   pointer-events: none;
 }
 .gap-tip {

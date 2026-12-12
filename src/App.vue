@@ -5,6 +5,7 @@ import type { MultiPolygon } from 'geojson'
 import {
   BOUNDARY_SOURCE,
   carryParams,
+  choiceValue,
   drawContext,
   drawState,
   getMetric,
@@ -190,6 +191,16 @@ const poleMoves = computed(
       resultMetric.value.params,
     ),
 )
+/** The widest-box type of the shown results, if they use one (see `boxTypeParam`). */
+const widestType = computed(() => {
+  const m = resultMetric.value
+  const p = resultProjection.value
+  if (!m || !p) return undefined
+  const def = m.metric.params.find((d) => d.key === 'boxType')
+  if (def?.kind !== 'choice') return undefined
+  const t = choiceValue(def, { projection: p.projection, values: m.params })
+  return t === 'widest' || t === 'widest-both' ? t : undefined
+})
 /** Whether the shown values are measured on the globe (3D). */
 const onGlobe = computed(() => resultProjection.value?.projection === 'geodesic')
 /** Sidebar note for the picked projection; the range only once its results are in. */
@@ -253,6 +264,21 @@ const resultProjectionInfo = computed(() =>
           With latitude and longitude lines at any angle, the lines can be drawn around any pole,
           not just the North Pole. The pole may end up just outside a state, curving its box into a
           fan, so some boxes look surprising.
+        </p>
+        <p v-if="ranked.length && widestType && onGlobe" class="map-areas">
+          Widths are measured on the globe along a single parallel, the one where each state's
+          outermost land is farthest apart, and heights
+          {{
+            widestType === 'widest'
+              ? 'are its full north–south extent along a meridian'
+              : 'along the single meridian where it runs longest'
+          }}.
+        </p>
+        <p v-else-if="ranked.length && widestType" class="map-areas">
+          On a flat map, this compares a state's
+          {{ widestType === 'widest' ? 'full height' : 'longest column' }} with its widest row
+          across the map. No flat projection keeps lengths true along every row, so treat it as a
+          visual comparison; Sphere (3D) measures it along real parallels and meridians.
         </p>
         <RankingList
           v-if="ranked.length"

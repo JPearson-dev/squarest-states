@@ -182,7 +182,7 @@ describe('corner angle labels', () => {
     const ctx = {
       projection: 'geodesic' as const,
       projectionParams: {},
-      params: { boxSides: 'rectangle' },
+      params: { boxType: 'rectangle' },
     }
     const [r] = computeMetric('bbox-fill', [boundary], ctx)
     const labels = drawState(geometry, r!, 'geodesic', {}, { angles: true }).angles!.labels
@@ -215,7 +215,7 @@ describe('corner angle labels', () => {
     expect(right.match(/M/g)).toHaveLength(4)
     expect(right).not.toContain('A')
 
-    const trapezoid = { ...ctx, params: { boxSides: 'trapezoid', orientation: 'rotated' } }
+    const trapezoid = { ...ctx, params: { boxType: 'trapezoid', orientation: 'rotated' } }
     const [t] = computeMetric('bbox-fill', [diagonal], trapezoid)
     const box = t!.box!
     const angles = box.kind === 'spherical' ? box.angles : []
@@ -314,7 +314,7 @@ describe('side types', () => {
   })
 
   it('knows great-circle boxes are all geodesics', () => {
-    const s = sidesFor('geodesic', { boxSides: 'rectangle' })
+    const s = sidesFor('geodesic', { boxType: 'rectangle' })
     expect(new Set(s.sides.map((x) => x.kind))).toEqual(new Set(['geodesic']))
     expect(s.geodesics).toHaveLength(0)
   })

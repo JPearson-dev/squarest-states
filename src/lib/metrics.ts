@@ -1,6 +1,6 @@
 import { MeasureCache, type BoxSpec, type Measured, type MeasuredBox } from './measure'
 import type {
-  BoxSides,
+  BoxType,
   ComputeContext,
   Metric,
   MetricId,
@@ -11,66 +11,124 @@ import type {
   ProjectionId,
   ResultDetails,
   StateBoundary,
+  WidestType,
 } from './types'
 
 const is3D = ({ projection }: ParamContext) => projection === 'geodesic'
-/** The 3D box sides in effect (flat maps ignore the option). */
-const sidesOf = ({ projection, values }: ParamContext): BoxSides | undefined =>
-  projection === 'geodesic' ? ((values.boxSides as BoxSides | undefined) ?? 'latlong') : undefined
-/** Squares are only defined for boxes with two mirror axes. */
+const GREAT_CIRCLE_TYPES: readonly BoxType[] = ['rectangle', 'parallelogram', 'trapezoid', 'saccheri']
+export const isWidest = (t: BoxType): t is WidestType => t === 'widest' || t === 'widest-both'
+
+/** An option's name where it's shown. */
+export const optionLabel = (
+  o: Extract<Param, { kind: 'choice' }>['options'][number],
+  ctx: ParamContext,
+) => (typeof o.label === 'function' ? o.label(ctx) : o.label)
+
+/** A choice's options that apply here. */
+export const availableOptions = (p: Extract<Param, { kind: 'choice' }>, ctx: ParamContext) =>
+  p.options.filter((o) => o.available?.(ctx) ?? true)
+
+/** A choice's value in effect here: the chosen one if it applies, else the default. */
+export function choiceValue(p: Extract<Param, { kind: 'choice' }>, ctx: ParamContext): string {
+  const v = ctx.values[p.key]
+  return availableOptions(p, ctx).some((o) => o.value === v) ? (v as string) : p.default
+}
+
+/** The box type in effect: 3D-only types count as the bounding box on flat maps. */
+const typeOf = ({ projection, values }: ParamContext): BoxType => {
+  const t = (values.boxType as BoxType | undefined) ?? 'bounds'
+  return projection !== 'geodesic' && GREAT_CIRCLE_TYPES.includes(t) ? 'bounds' : t
+}
+/** Squares are only defined for boxes with two mirror axes, and not for widest boxes. */
 const squareAllowed = (ctx: ParamContext) => {
-  const sides = sidesOf(ctx)
-  return sides === undefined || sides === 'latlong' || sides === 'rectangle'
+  const t = typeOf(ctx)
+  return t === 'bounds' || t === 'rectangle'
 }
 
 /**
- * The kind of box in 3D. Named "Box shape" when it's the only box control shown, and "Box type"
- * beside "Box proportions" (rectangle or square), so neither name could be read as the other.
+ * The kind of box. Named "Box shape" when it's the only box control shown, and "Box type" beside
+ * "Box proportions" (rectangle or square), so neither name could be read as the other. Shown
+ * wherever it has more than one option: great-circle types are 3D only, and which widest types
+ * a metric offers depends on what it measures (`widest`: none, width only, or `both` too).
  */
-const boxSidesParam = (withProportions: boolean): Param => ({
-  kind: 'choice',
-  key: 'boxSides',
-  label: withProportions ? (ctx) => (squareAllowed(ctx) ? 'Box type' : 'Box shape') : 'Box shape',
-  visible: is3D,
-  options: [
-    {
-      value: 'latlong',
-      label: 'Latitude and longitude lines',
-      hint: 'Four right angles. Two sides are meridians; the other two curve along parallels.',
-    },
-    {
-      value: 'rectangle',
-      label: 'Great circles, four equal angles',
-      hint: 'A spherical rectangle: all four angles equal, a little over 90°, and two lines of symmetry.',
-    },
-    {
-      value: 'parallelogram',
-      label: 'Great circles, opposite angles equal',
-      hint: 'A spherical parallelogram: symmetric through its center, with angles free to lean.',
-    },
-    {
-      value: 'trapezoid',
-      label: 'Great circles, one line of symmetry',
-      hint: 'An isosceles trapezoid: two bases, equal legs, and equal angles at each base.',
-    },
-    {
-      value: 'saccheri',
-      label: 'Great circles, two right angles',
-      hint: 'A Saccheri quadrilateral: right angles along its base, two equal angles over 90° opposite.',
-    },
-  ],
-  default: 'latlong',
-})
+const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both'): Param => {
+  const p: Param = {
+    kind: 'choice',
+    key: 'boxType',
+    label: (ctx) => (withProportions && squareAllowed(ctx) ? 'Box type' : 'Box shape'),
+    visible: (ctx) => availableOptions(p as Extract<Param, { kind: 'choice' }>, ctx).length > 1,
+    options: [
+      {
+        value: 'bounds',
+        label: (ctx) => (is3D(ctx) ? 'Latitude and longitude lines' : 'Bounding box'),
+        hint: (ctx) =>
+          is3D(ctx)
+            ? 'Four right angles. Two sides are meridians; the other two curve along parallels.'
+            : 'The smallest box around the state on this map.',
+      },
+      {
+        value: 'rectangle',
+        label: 'Great circles, four equal angles',
+        hint: 'A spherical rectangle: all four angles equal, a little over 90°, and two lines of symmetry.',
+        available: is3D,
+      },
+      {
+        value: 'parallelogram',
+        label: 'Great circles, opposite angles equal',
+        hint: 'A spherical parallelogram: symmetric through its center, with angles free to lean.',
+        available: is3D,
+      },
+      {
+        value: 'trapezoid',
+        label: 'Great circles, one line of symmetry',
+        hint: 'An isosceles trapezoid: two bases, equal legs, and equal angles at each base.',
+        available: is3D,
+      },
+      {
+        value: 'saccheri',
+        label: 'Great circles, two right angles',
+        hint: 'A Saccheri quadrilateral: right angles along its base, two equal angles over 90° opposite.',
+        available: is3D,
+      },
+      ...(widest === 'none'
+        ? []
+        : [
+            {
+              value: 'widest',
+              label: 'Widest at one latitude',
+              hint: (ctx: ParamContext) =>
+                is3D(ctx)
+                  ? 'Width is the widest distance along a single parallel between the state’s outermost land; height is its full north–south extent. The box is a band that wide, centered on the land at every latitude, so it holds the whole state.'
+                  : 'Width is the widest straight line across a single row of this map between the state’s outermost land; height is its full extent at right angles. The box is a band that wide, centered on the land in every row, so it holds the whole state.',
+            },
+          ]),
+      ...(widest === 'both'
+        ? [
+            {
+              value: 'widest-both',
+              label: 'Widest at one latitude, tallest at one longitude',
+              hint: (ctx: ParamContext) =>
+                is3D(ctx)
+                  ? 'Width is the widest distance along a single parallel between the state’s outermost land; height is the longest along a single meridian. Not a box: the two lines are drawn instead.'
+                  : 'Width is the widest line across a single row of this map between the state’s outermost land; height is the longest down a single column. Not a box: the two lines are drawn instead.',
+            },
+          ]
+        : []),
+    ],
+    default: 'bounds',
+  }
+  return p
+}
 
-const ALIGNED_HINTS: Record<BoxSides, string> = {
-  latlong: 'Sides follow the real lines of latitude and longitude.',
+const ALIGNED_HINTS: Partial<Record<BoxType, string>> = {
+  bounds: 'Sides follow the real lines of latitude and longitude.',
   rectangle: 'One line of symmetry runs along a meridian.',
   parallelogram: 'Two sides cross the meridian through its center at right angles.',
   trapezoid: 'Its line of symmetry runs along a meridian.',
   saccheri: 'Its line of symmetry runs along a meridian, with the base to the north or south.',
 }
-const ROTATED_HINTS: Record<BoxSides, string> = {
-  latlong:
+const ROTATED_HINTS: Partial<Record<BoxType, string>> = {
+  bounds:
     'Latitude and longitude lines drawn around whichever pole gives the box the smallest area on the globe.',
   rectangle: 'Turned to whichever angle gives the box the smallest area on the globe.',
   parallelogram:
@@ -83,14 +141,18 @@ const ORIENTATION_PARAM: Param = {
   kind: 'choice',
   key: 'orientation',
   label: 'Box orientation',
+  // Widest boxes in 3D follow the real parallels only: a moved pole's parallels drift apart
+  // across a state (see DECISIONS.md).
+  visible: (ctx) => !(is3D(ctx) && isWidest(typeOf(ctx))),
   options: [
     {
       value: 'aligned',
       label: 'Aligned to the map',
       hint: (ctx) => {
-        const sides = sidesOf(ctx)
-        return sides
-          ? ALIGNED_HINTS[sides]
+        const t = typeOf(ctx)
+        if (is3D(ctx)) return ALIGNED_HINTS[t] ?? ''
+        return isWidest(t)
+          ? "Rows run along the map's horizontal direction."
           : "Sides run along the map's horizontal and vertical directions."
       },
     },
@@ -98,10 +160,13 @@ const ORIENTATION_PARAM: Param = {
       value: 'rotated',
       label: 'Any angle (smallest area)',
       hint: (ctx) => {
-        const sides = sidesOf(ctx)
-        return sides
-          ? ROTATED_HINTS[sides]
-          : 'Turned to whichever angle gives the box the smallest area on this map.'
+        const t = typeOf(ctx)
+        if (is3D(ctx)) return ROTATED_HINTS[t] ?? ''
+        return t === 'widest'
+          ? 'Rows turned to whichever angle gives the band the smallest area on this map.'
+          : t === 'widest-both'
+            ? 'Rows and columns turned to whichever angle gives width × height its smallest value on this map.'
+            : 'Turned to whichever angle gives the box the smallest area on this map.'
       },
     },
   ],
@@ -109,11 +174,12 @@ const ORIENTATION_PARAM: Param = {
 }
 const rotated = (p: ParamValues) => p.orientation === 'rotated'
 
+const BOX_TYPE_FILL = boxTypeParam(true, 'width')
 const BOX_SHAPE_PARAM: Param = {
   kind: 'choice',
   key: 'boxShape',
-  // Beside "Box type" in 3D; see boxSidesParam.
-  label: (ctx) => (is3D(ctx) ? 'Box proportions' : 'Box shape'),
+  // Beside "Box type" wherever that's shown; see boxTypeParam.
+  label: (ctx) => (BOX_TYPE_FILL.visible!(ctx) ? 'Box proportions' : 'Box shape'),
   visible: squareAllowed,
   options: [
     { value: 'rectangle', label: 'Rectangle' },
@@ -123,8 +189,8 @@ const BOX_SHAPE_PARAM: Param = {
       // What "square" can mean differs by box: no box on a sphere has four equal sides and four
       // equal angles, so 3D squares match the box's width and height (see the box types).
       hint: (ctx) => {
-        const sides = sidesOf(ctx)
-        if (sides === 'latlong')
+        const sides = is3D(ctx) ? typeOf(ctx) : undefined
+        if (sides === 'bounds')
           return 'Width along the middle parallel equals height along a meridian, as distances on the ground (equal degrees would make it narrow, since degrees of longitude shrink away from the equator).'
         if (sides === 'rectangle')
           return 'The two lines joining midpoints of opposite sides are the same length, so all four sides are equal too.'
@@ -154,7 +220,7 @@ export const METRICS: readonly Metric[] = [
     description:
       'Ranks states by how close their bounding boxes are to equal width and height. 1 means they are exactly equal. min(width, height) / max(width, height)',
     higherIsBetter: true,
-    params: [boxSidesParam(false), ORIENTATION_PARAM],
+    params: [boxTypeParam(false, 'both'), ORIENTATION_PARAM],
   },
   {
     id: 'bbox-fill',
@@ -162,7 +228,7 @@ export const METRICS: readonly Metric[] = [
     description:
       'Ranks states by how well they fill their bounding boxes. 1 means a state fills its box exactly. (state area) / (bounding box area)',
     higherIsBetter: true,
-    params: [boxSidesParam(true), BOX_SHAPE_PARAM, ORIENTATION_PARAM],
+    params: [BOX_TYPE_FILL, BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
   {
     id: 'border-vs-square',
@@ -180,7 +246,7 @@ export const METRICS: readonly Metric[] = [
     description:
       'Ranks states by how close their bounding box perimeter is to the perimeter of a flat square with the state’s area. 0 is best. (2·width + 2·height − 4√(area)) / 4√(area)',
     higherIsBetter: false,
-    params: [boxSidesParam(false), ORIENTATION_PARAM],
+    params: [boxTypeParam(false, 'none'), ORIENTATION_PARAM],
   },
 ]
 
@@ -194,8 +260,9 @@ export const paramLabel = (p: Param, ctx: ParamContext) =>
 
 export function movesPole(metric: Metric, projection: ProjectionId, params: ParamValues): boolean {
   return (
-    metric.params.some((p) => p.key === 'boxSides') &&
-    sidesOf({ projection, values: params }) === 'latlong' &&
+    metric.params.some((p) => p.key === 'boxType') &&
+    projection === 'geodesic' &&
+    typeOf({ projection, values: params }) === 'bounds' &&
     rotated(params)
   )
 }
@@ -235,7 +302,7 @@ const boxDetails = (b: MeasuredBox): ResultDetails => ({ boxWidth: b.width, boxH
 const boxSpec = (p: ParamValues, square = false): BoxSpec => ({
   rotated: rotated(p),
   square,
-  sides: (p.boxSides as BoxSides | undefined) ?? 'latlong',
+  type: (p.boxType as BoxType | undefined) ?? 'bounds',
 })
 
 const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = {

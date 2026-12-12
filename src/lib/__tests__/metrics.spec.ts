@@ -11,6 +11,7 @@ import { BOUNDARY_SOURCE } from '../boundaries/source'
 import { MeasureCache } from '../measure'
 import {
   METRICS,
+  availableOptions,
   carryParams,
   computeMetric,
   defaultParams,
@@ -82,7 +83,7 @@ describe('metrics on synthetic shapes', () => {
   })
 
   it('finds rotated boxes in 3D', () => {
-    const rot = ctx('geodesic', { orientation: 'rotated', boxSides: 'rectangle' })
+    const rot = ctx('geodesic', { orientation: 'rotated', boxType: 'rectangle' })
     expect(scoreOf('bbox-fill', square, rot)).toBeCloseTo(1, 3)
     expect(scoreOf('aspect-ratio', wide, rot)).toBeCloseTo(0.5, 2)
     const [r] = computeMetric('bbox-fill', [square], rot)
@@ -164,7 +165,7 @@ describe('metrics on real states', () => {
       const geo = computeMetric(
         'bbox-fill',
         boundaries,
-        ctx('geodesic', { ...params, boxSides: 'rectangle' }),
+        ctx('geodesic', { ...params, boxType: 'rectangle' }),
         cache,
       )
       const local = computeMetric('bbox-fill', boundaries, ctx('local', params), cache)
@@ -185,14 +186,14 @@ describe('metrics on real states', () => {
     'nests the 3D box types: looser shapes and rotation never fit worse',
     { timeout: 60000 },
     () => {
-      const fill = (boxSides: string, orientation: string) =>
+      const fill = (boxType: string, orientation: string) =>
         computeMetric(
           'bbox-fill',
           boundaries,
-          ctx('geodesic', { boxSides, orientation }),
+          ctx('geodesic', { boxType, orientation }),
           cache,
         ).map((r) => r.score!)
-      const sides = ['latlong', 'rectangle', 'parallelogram', 'trapezoid', 'saccheri']
+      const sides = ['bounds', 'rectangle', 'parallelogram', 'trapezoid', 'saccheri']
       const scores = Object.fromEntries(
         sides.flatMap((s) => ['aligned', 'rotated'].map((o) => [`${s} ${o}`, fill(s, o)])),
       )
@@ -208,8 +209,57 @@ describe('metrics on real states', () => {
       for (const v of Object.values(scores)) expect(v.every((x) => x > 0 && x <= 1)).toBe(true)
       // Colorado follows lat/long lines, so they fit it best, and a moved pole barely helps.
       const co = boundaries.findIndex((b) => b.state.code === 'CO')
-      expect(scores['latlong aligned']![co]).toBeGreaterThan(0.995)
-      expect(scores['latlong aligned']![co]).toBeGreaterThan(scores['trapezoid rotated']![co]!)
+      expect(scores['bounds aligned']![co]).toBeGreaterThan(0.995)
+      expect(scores['bounds aligned']![co]).toBeGreaterThan(scores['trapezoid rotated']![co]!)
+    },
+  )
+
+  it(
+    'measures widest-at-one-latitude boxes on the globe and on flat maps',
+    { timeout: 60000 },
+    () => {
+      // Colorado's widest parallel is its southern edge (37°N), wider than its middle (39°N).
+      const [geo] = computeMetric(
+        'aspect-ratio',
+        [co],
+        ctx('geodesic', { boxType: 'widest' }),
+        cache,
+      )
+      const [bounds] = computeMetric('aspect-ratio', [co], ctx('geodesic'), cache)
+      const ratio = Math.cos((37 * Math.PI) / 180) / Math.cos((39 * Math.PI) / 180)
+      expect(geo!.details.boxWidth! / bounds!.details.boxWidth!).toBeCloseTo(ratio, 2)
+      expect(geo!.details.boxHeight).toBeCloseTo(bounds!.details.boxHeight!, -2)
+      expect(geo!.box?.kind).toBe('band')
+      for (const projection of ['geodesic', 'local', 'mercator'] as const)
+        for (const orientation of projection === 'geodesic'
+          ? ['aligned']
+          : ['aligned', 'rotated']) {
+          const fill = computeMetric(
+            'bbox-fill',
+            boundaries,
+            ctx(projection, { boxType: 'widest', orientation }),
+            cache,
+          )
+          // The band holds the whole state, so fill never passes 1.
+          expect(fill.every((r) => r.score! > 0 && r.score! <= 1 + 1e-9)).toBe(true)
+        }
+      // Longest at one meridian is never more than the full latitude span.
+      const both = computeMetric(
+        'aspect-ratio',
+        boundaries,
+        ctx('geodesic', { boxType: 'widest-both' }),
+        cache,
+      )
+      const full = computeMetric(
+        'aspect-ratio',
+        boundaries,
+        ctx('geodesic', { boxType: 'widest' }),
+        cache,
+      )
+      both.forEach((r, i) => {
+        expect(r.details.boxHeight!).toBeLessThanOrEqual(full[i]!.details.boxHeight! * (1 + 1e-9))
+        expect(r.details.boxWidth).toBeCloseTo(full[i]!.details.boxWidth!, 0)
+      })
     },
   )
 
@@ -222,33 +272,55 @@ describe('metrics on real states', () => {
 
 describe('box option names', () => {
   /** The shown options' names for a metric, projection and box sides. */
-  const names = (id: MetricId, projection: ProjectionId, boxSides = 'latlong') => {
-    const ctx = { projection, values: { boxSides } }
+  const names = (id: MetricId, projection: ProjectionId, boxType = 'bounds') => {
+    const ctx = { projection, values: { boxType } }
     return getMetric(id)
       .params.filter((p) => p.visible?.(ctx) ?? true)
       .map((p) => paramLabel(p, ctx))
   }
 
   it('calls a lone box control "Box shape"', () => {
-    expect(names('bbox-fill', 'local')).toEqual(['Box shape', 'Box orientation'])
+    expect(names('bbox-fill', 'local', 'widest')).toEqual(['Box shape', 'Box orientation'])
     expect(names('bbox-fill', 'geodesic', 'trapezoid')).toEqual(['Box shape', 'Box orientation'])
     expect(names('aspect-ratio', 'geodesic')).toEqual(['Box shape', 'Box orientation'])
+    expect(names('aspect-ratio', 'local')).toEqual(['Box shape', 'Box orientation'])
+  })
+
+  it('hides the box type where it has one option, and orientation for 3D widest boxes', () => {
+    // Box perimeter offers no widest type, so on flat maps only the bounding box is left.
+    expect(names('bbox-border-vs-square', 'local')).toEqual(['Box orientation'])
+    expect(names('aspect-ratio', 'geodesic', 'widest-both')).toEqual(['Box shape'])
+    expect(names('bbox-fill', 'geodesic', 'widest')).toEqual(['Box shape'])
   })
 
   it('says "Box type" and "Box proportions" when both are shown', () => {
-    expect(names('bbox-fill', 'geodesic')).toEqual([
-      'Box type',
-      'Box proportions',
-      'Box orientation',
-    ])
+    for (const projection of ['geodesic', 'local'] as const)
+      expect(names('bbox-fill', projection)).toEqual([
+        'Box type',
+        'Box proportions',
+        'Box orientation',
+      ])
+  })
+
+  it('offers each metric the box types it can use', () => {
+    const offered = (id: MetricId, projection: ProjectionId) => {
+      const p = getMetric(id).params.find((d) => d.key === 'boxType')!
+      return p.kind === 'choice'
+        ? availableOptions(p, { projection, values: {} }).map((o) => o.value)
+        : []
+    }
+    expect(offered('aspect-ratio', 'mercator')).toEqual(['bounds', 'widest', 'widest-both'])
+    expect(offered('bbox-fill', 'mercator')).toEqual(['bounds', 'widest'])
+    expect(offered('bbox-border-vs-square', 'geodesic')).not.toContain('widest')
+    expect(offered('bbox-fill', 'geodesic')).toContain('saccheri')
   })
 })
 
 describe('carryParams', () => {
   it('keeps shared options when the metric changes and defaults the rest', () => {
-    const fill = { boxSides: 'trapezoid', boxShape: 'square', orientation: 'rotated' }
+    const fill = { boxType: 'trapezoid', boxShape: 'square', orientation: 'rotated' }
     expect(carryParams(getMetric('aspect-ratio').params, fill)).toEqual({
-      boxSides: 'trapezoid',
+      boxType: 'trapezoid',
       orientation: 'rotated',
     })
     expect(carryParams(getMetric('border-vs-square').params, fill)).toEqual({})
@@ -268,7 +340,7 @@ describe('carryParams', () => {
 describe('carryParams with remembered values', () => {
   it('restores options after passing through a metric without them', () => {
     // What App keeps: every option's last value, including ones the current metric lacks.
-    const last = { boxSides: 'trapezoid', boxShape: 'square', orientation: 'rotated' }
+    const last = { boxType: 'trapezoid', boxShape: 'square', orientation: 'rotated' }
     expect(carryParams(getMetric('border-vs-square').params, last)).toEqual({})
     expect(carryParams(getMetric('bbox-fill').params, last)).toEqual(last)
   })

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+  availableOptions,
+  choiceValue,
+  optionLabel,
   paramLabel,
   type Param,
   type ParamContext,
@@ -17,7 +20,7 @@ const shown = computed(() => props.params.filter((p) => p.visible?.(ctx.value) ?
 
 /** The selected option's hint, if it has one. */
 function hintOf(p: Extract<Param, { kind: 'choice' }>) {
-  const hint = p.options.find((o) => o.value === (values.value[p.key] ?? p.default))?.hint
+  const hint = p.options.find((o) => o.value === choiceValue(p, ctx.value))?.hint
   return typeof hint === 'function' ? hint(ctx.value) : hint
 }
 
@@ -38,11 +41,14 @@ function set(key: string, value: boolean | string) {
     </label>
     <label v-else>
       {{ paramLabel(p, ctx) }}
+      <!-- Only the options that apply here; a chosen one that doesn't shows as the default. -->
       <select
-        :value="values[p.key]"
+        :value="choiceValue(p, ctx)"
         @change="set(p.key, ($event.target as HTMLSelectElement).value)"
       >
-        <option v-for="o in p.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+        <option v-for="o in availableOptions(p, ctx)" :key="o.value" :value="o.value">
+          {{ optionLabel(o, ctx) }}
+        </option>
       </select>
     </label>
     <p v-if="p.kind === 'choice' && hintOf(p)" class="hint">{{ hintOf(p) }}</p>

@@ -22,11 +22,21 @@ import {
   sphericalArea,
   sphericalPerimeter,
   squareOf,
+  widestBox,
+  rotatedWidestBox,
   type Box,
   type Point,
 } from './geometry'
 import { projectionOptions } from './projections'
-import type { BoxSides, ParamValues, ProjectionId, ResultBox, StateBoundary } from './types'
+import type {
+  BoxType,
+  GreatCircleType,
+  ParamValues,
+  ProjectionId,
+  ResultBox,
+  StateBoundary,
+  WidestType,
+} from './types'
 
 export interface MeasuredBox {
   width: number
@@ -38,12 +48,19 @@ export interface MeasuredBox {
   shape: ResultBox
 }
 
-/** Which bounding box to measure. `sides` only applies in 3D (flat boxes have straight sides). */
+/**
+ * Which box to measure. Great-circle types only apply in 3D (flat maps measure the bounding box
+ * instead); squares only for bounding boxes and 3D rectangles; widest boxes in 3D are never
+ * rotated.
+ */
 export interface BoxSpec {
   rotated: boolean
   square: boolean
-  sides: BoxSides
+  type: BoxType
 }
+
+const isWidest = (t: BoxType): t is WidestType => t === 'widest' || t === 'widest-both'
+const RAD = Math.PI / 180
 
 export interface Measured {
   /** [lon, lat] the state's projection is centered on. */
@@ -90,7 +107,8 @@ class FlatMeasured implements Measured {
     return (this._hull ??= convexHull(exteriorPoints(this.shape)))
   }
 
-  box({ rotated, square }: BoxSpec): MeasuredBox {
+  box({ rotated, square, type }: BoxSpec): MeasuredBox {
+    if (isWidest(type)) return this.widest(type, rotated)
     const key = `${rotated}|${square}`
     let cached = this.boxes.get(key)
     if (!cached) {
@@ -101,6 +119,32 @@ class FlatMeasured implements Measured {
         width: b.width * R,
         height: b.height * R,
         shape: { kind: 'planar', corners: b.corners.map(([x, y]) => [x, y]) },
+      }
+      this.boxes.set(key, cached)
+    }
+    return cached
+  }
+
+  /** Rows along the map's horizontal, or at whichever angle gives the smallest area. */
+  private widest(type: WidestType, rotated: boolean): MeasuredBox {
+    const key = `${type}|${rotated}`
+    let cached = this.boxes.get(key)
+    if (!cached) {
+      const rings = this.shape.map((poly) => poly[0] ?? [])
+      const both = type === 'widest-both'
+      const b = rotated ? rotatedWidestBox(rings, both) : { ...widestBox(rings, { both }), angle: 0 }
+      cached = {
+        width: b.width * R,
+        height: b.height * R,
+        ...(both ? {} : { area: b.width * b.height * R * R }),
+        shape: {
+          kind: 'band',
+          type,
+          flat: true,
+          ring: b.ring?.map(([x, y]) => [x, y]),
+          lines: b.lines.map((l) => l.map(([x, y]) => [x, y] as [number, number])),
+          angle: b.angle,
+        },
       }
       this.boxes.set(key, cached)
     }
@@ -129,17 +173,21 @@ class SphericalMeasured implements Measured {
     return (this._perimeter ??= sphericalPerimeter(this.geometry))
   }
 
-  box({ rotated, square, sides }: BoxSpec): MeasuredBox {
-    // Squares are only defined for boxes with two lines of symmetry.
-    if (sides !== 'latlong' && sides !== 'rectangle') square = false
-    const key = `${sides}|${rotated}|${square}`
+  box({ rotated, square, type }: BoxSpec): MeasuredBox {
+    // Squares are only defined for boxes with two lines of symmetry; widest boxes follow the
+    // real parallels.
+    if (type !== 'bounds' && type !== 'rectangle') square = false
+    if (isWidest(type)) rotated = false
+    const key = `${type}|${rotated}|${square}`
     let cached = this.boxes.get(key)
     if (!cached) {
       const rings = this.geometry.coordinates.map((poly) => poly[0] ?? []) as [number, number][][]
       cached =
-        sides === 'latlong'
+        type === 'bounds'
           ? this.latLong(rings, rotated, square)
-          : this.greatCircle(rings, sides, rotated, square)
+          : isWidest(type)
+            ? this.widest(rings, type)
+            : this.greatCircle(rings, type, rotated, square)
       this.boxes.set(key, cached)
     }
     return cached
@@ -169,9 +217,44 @@ class SphericalMeasured implements Measured {
     }
   }
 
+  /**
+   * Along the real parallels: widths along a parallel (degrees of longitude × cos latitude),
+   * heights along a meridian. The band's area is exactly width × height on the sphere.
+   */
+  private widest(rings: [number, number][][], type: WidestType): MeasuredBox {
+    const both = type === 'widest-both'
+    const b = widestBox(rings, {
+      both,
+      scale: (φ) => Math.cos(φ * RAD) * RAD,
+      unscale: (w, φ) => w / RAD / Math.cos(φ * RAD),
+    })
+    const width = b.width
+    const height = b.height * RAD
+    // Parallels curve on the drawing, so the widest row is densified; meridians stay straight
+    // in the local projection's center but are densified too for other views.
+    const densify = ([a, z]: [Point, Point]) =>
+      Array.from({ length: 33 }, (_, k) => {
+        const t = k / 32
+        return [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t] as [number, number]
+      })
+    return {
+      width: width * R,
+      height: height * R,
+      ...(both ? {} : { area: width * height * R * R }),
+      shape: {
+        kind: 'band',
+        type,
+        flat: false,
+        ring: b.ring?.map(([λ, φ]) => [λ, φ]),
+        lines: b.lines.map(densify),
+        angle: 0,
+      },
+    }
+  }
+
   private greatCircle(
     rings: [number, number][][],
-    sides: Exclude<BoxSides, 'latlong'>,
+    sides: GreatCircleType,
     rotated: boolean,
     square: boolean,
   ): MeasuredBox {

@@ -55,11 +55,16 @@ export type Param = {
   | { kind: 'boolean'; default: boolean }
   | {
       kind: 'choice'
-      /** `hint`, if given, is shown under the control while that option is selected. */
+      /**
+       * `hint`, if given, is shown under the control while that option is selected. `available`,
+       * if given, hides the option where it doesn't apply; a value that isn't available counts as
+       * the default there (and is kept, so it comes back where it applies).
+       */
       options: {
         value: string
-        label: string
+        label: string | ((ctx: ParamContext) => string)
         hint?: string | ((ctx: ParamContext) => string)
+        available?: (ctx: ParamContext) => boolean
       }[]
       default: string
     }
@@ -117,10 +122,26 @@ export type ResultBox =
       corners: [number, number][]
       pole?: { at: [number, number]; latRange: [number, number]; swapped: boolean }
     }
+  /**
+   * Widest at one latitude (see `widestBox`): a band of constant width centered on the state's
+   * land at every row, and the lines its width (and, for `widest-both`, height) were measured
+   * along. `flat`: coordinates are projected like `planar` boxes; else [lon, lat], densified.
+   */
+  | {
+      kind: 'band'
+      type: WidestType
+      flat: boolean
+      /** Closed outline of the band; absent for `widest-both`, which isn't a box. */
+      ring?: [number, number][]
+      /** The widest row, then for `widest-both` the longest column, as polylines. */
+      lines: [number, number][][]
+      /** Angle of the rows on a flat map, radians (0 along its horizontal). */
+      angle: number
+    }
   /** Geodesic, with great-circle sides (see `greatCircleBox`): a closed ring, densified. */
   | {
       kind: 'spherical'
-      sides: BoxSides
+      sides: GreatCircleType
       ring: [number, number][]
       /** [lon, lat] of its four corners, in ring order (matching `angles`). */
       corners: [number, number][]
@@ -134,8 +155,15 @@ export type ResultBox =
       widthAlongFirst: boolean
     }
 
-/** What the sides of a 3D box are (see `BOX_SIDES_PARAM`). */
-export type BoxSides = 'latlong' | 'rectangle' | 'parallelogram' | 'trapezoid' | 'saccheri'
+/**
+ * The kind of box (see `boxTypeParam`). `bounds` is the bounding box: along latitude and longitude
+ * lines in 3D, along the map's axes on flat maps. The great-circle types are 3D only. `widest`
+ * takes the widest distance at one latitude (map row on flat maps) as width; `widest-both` also
+ * takes the longest at one longitude (map column) as height.
+ */
+export type BoxType = 'bounds' | GreatCircleType | WidestType
+export type GreatCircleType = 'rectangle' | 'parallelogram' | 'trapezoid' | 'saccheri'
+export type WidestType = 'widest' | 'widest-both'
 
 /** Output of a metric for one state, before ranking. */
 export type MetricResult = {

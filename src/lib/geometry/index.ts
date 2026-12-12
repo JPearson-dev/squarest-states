@@ -31,3 +31,4 @@ export {
   type GreatCircleSides,
 } from './greatCircleBoxes'
 export { latLongBox, type LatLongBox } from './latLongBox'
+export { widestBox, rotatedWidestBox, type WidestBox } from './widest'

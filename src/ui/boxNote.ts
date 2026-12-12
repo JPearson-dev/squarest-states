@@ -191,6 +191,56 @@ function boxNoteText(
     }
   }
 
+  if (box.kind === 'band') {
+    const width = details.boxWidth
+    const height = details.boxHeight ?? 0
+    const [rowStart, rowEnd] = [box.lines[0]![0]!, box.lines[0]![box.lines[0]!.length - 1]!]
+    const column = box.lines[1]
+    if (!box.flat) {
+      const [λ0, φ] = rowStart
+      const [λ1] = rowEnd
+      const widthText =
+        `${box.type === 'widest' ? 'Box width' : 'Width'} is the widest distance along a single ` +
+        `parallel between the state's outermost land: ${length(width)} along ${lat(φ)}, from ` +
+        `${lon(Math.min(λ0, λ1))} to ${lon(Math.max(λ0, λ1))} (the solid line).`
+      if (box.type === 'widest' || !column)
+        return (
+          `${widthText} Box height is the state's full latitude span, measured along a meridian. ` +
+          `The box is a band that wide, centered on the state's land at every latitude, so it ` +
+          `holds the whole state; on the globe its area is exactly width × height.`
+        )
+      const [λ, φa] = column[0]!
+      const [, φb] = column[column.length - 1]!
+      return (
+        `${widthText} Height is the longest distance along a single meridian between the ` +
+        `state's outermost land: ${length(height)} along ${lon(λ)}, from ${lat(Math.min(φa, φb))} ` +
+        `to ${lat(Math.max(φa, φb))}. There's no box: width × height can be less than the ` +
+        `state's area, so only the two lines are drawn.`
+      )
+    }
+    const turned = Math.abs(box.angle) > 1e-9
+    const degrees = Math.abs(((((box.angle / RAD + 90) % 180) + 180) % 180) - 90)
+    const rows = turned
+      ? `a row turned ${degrees.toFixed(1)}° from the map's horizontal`
+      : "the map's horizontal"
+    const caveat =
+      'On a flat map this is a visual comparison: no flat projection keeps lengths true along ' +
+      'every row. Sphere (3D) measures it along real parallels.'
+    if (box.type === 'widest' || !column)
+      return (
+        `Box width is the widest straight line across this map between the state's outermost ` +
+        `land, along ${rows} (the solid line); box height is the state's full extent at right ` +
+        `angles to it. The box is a band that wide, centered on the land in every row, so it ` +
+        `holds the whole state. ${caveat}`
+      )
+    return (
+      `Width is the widest straight line across this map between the state's outermost land, ` +
+      `along ${rows}; height is the longest at right angles to it, down a single column (the ` +
+      `two solid lines). There's no box: width × height can be less than the state's area. ` +
+      caveat
+    )
+  }
+
   const rotated = isRotated(box.corners)
   const sides = rotated
     ? "Box width and height are the lengths of the rotated box's sides on this map"

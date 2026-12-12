@@ -54,7 +54,7 @@ describe('boxNote', () => {
     const parts = boxNoteParts(
       { box, center: [-105.5, 39], details: { boxWidth: 452e3, boxHeight: 623e3 } },
       'geodesic',
-      { orientation: 'rotated', boxSides: 'rectangle' },
+      { orientation: 'rotated', boxType: 'rectangle' },
       'metric',
     )
     const note = parts.map((p) => p.text).join('')

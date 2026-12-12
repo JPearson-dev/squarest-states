@@ -10,6 +10,7 @@ import {
   type Projection,
   type ContextDrawing,
   type StateDrawing,
+  optionLabel,
   paramLabel,
 } from '@/lib'
 import { areaNote, mapValuesOf } from '@/ui/areaNote'
@@ -35,10 +36,11 @@ const props = defineProps<{
 /** "Name projection (option: value, …)" for the options the projection has. */
 function projectionLabel(p: Projection, values: ParamValues): string {
   const opts = p.params.map((def) => {
+    const ctx = { projection: p.id, values }
     const v = values[def.key] ?? def.default
-    const shown =
-      def.kind === 'choice' ? def.options.find((o) => o.value === v)?.label : v ? 'yes' : 'no'
-    return `${paramLabel(def, { projection: p.id, values }).toLowerCase()}: ${shown}`
+    const option = def.kind === 'choice' ? def.options.find((o) => o.value === v) : undefined
+    const shown = option ? optionLabel(option, ctx) : v ? 'yes' : 'no'
+    return `${paramLabel(def, ctx).toLowerCase()}: ${shown}`
   })
   return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
 }
