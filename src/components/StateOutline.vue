@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
-import type { GapGeodesic, StateDrawing } from '@/lib'
+import type { BoxLine, GapGeodesic, StateDrawing } from '@/lib'
 import { formatArea, type Units } from '@/ui/format'
 
 /**
@@ -14,6 +14,8 @@ const props = defineProps<{
   compact?: boolean
   /** Units for the gap tip beside geodesics (detail view). */
   units?: Units
+  /** Hover tips for `drawing.boxLines`, in order (detail view). */
+  lineTips?: string[]
 }>()
 defineOptions({ inheritAttrs: false })
 const id = useId()
@@ -155,30 +157,40 @@ function expandedBox(i: number): Box {
 }
 
 /**
- * The gap tip: follows the pointer near a geodesic, set off from it on the side away from the
- * box so it doesn't cover the line under the pointer.
+ * The hover tip beside a geodesic (its gap) or a widest box's measured line: follows the pointer,
+ * set off from the line along `outward` so it doesn't cover the line under the pointer.
  */
-const gap = ref<{ g: GapGeodesic; x: number; y: number }>()
+const tipAt = ref<{ outward: readonly [number, number]; text: string; x: number; y: number }>()
 function trackGap(g: GapGeodesic, e: PointerEvent) {
-  gap.value = { g, x: e.clientX, y: e.clientY }
+  if (!props.units) return
+  const globe = formatArea(g.area, props.units)
+  const map =
+    g.mapArea !== undefined && Math.abs(g.mapArea / g.area - 1) > 0.005
+      ? formatArea(g.mapArea, props.units)
+      : undefined
+  tipAt.value = {
+    outward: g.outward,
+    text: `Gap between this side and the geodesic: ${globe} on the globe${map ? `, ${map} on this map` : ''}`,
+    x: e.clientX,
+    y: e.clientY,
+  }
 }
-const gapTip = computed(() => {
-  const v = gap.value
-  if (!v || !props.units) return undefined
-  const [ox, oy] = v.g.outward
+function trackLine(line: BoxLine, i: number, e: PointerEvent) {
+  const text = props.lineTips?.[i]
+  if (text) tipAt.value = { outward: line.normal, text, x: e.clientX, y: e.clientY }
+}
+const tip = computed(() => {
+  const v = tipAt.value
+  if (!v) return undefined
+  const [ox, oy] = v.outward
   const off = 16
   const vertical = Math.abs(oy) >= Math.abs(ox)
   const transform = vertical
     ? `translate(-50%, ${oy < 0 ? '-100%' : '0'})`
     : `translate(${ox < 0 ? '-100%' : '0'}, -50%)`
-  const globe = formatArea(v.g.area, props.units)
-  const map =
-    v.g.mapArea !== undefined && Math.abs(v.g.mapArea / v.g.area - 1) > 0.005
-      ? formatArea(v.g.mapArea, props.units)
-      : undefined
   return {
     style: { left: `${v.x + ox * off}px`, top: `${v.y + oy * off}px`, transform },
-    text: `Gap between this side and the geodesic: ${globe} on the globe${map ? `, ${map} on this map` : ''}`,
+    text: v.text,
   }
 })
 onBeforeUnmount(() => cancelAnimationFrame(raf))
@@ -222,7 +234,7 @@ const angleClipId = `angle-${id}`
       :key="i"
       class="geodesic"
       @pointermove="trackGap(g, $event)"
-      @pointerleave="gap = undefined"
+      @pointerleave="tipAt = undefined"
     >
       <path class="gap" :d="g.gap" />
       <path class="hit" :d="g.side" />
@@ -230,7 +242,20 @@ const angleClipId = `angle-${id}`
       <path class="line" :d="g.line" />
     </g>
     <path v-if="drawing.box" class="box" :d="drawing.box" />
-    <path v-if="drawing.boxLines" class="box-lines" :d="drawing.boxLines" />
+    <!-- The widest row (and longest column): highlighted like a geodesic when the pointer is near,
+         with its length in a tip. -->
+    <g
+      v-for="(l, i) in drawing.boxLines ?? []"
+      :key="`line-${i}`"
+      class="box-line"
+      :class="{ interactive: lineTips?.[i] }"
+      @pointermove="trackLine(l, i, $event)"
+      @pointerleave="tipAt = undefined"
+    >
+      <path class="glow" :d="l.d" />
+      <path class="hit" :d="l.d" />
+      <path class="line" :d="l.d" />
+    </g>
     <template v-if="drawing.smallParts">
       <path class="state" :d="drawing.smallParts" />
       <path class="inset" :d="drawing.smallParts" :clip-path="`url(#${shapeClipId})`" />
@@ -317,7 +342,7 @@ const angleClipId = `angle-${id}`
       </g>
     </g>
   </svg>
-  <div v-if="gapTip" class="gap-tip" :style="gapTip.style">{{ gapTip.text }}</div>
+  <div v-if="tip" class="gap-tip" :style="tip.style">{{ tip.text }}</div>
 </template>
 
 <style scoped>
@@ -444,12 +469,40 @@ circle {
   pointer-events: none;
 }
 /* The widest row (and longest column) a widest box was measured along: solid, so they read as
-   measurements rather than box edges. */
-.box-lines {
+   measurements rather than box edges. Near the pointer they thicken and glow, like the
+   geodesics, while their tip shows. */
+.box-line .line {
   fill: none;
   stroke: var(--color-accent);
   stroke-width: 1.5;
   pointer-events: none;
+  transition: stroke-width 0.25s ease;
+}
+/* A wide pale stroke under the line, as its glow (a CSS blur would be in the drawing's units,
+   which are Earth radii, not pixels). */
+.box-line .glow {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 8;
+  stroke-opacity: 0;
+  stroke-linecap: round;
+  pointer-events: none;
+  transition: stroke-opacity 0.25s ease;
+}
+.box-line .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: none;
+}
+.box-line.interactive .hit {
+  pointer-events: stroke;
+}
+.box-line.interactive:hover .line {
+  stroke-width: 2.25;
+}
+.box-line.interactive:hover .glow {
+  stroke-opacity: 0.2;
 }
 .gap-tip {
   position: fixed;

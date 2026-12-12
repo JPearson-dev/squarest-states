@@ -1,8 +1,8 @@
 /**
  * "Widest at one latitude" boxes: width is the widest distance between a state's outermost land
  * at a single row (a parallel in 3D, a horizontal line of the map on flat maps), height is its
- * full extent at right angles. The box is a band that wide whose sides sit, at every row, half the
- * width either side of the middle of that row's land, so it holds the whole state.
+ * full extent at right angles. The box is a band that wide, as straight as it can be while holding
+ * the whole state (see `bandRing`).
  *
  * Works on rings of [u, v] points, u along rows and v across them: projected x and y on flat maps,
  * longitude and latitude in degrees in 3D (edges are straight in lat/long there, the Census
@@ -134,6 +134,8 @@ export interface WidestOptions {
   both?: boolean
   /** Rows sampled to draw the band's wobbling sides. */
   samples?: number
+  /** Whether to build the band's outline (default true); searches only need the numbers. */
+  outline?: boolean
 }
 
 /** The box for exterior rings already in row coordinates (see the module comment). */
@@ -165,47 +167,179 @@ export function widestBox(rings: readonly Ring[], options: WidestOptions = {}): 
   return {
     width: row.width,
     height: index.vMax - index.vMin,
-    ring: bandRing(index, row.width, unscale, options.samples ?? 240),
+    ring:
+      options.outline === false
+        ? undefined
+        : bandRing(rings, index, row.width, unscale, options.samples ?? 240),
     lines: [widthLine],
   }
 }
 
 /**
- * The band's outline: up one side and down the other, each side half the width from the middle
- * of the land at that row. Rows are sampled at the middle of each step, and the top and bottom
- * edges take the nearest sampled row's middle: at the very top or bottom the land is a single
- * point (a corner), which would pull the band into a spike. Rows that cross no land (between
- * islands) keep the last middle.
+ * The band's outline: up one side and down the other, the full width apart at every row. At each
+ * sampled row the band may sit anywhere that still holds that row's land (its middle between
+ * hi − width/2 and lo + width/2; anywhere in rows with no land, between islands). Its middle is
+ * the shortest line through those ranges, like a string pulled taut between them: the band runs
+ * straight and moves sideways only where the land makes it, at the most gently it can.
+ *
+ * So it holds the whole state, its area is still width × height, and it has no spikes from a
+ * corner or a sliver at the top or bottom (a single row's land off to one side) or from islands
+ * that make each row's ends jump (Alaska's Panhandle), which centering it on each row's land gave.
+ * Rows are sampled at the middle of each step, plus the top and bottom; islands too small to be
+ * sure of meeting a sampled row count as their bounding rectangles, with rows at their top and
+ * bottom (Hawaii's smaller islands).
  */
 function bandRing(
+  rings: readonly Ring[],
   index: RowIndex,
   width: number,
   unscale: (width: number, v: number) => number,
   samples: number,
 ): Point[] {
   const { vMin, vMax } = index
-  const rows = Array.from(
-    { length: samples },
-    (_, k) => vMin + ((vMax - vMin) * (k + 0.5)) / samples,
-  )
-  const spans = rows.map((v) => index.span(v))
-  let mid = spans.find((s) => s) ?? { lo: 0, hi: 0 }
-  const middles = spans.map((s) => {
-    if (s) mid = s
-    return (mid.lo + mid.hi) / 2
+  const step = (vMax - vMin) / samples
+  // Islands under a few steps tall could fall between sampled rows and be left outside the band,
+  // so each counts as its whole bounding rectangle, with rows at its top and bottom.
+  const islands: { v0: number; v1: number; u0: number; u1: number }[] = []
+  for (const ring of rings) {
+    let [u0, u1, v0, v1] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const [u, v] of ring) {
+      u0 = Math.min(u0, u)
+      u1 = Math.max(u1, u)
+      v0 = Math.min(v0, v)
+      v1 = Math.max(v1, v)
+    }
+    if (v1 - v0 < 3 * step) islands.push({ v0, v1, u0, u1 })
+  }
+  const vs = [
+    ...new Set([
+      vMin,
+      ...Array.from({ length: samples }, (_, k) => vMin + step * (k + 0.5)),
+      ...islands.flatMap((i) => [i.v0, i.v1]),
+      vMax,
+    ]),
+  ].sort((a, b) => a - b)
+  const spans = vs.map((v) => {
+    const s = index.span(v)
+    let [lo, hi] = s ? [s.lo, s.hi] : [Infinity, -Infinity]
+    for (const i of islands)
+      if (v >= i.v0 && v <= i.v1) {
+        lo = Math.min(lo, i.u0)
+        hi = Math.max(hi, i.u1)
+      }
+    return lo <= hi ? { lo, hi } : undefined
   })
-  const vs = [vMin, ...rows, vMax]
-  const cs = [middles[0]!, ...middles, middles[middles.length - 1]!]
-  const left: Point[] = []
-  const right: Point[] = []
-  vs.forEach((v, k) => {
-    const half = unscale(width, v) / 2
-    left.push([cs[k]! - half, v])
-    right.push([cs[k]! + half, v])
+  const halves = vs.map((v) => unscale(width, v) / 2)
+  // Rows with no land are free; bound them well outside the state so the funnel stays finite.
+  let [uMin, uMax] = [Infinity, -Infinity]
+  for (const s of spans)
+    if (s) {
+      uMin = Math.min(uMin, s.lo)
+      uMax = Math.max(uMax, s.hi)
+    }
+  const far = Math.max(...halves) * 4 + (uMax - uMin)
+  const gates: [number, number][] = spans.map((s, k) => {
+    if (!s) return [uMin - far, uMax + far]
+    const a = s.hi - halves[k]!
+    const b = s.lo + halves[k]!
+    // A sampled row can be a hair wider than the width in 3D, where cos latitude changes.
+    return a <= b ? [a, b] : [(a + b) / 2, (a + b) / 2]
   })
+  const middles = tautString(vs, gates)
+  const left: Point[] = vs.map((v, k) => [middles[k]! - halves[k]!, v])
+  const right: Point[] = vs.map((v, k) => [middles[k]! + halves[k]!, v])
   const ring = [...left, ...right.reverse()]
   ring.push(ring[0]!)
   return ring
+}
+
+/**
+ * The shortest line through gates `[a, b]` at increasing heights `vs`, as its position at each
+ * height, with both ends free to slide along their gates. A funnel walk (the "simple stupid
+ * funnel algorithm" of path finding) between fixed ends, repeated with each end moved below or
+ * above the line's first or last bend until the ends settle.
+ */
+export function tautString(vs: readonly number[], gates: readonly [number, number][]): number[] {
+  const n = vs.length
+  const clamp = (x: number, [a, b]: [number, number]) => Math.min(Math.max(x, a), b)
+  let start = (gates[0]![0] + gates[0]![1]) / 2
+  let end = (gates[n - 1]![0] + gates[n - 1]![1]) / 2
+  let path: Point[] = []
+  for (let round = 0; round < 8; round++) {
+    path = funnel(vs, gates, start, end)
+    const s = path.length > 2 ? clamp(path[1]![0], gates[0]!) : clamp(end, gates[0]!)
+    const e =
+      path.length > 2 ? clamp(path[path.length - 2]![0], gates[n - 1]!) : clamp(s, gates[n - 1]!)
+    if (s === start && e === end) break
+    ;[start, end] = [s, e]
+  }
+  // Position at each height, along the path's straight runs.
+  const out: number[] = []
+  let j = 0
+  for (const v of vs) {
+    while (j + 1 < path.length - 1 && path[j + 1]![1] < v) j++
+    const [x0, y0] = path[j]!
+    const [x1, y1] = path[j + 1] ?? path[j]!
+    out.push(y1 === y0 ? x1 : x0 + ((v - y0) / (y1 - y0)) * (x1 - x0))
+  }
+  return out
+}
+
+/** The shortest path from `start` on the first gate to `end` on the last, through the others. */
+function funnel(
+  vs: readonly number[],
+  gates: readonly [number, number][],
+  start: number,
+  end: number,
+): Point[] {
+  const n = vs.length
+  // Portals as [low-u, high-u] ends; the first and last are the fixed ends.
+  const lows: Point[] = gates.map(([a], k) => [a, vs[k]!])
+  const highs: Point[] = gates.map(([, b], k) => [b, vs[k]!])
+  lows[0] = highs[0] = [start, vs[0]!]
+  lows[n - 1] = highs[n - 1] = [end, vs[n - 1]!]
+  // > 0 when c is on the low-u side of the ray from a through b (heights increasing).
+  const side = (a: Point, b: Point, c: Point) =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+  const same = (p: Point, q: Point) => p[0] === q[0] && p[1] === q[1]
+  const path: Point[] = [lows[0]]
+  let apex = lows[0]
+  let low = lows[0]
+  let high = lows[0]
+  let lowAt = 0
+  let highAt = 0
+  for (let i = 1; i < n; i++) {
+    const L = lows[i]!
+    const H = highs[i]!
+    // Tighten the high-u side.
+    if (side(apex, high, H) >= 0) {
+      if (same(apex, high) || side(apex, low, H) < 0) {
+        high = H
+        highAt = i
+      } else {
+        // Crossed the low side: its end is a bend.
+        path.push(low)
+        apex = high = low
+        i = highAt = lowAt
+        continue
+      }
+    }
+    // Tighten the low-u side.
+    if (side(apex, low, L) <= 0) {
+      if (same(apex, low) || side(apex, high, L) > 0) {
+        low = L
+        lowAt = i
+      } else {
+        path.push(high)
+        apex = low = high
+        i = lowAt = highAt
+        continue
+      }
+    }
+  }
+  path.push(lows[n - 1]!)
+  // A bend found at the end itself repeats it.
+  return path.filter((p, k) => k === 0 || !same(p, path[k - 1]!))
 }
 
 const rotate = ([x, y]: Point, c: number, s: number): Point => [x * c - y * s, x * s + y * c]
@@ -239,7 +373,7 @@ export function rotatedWidestBox(
     const [c, s] = [Math.cos(-angle), Math.sin(-angle)]
     return widestBox(
       shape.map((r) => r.map((p) => rotate(p, c, s))),
-      { both, samples: 2 },
+      { both, outline: false },
     )
   }
   const area = (shape: readonly Ring[]) => (angle: number) => {

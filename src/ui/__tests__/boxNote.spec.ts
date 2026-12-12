@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boxNote as boxNoteParts, dms } from '../boxNote'
+import { bandLineTips, boxNote as boxNoteParts, dms } from '../boxNote'
 
 /** The note's text, joined. */
 const boxNote = (...args: Parameters<typeof boxNoteParts>) =>
@@ -151,5 +151,45 @@ describe('boxNote', () => {
   it('carries rounding through minutes and seconds', () => {
     expect(dms(59.99999)).toBe('60°00′00″')
     expect(dms(-0.5)).toBe('0°30′00″')
+  })
+})
+
+describe('bandLineTips', () => {
+  const band = (flat: boolean, both: boolean) => ({
+    kind: 'band' as const,
+    type: both ? ('widest-both' as const) : ('widest' as const),
+    flat,
+    lines: [
+      [
+        [-109, 37],
+        [-102, 37],
+      ],
+      ...(both
+        ? [
+            [
+              [-200, 30],
+              [-200, 40],
+            ],
+          ]
+        : []),
+    ] as [number, number][][],
+    angle: 0,
+  })
+  const details = { boxWidth: 600_000, boxHeight: 450_000 }
+
+  it('gives the length and parallel (and meridian) in 3D', () => {
+    expect(bandLineTips({ box: band(false, false), details }, 'metric')).toEqual([
+      'Widest at one latitude: 600 km along 37.0°N',
+    ])
+    const [, column] = bandLineTips({ box: band(false, true), details }, 'metric')
+    expect(column).toBe('Tallest at one longitude: 450 km along 160.0°E')
+  })
+
+  it('gives map lengths on flat maps, and nothing for other boxes', () => {
+    expect(bandLineTips({ box: band(true, true), details }, 'metric')).toEqual([
+      'Widest row: 600 km on this map',
+      'Tallest column: 450 km on this map',
+    ])
+    expect(bandLineTips({ box: axisBox, details }, 'metric')).toEqual([])
   })
 })

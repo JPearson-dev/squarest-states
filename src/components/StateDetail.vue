@@ -14,7 +14,7 @@ import {
   paramLabel,
 } from '@/lib'
 import { areaNote, mapValuesOf } from '@/ui/areaNote'
-import { boxNote } from '@/ui/boxNote'
+import { bandLineTips, boxNote } from '@/ui/boxNote'
 import { sideLegend } from '@/ui/sideLegend'
 import { detailRows, type Units } from '@/ui/format'
 import ContextMap from './ContextMap.vue'
@@ -45,6 +45,16 @@ function projectionLabel(p: Projection, values: ParamValues): string {
   return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
 }
 const emit = defineEmits<{ close: [] }>()
+
+/**
+ * Why corner and side labels don't apply to this result, if they don't: it has no box, or its box
+ * is a widest box's band, which has no corners or straight sides.
+ */
+function boxLabelsMoot(r: MetricResult): string | undefined {
+  if (!r.box || (r.box.kind === 'band' && r.box.type === 'widest-both')) return 'no box'
+  if (r.box.kind === 'band') return 'none on this box'
+  return undefined
+}
 
 const globeContext = (r: MetricResult) => ({
   lengths: globeLengths(r, props.projectionInfo.id, props.projectionParams),
@@ -160,13 +170,21 @@ function onClick(e: MouseEvent) {
             @keydown.enter="onEnter"
           >
             <label> <input v-model="graticule" type="checkbox" /> Draw lat/long lines </label>
-            <label>
-              <input v-model="angles" type="checkbox" :disabled="!result.box" /> Label corner
-              angles<template v-if="!result.box"> (no box)</template>
+            <!-- Faded rather than disabled where they don't apply, so they can still be set for
+                 the boxes they do apply to. -->
+            <label :class="{ moot: boxLabelsMoot(result) }">
+              <input v-model="angles" type="checkbox" /> Label corner angles<template
+                v-if="boxLabelsMoot(result)"
+              >
+                ({{ boxLabelsMoot(result) }})</template
+              >
             </label>
-            <label>
-              <input v-model="sideTypes" type="checkbox" :disabled="!result.box" /> Label side
-              types<template v-if="!result.box"> (no box)</template>
+            <label :class="{ moot: boxLabelsMoot(result) }">
+              <input v-model="sideTypes" type="checkbox" /> Label side types<template
+                v-if="boxLabelsMoot(result)"
+              >
+                ({{ boxLabelsMoot(result) }})</template
+              >
             </label>
             <UnitsToggle v-model="units" />
           </div>
@@ -188,6 +206,7 @@ function onClick(e: MouseEvent) {
           :drawing="drawing"
           :label="`Outline of ${result.state.name}`"
           :units="units"
+          :line-tips="bandLineTips(result, units)"
         />
       </div>
       <p v-if="drawing?.sides" class="legend">
@@ -303,6 +322,12 @@ header {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+.settings label.moot {
+  color: var(--color-text-muted);
+}
+.settings label.moot input {
+  opacity: 0.6;
 }
 h2 {
   margin: 0;

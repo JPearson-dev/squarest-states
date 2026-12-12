@@ -15,7 +15,12 @@ import type {
 } from './types'
 
 const is3D = ({ projection }: ParamContext) => projection === 'geodesic'
-const GREAT_CIRCLE_TYPES: readonly BoxType[] = ['rectangle', 'parallelogram', 'trapezoid', 'saccheri']
+const GREAT_CIRCLE_TYPES: readonly BoxType[] = [
+  'rectangle',
+  'parallelogram',
+  'trapezoid',
+  'saccheri',
+]
 export const isWidest = (t: BoxType): t is WidestType => t === 'widest' || t === 'widest-both'
 
 /** An option's name where it's shown. */
@@ -98,8 +103,8 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
               label: 'Widest at one latitude',
               hint: (ctx: ParamContext) =>
                 is3D(ctx)
-                  ? 'Width is the widest distance along a single parallel between the state’s outermost land; height is its full north–south extent. The box is a band that wide, centered on the land at every latitude, so it holds the whole state.'
-                  : 'Width is the widest straight line across a single row of this map between the state’s outermost land; height is its full extent at right angles. The box is a band that wide, centered on the land in every row, so it holds the whole state.',
+                  ? 'Width is the widest distance along a single parallel between the state’s outermost land; height is its full north–south extent. The box is a band that wide, as straight as it can be while holding the whole state.'
+                  : 'Width is the widest straight line across a single row of this map between the state’s outermost land; height is its full extent at right angles. The box is a band that wide, as straight as it can be while holding the whole state.',
             },
           ]),
       ...(widest === 'both'

@@ -59,6 +59,24 @@ export interface BoxSpec {
   type: BoxType
 }
 
+/**
+ * A [lon, lat] ring with points added along its constant-latitude edges (a band's top and bottom),
+ * at most 0.25° apart: they're parallels, which curve on the drawing, and a single straight chord
+ * between their ends would cut inside the state (North Dakota's and Montana's southern borders).
+ */
+function alongParallels(ring: readonly Point[]): [number, number][] {
+  const out: [number, number][] = []
+  ring.forEach(([λ, φ], i) => {
+    const prev = ring[i - 1]
+    if (prev && prev[1] === φ) {
+      const n = Math.ceil(Math.abs(λ - prev[0]) / 0.25)
+      for (let k = 1; k < n; k++) out.push([prev[0] + ((λ - prev[0]) * k) / n, φ])
+    }
+    out.push([λ, φ])
+  })
+  return out
+}
+
 const isWidest = (t: BoxType): t is WidestType => t === 'widest' || t === 'widest-both'
 const RAD = Math.PI / 180
 
@@ -245,7 +263,7 @@ class SphericalMeasured implements Measured {
         kind: 'band',
         type,
         flat: false,
-        ring: b.ring?.map(([λ, φ]) => [λ, φ]),
+        ring: b.ring && alongParallels(b.ring),
         lines: b.lines.map(densify),
         angle: 0,
       },

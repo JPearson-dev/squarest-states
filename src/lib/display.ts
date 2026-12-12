@@ -39,10 +39,12 @@ export interface StateDrawing {
   /** Path data for the bounding box, if the result has one. */
   box?: string
   /**
-   * Path data for the lines a widest box's width (and height) were measured along: the widest
-   * row, and for the variant without a box, the longest column.
+   * The lines a widest box's width (and height) were measured along: the widest row, and for the
+   * variant without a box, the longest column. `normal` is a unit vector at right angles to the
+   * line in drawing coordinates (y down), pointing up for the row and right for the column, for
+   * setting a hover tip off the line.
    */
-  boxLines?: string
+  boxLines?: BoxLine[]
   /**
    * Path data for small parts (islands), repeated from `outline` so they can be drawn over the
    * box: a box edge often runs right along an outlying island and would otherwise hide it.
@@ -67,6 +69,13 @@ export interface StateDrawing {
   angles?: AngleLabels
   /** What kind of line each side of the box is on the globe, when requested. */
   sides?: SideTypes
+}
+
+/** See `StateDrawing.boxLines`. */
+export interface BoxLine {
+  d: string
+  kind: 'width' | 'height'
+  normal: [number, number]
 }
 
 /**
@@ -283,6 +292,16 @@ function boxLines(box: ResultBox | undefined, proj: GeoProjection): Point[][] {
   return box.lines.map((l) => (box.flat ? l : project(proj, l)))
 }
 
+/** The unit normal to a line (end to end) on the side of `toward`. */
+function lineNormal(line: readonly Point[], toward: [number, number]): [number, number] {
+  const [x0, y0] = line[0]!
+  const [x1, y1] = line[line.length - 1]!
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1
+  const nx = -(y1 - y0) / len
+  const ny = (x1 - x0) / len
+  return nx * toward[0] + ny * toward[1] >= 0 ? [nx, ny] : [-nx, -ny]
+}
+
 /**
  * Draw `outline` (a display-resolution boundary) with the result's box. Uses the result's
  * projection center so the outline and box share coordinates; falls back to the outline's own
@@ -356,7 +375,11 @@ export function drawState(
     outline: rings.map(path).join(''),
     box: boxRing && path(boxRing),
     boxLines: lines.length
-      ? lines.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('')).join('')
+      ? lines.map((l, k) => ({
+          d: l.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join(''),
+          kind: k === 0 ? 'width' : 'height',
+          normal: lineNormal(l, k === 0 ? [0, -1] : [1, 0]),
+        }))
       : undefined,
     smallParts: partsWhere((b) => ext(b) < size * SMALL_PART),
     tinyParts: partsWhere((b, i) => marked.has(i) && ext(b) < size * DOT_PART),

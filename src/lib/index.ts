@@ -33,6 +33,7 @@ export {
   type DrawOptions,
   type SideKind,
   type SideTypes,
+  type BoxLine,
   type GapGeodesic,
   type Graticule,
   type StateDrawing,

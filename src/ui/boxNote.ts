@@ -206,8 +206,9 @@ function boxNoteText(
       if (box.type === 'widest' || !column)
         return (
           `${widthText} Box height is the state's full latitude span, measured along a meridian. ` +
-          `The box is a band that wide, centered on the state's land at every latitude, so it ` +
-          `holds the whole state; on the globe its area is exactly width × height.`
+          `The box is a band that wide, as straight as it can be while holding the whole state ` +
+          `(it moves sideways only where the land makes it); on the globe its area is exactly ` +
+          `width × height.`
         )
       const [λ, φa] = column[0]!
       const [, φb] = column[column.length - 1]!
@@ -230,8 +231,8 @@ function boxNoteText(
       return (
         `Box width is the widest straight line across this map between the state's outermost ` +
         `land, along ${rows} (the solid line); box height is the state's full extent at right ` +
-        `angles to it. The box is a band that wide, centered on the land in every row, so it ` +
-        `holds the whole state. ${caveat}`
+        `angles to it. The box is a band that wide, as straight as it can be while holding the ` +
+        `whole state. ${caveat}`
       )
     return (
       `Width is the widest straight line across this map between the state's outermost land, ` +
@@ -305,4 +306,34 @@ function boxNoteText(
     default:
       return `${sides}.`
   }
+}
+
+/**
+ * Hover tips for a widest box's measured lines, in the order of `box.lines` (the widest row, then
+ * for the variant without a box the longest column). Empty for other boxes.
+ */
+export function bandLineTips(
+  result: Pick<MetricResult, 'box' | 'details'>,
+  units: Units,
+): string[] {
+  const { box, details } = result
+  if (box?.kind !== 'band' || details.boxWidth === undefined) return []
+  const plain = (v: number, positive: string, negative: string) =>
+    `${Math.abs(v).toFixed(1)}°${v < 0 ? negative : positive}`
+  const wrap = (λ: number) => ((((λ + 180) % 360) + 360) % 360) - 180
+  const width = formatLength(details.boxWidth, units)
+  const height = formatLength(details.boxHeight ?? 0, units)
+  const column = box.lines[1]
+  if (box.flat)
+    return [
+      `Widest row: ${width} on this map`,
+      ...(column ? [`Tallest column: ${height} on this map`] : []),
+    ]
+  const φ = box.lines[0]![0]![1]
+  return [
+    `Widest at one latitude: ${width} along ${plain(φ, 'N', 'S')}`,
+    ...(column
+      ? [`Tallest at one longitude: ${height} along ${plain(wrap(column[0]![0]), 'E', 'W')}`]
+      : []),
+  ]
 }
