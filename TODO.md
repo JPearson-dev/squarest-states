@@ -46,7 +46,6 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 ## Later (from README, plus new ones)
 
 - [ ] Show in-line math using a math display library
-  - [ ] Also fix anything like "1 = fills it exactly." to be less short-hand like in the way it mixes english and math.
 - [ ] Consider option to show a view based on one state, maybe with a map-based picker and state name list as the two ways to navigate to the right state.
   - Leave out the one-line-of-symmetry box type and any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries").
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
@@ -73,3 +72,4 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - [ ] SEO: canonical pages per configuration
   - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
 - [ ] Use an elipsoid instead of a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
+- Any code quality cleanup passes
