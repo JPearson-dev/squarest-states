@@ -28,7 +28,11 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
   - [x] **Widest at one latitude**, a box type in every projection, with a variant that also takes the longest single meridian as height (aspect ratio only). See DECISIONS.md, "Widest at one latitude".
     - [ ] Rotated in 3D: pole 90° from the centroid, so the state sits on that pole's equator, with the compass direction as the one free parameter (a smooth one-dimensional search). Catch: aligned uses the real pole, which isn't one of those, so rotated could do worse than aligned for some states.
     - [ ] Compare rankings with the bounding box: one latitude sets the width, so a single peninsula or island can move a score a lot.
-  - [ ] Longest diagonal plus perpendicular length from middle? Probably show the two lines on the map, even though they're implied by the bounding box. Maybe use a "smart" version where this is only used when the resulting value is better than a square? This might not give much value.
+  - [ ] "Kite": Longest diagonal plus perpendicular length from the middle of it? Probably show the two lines on the map, even though they're implied by the bounding box. Maybe use a "smart" version where this is only used when the resulting value is better than a square? This might not give much value.
+    - Argument for: A quadrilateral is a square exactly when its diagonals are equal, at right angles, and cross at their midpoints. Kite builds a shape from those two lines and asks how close they are to equal. A square scores exactly 1, the same as it does under the bounding box. Counter: as currently defined, only the ends of the one line pass through "corners". The other one is forced to be perpendicular and cross halfway down the major line. So we are forcing 1.5 out of 3 parts of the test (we guarantee it is a midpoint for the major, but not for the minor line)
+    - Argument for: it doesn't rely on a concept of North and naturally uses great circles in both directions. It's fairly easy to implement.
+    - Argument against: The mid point can be over the water or simply outside the state. In this case, the line segment that is perpendicular to and would cross through the midpoint of the major line doesn't actually intersect it.
+    - Argument against: Small, distant points (like islands) can squeue the results. But that's more an argument for allowing the exclusion of outlying islands.
 
 ## 6. Content
 
