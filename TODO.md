@@ -13,7 +13,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 
 ## 5. Metric decisions (once rankings can be visualized)
 
-- [ ] Scoring for each border metric: |difference|, signed, or a circle-based comparison (circles are more efficient). Scoring and ranking may differ per metric.
+- [x] Scoring for each border metric: |difference|, signed, or a circle-based comparison (circles are more efficient). Scoring and ranking may differ per metric.
 - [x] Box types in 3D, chosen with a 3D-only option ("Box shape", or "Box type" beside "Box proportions"), each aligned or rotated. A quadrilateral with great-circle sides can't have four right angles on a sphere (its angles add up to more than 360°), so "rectangle" splits into several shapes (`src/lib/geometry/greatCircleBoxes.ts`, `latLongBox.ts`):
   - [x] Latitude and longitude lines: right angles, curved sides. Rotated, the lines are drawn around whichever pole gives the smallest area.
   - [x] Decide whether to limit how close the moved pole can get: no, the pole stays free, with a note above the list.
@@ -40,6 +40,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - [ ] Show in-line math using a math display library
   - [ ] Also fix anything like "1 = fills it exactly." to be less short-hand like in the way it mixes english and math.
 - [ ] Consider option to show a view based on one state, maybe with a map-based picker and state name list as the two ways to navigate to the right state.
+  - Leave out the one-line-of-symmetry box type and any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries").
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
 - [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
 - [ ] "Mainland only" option for multi-part states (largest part, or parts above an area threshold), e.g. for Michigan (?), Hawaii and island-heavy coastal states.
@@ -50,6 +51,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
 - [ ] A table with many rankings.
 - [ ] A curated home page of analyses.
+  - Same exclusions as the per-state view.
 - [ ] Metrics that need more theory: number of corners, linear sides, square corners.
 - [ ] Ideas: matching in/out area boxes, roundness/triangle-ness.
 - [ ] UI cleanup
@@ -61,3 +63,10 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - [ ] SEO: canonical pages per configuration
   - [ ] Also using pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
 - [ ] Use an elipsoid instead of a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
+
+### Bugs
+
+- [ ] Aspect ratio, sphere, one line of symmetry, any angle. Hawaii's expanding angles are close enough that they compete in the top left. There are mouse positions where they interfere and either one keeps opening part way while the other has a brief flash where its starts to expand. And others where they rapidly compete with each other and are both almost static blurs of showing or hiding the non-rounded digit.
+  - [ ] We should not limit it to one angle animating at a time.
+  - [ ] We should not limit how many can be open at once.
+  - [ ] May also want to figure out why the mouse apparently "falls through" to the other angle while one is opening. Something actively expanding under the mouse probably shouldn't stop expanding because it managed to move out from under the mouse.

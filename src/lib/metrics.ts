@@ -135,7 +135,8 @@ const BOX_SHAPE_PARAM: Param = {
   default: 'rectangle',
 }
 
-const BORDER_SCORING_PARAM: Param = {
+/** Not on any metric for now; see border-vs-square. */
+export const BORDER_SCORING_PARAM: Param = {
   kind: 'choice',
   key: 'scoring',
   label: 'Score as',
@@ -151,14 +152,15 @@ export const METRICS: readonly Metric[] = [
     id: 'aspect-ratio',
     name: 'Aspect ratio',
     description:
-      'min(width, height) / max(width, height) of the bounding box. 1 = equal width and height.',
+      'Ranks states by how close their bounding boxes are to equal width and height. 1 means they are exactly equal. min(width, height) / max(width, height)',
     higherIsBetter: true,
     params: [boxSidesParam(false), ORIENTATION_PARAM],
   },
   {
     id: 'bbox-fill',
     name: 'Bounding box fill',
-    description: 'Area of the state divided by the area of its bounding box. 1 = fills it exactly.',
+    description:
+      'Ranks states by how well they fill their bounding boxes. 1 means a state fills its box exactly. (state area) / (bounding box area)',
     higherIsBetter: true,
     params: [boxSidesParam(true), BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
@@ -166,15 +168,17 @@ export const METRICS: readonly Metric[] = [
     id: 'border-vs-square',
     name: 'Border length vs. ideal square',
     description:
-      'Border length compared with 4·√area, the border of a square with the same area. Distance: |border − 4√A| / 4√A (0 is best). Ratio: border / 4√A (lower is better; a circle scores ≈ 0.886). Very sensitive to coastline detail.',
+      'Ranks states by how close their border length is to the perimeter of a flat square with the state’s area. Very sensitive to coastline detail. Penalizes non-compactness, including spikes, wiggles, islands, and notches. This would benefit circles, more than squares, but there aren’t any states that are more compact than a square. 0 is best. |border length − 4√(area)| / 4√(area)',
     higherIsBetter: false,
-    params: [BORDER_SCORING_PARAM],
+    // Scored as distance only: no state's border is shorter than its square's, so distance and
+    // ratio rank the same. BORDER_SCORING_PARAM stays for metrics or shapes where they'd differ.
+    params: [],
   },
   {
     id: 'bbox-border-vs-square',
     name: 'Bounding box perimeter vs. ideal square',
     description:
-      '(2·width + 2·height − 4·√area) / 4·√area for the bounding box. 0 = a perfect square with no gaps.',
+      'Ranks states by how close their bounding box perimeter is to the perimeter of a flat square with the state’s area. 0 is best. (2·width + 2·height − 4√(area)) / 4√(area)',
     higherIsBetter: false,
     params: [boxSidesParam(false), ORIENTATION_PARAM],
   },
