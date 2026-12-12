@@ -23,7 +23,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
   - [x] Saccheri quadrilateral: right angles along its base, one line of symmetry.
   - [x] For aligned boxes in 3D, use globe values for area and perimeter
 - [ ] Sensitivity check: compute every metric at 1:500k, 1:5m and 1:20m (Census files, downloaded separately) and see whether the rankings change. Only border length is expected to move much.
-- [ ] Record the choices in DECISIONS.md, keeping rejected options available as parameters where they're still interesting.
+- [x] Record the choices in DECISIONS.md, keeping rejected options available as parameters where they're still interesting.
 - [ ] Additional metrics (are these actually metrics? It's almost more like a box type, shape, or definition) (name the two drop downs Box rectangularness and Box squareness?)
   - [ ] Use N/S length. Width is the widest E/W distance between land in the state at a single lattitude.
     - [ ] For aspect ratio, the box is drawn to touch those widest points and the calculation isn't affected.
@@ -48,6 +48,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - [ ] State Plane Coordinate System projection. This is the official flat representation of each state, but they can have multiple zones and be fiddly.
 - [ ] "Include water territory" boundary option.
   - [ ] Potentially multiple definitions available: ocean territory, ocean eez, great lakes, internal lakes and waterways
+  - [ ] We currently have metrics and projections. This might be a "border definitions" or similar kind of thing. Alternate map definition files could potentially be here, but probably not. With three categories of settings, it may make sense to put them in sidebar groups and allow them to be collapsed by group.
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
 - [ ] A table with many rankings.
 - [ ] A curated home page of analyses.

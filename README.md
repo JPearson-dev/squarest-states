@@ -40,15 +40,14 @@ Note: The convention for measuring areas is already to use flat sea-level area. 
 
 **Projection:**
 
-- 3d geometry
+- Sphere
 - Local per-state projection (Lambert azimuthal equal-area centered on each state)
 - Albers equal-area conic (standard US map)
 - Mercator
 - Equirectangular (raw lat/long)
+- Later: Spheroid(s)
 - Later: State Plane Coordinate System (each state's official projection; Lambert conformal conic or transverse Mercator depending on the state). More authentic than the generic local projection, but fiddlier: some states have several zones and the zone definitions need to be sourced.
-- More?
-  - Anything that peels like an orange will cause issues due to gaps and the choice of center.
-  - Some projections might need to allow changing where the projection places the "north" pole or where it is centered.
+- Anything that peels like an orange will cause issues due to gaps and the choice of center.
 
 **Boundary:**
 
@@ -73,12 +72,12 @@ Note: The convention for measuring areas is already to use flat sea-level area. 
 
 - Modular design
 
-**Initially:**
+**Initially:** DONE
 
 - Support a picker for metric and a picker for projection, and then any remaining inputs needed.
 - Assume land border
-- Show a ranked list of outputs. Optionally truncated to top 5 or 10.
-- Preferably, show relevant map quantities or outlines next to the result. Or else show it in a modal.
+- Show a ranked list of outputs
+- Show relevant map quantities or outlines next to the result. Or else show it in a modal.
 
 **Later:**
 
