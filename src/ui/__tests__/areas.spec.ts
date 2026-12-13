@@ -105,3 +105,34 @@ describe('areas', () => {
     expect(areaNote({ details: {} }, 'ground')).toBe('')
   })
 })
+
+describe('diagonal test tips', () => {
+  // Long 800 km, short 600 km; the short line crosses 40 km from the long line's midpoint.
+  const d = {
+    longLine: 800e3,
+    shortLine: 600e3,
+    diagonalLengths: 0.75,
+    longCrossing: 0.9,
+    shortCrossing: 0,
+    diagonalAverage: 1.65 / 3,
+  }
+  const tip = (key: string, map?: Set<string>) =>
+    detailRows(d, 'metric', undefined, map as never).find((r) => r.key === key)!.exact
+
+  it('shows each part as a calculation with the lengths it comes from', () => {
+    expect(tip('diagonalLengths')).toBe('0.750000 = 600 km ÷ 800 km\nShort line ÷ long line')
+    expect(tip('longCrossing')).toBe(
+      "0.900000 = 1 − 2 × 40 km ÷ 800 km\nThe short line crosses 40 km from the long line's midpoint; 800 km is the long line's full length",
+    )
+    expect(tip('shortCrossing')).toContain('stops before reaching the long line')
+    expect(tip('diagonalAverage')).toBe(
+      '0.550000 = (0.750000 + 0.900000 + 0.000000) ÷ 3\nThe arithmetic mean of the three parts',
+    )
+  })
+
+  it('says the lengths are on the map on flat maps', () => {
+    expect(tip('diagonalLengths', new Set(['longLine', 'shortLine']))).toMatch(
+      /\nLengths on the map$/,
+    )
+  })
+})

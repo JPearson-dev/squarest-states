@@ -140,6 +140,45 @@ function lengthTip(
   return onMap
 }
 
+/**
+ * Hover tip for a diagonal test part or their average: more digits and the calculation, with
+ * lengths someone can follow step by step. Where each line crosses the other comes back from the
+ * part itself (part = 1 − 2 × offset ÷ length); the clamped 0 of a short line that stops before
+ * the long one has no offset to show.
+ */
+function ratioTip(key: keyof ResultDetails, d: ResultDetails, onMap: boolean, units: Units) {
+  const v = d[key]!
+  const len = (m: number) => exactLength(m, units)
+  const lines = onMap ? '\nLengths on the map' : ''
+  const { longLine: long, shortLine: short } = d
+  if (key === 'diagonalAverage') {
+    const parts = [d.diagonalLengths, d.longCrossing, d.shortCrossing]
+    if (parts.some((p) => p === undefined)) return v.toFixed(6)
+    return (
+      `${v.toFixed(6)} = (${parts.map((p) => p!.toFixed(6)).join(' + ')}) ÷ 3` +
+      '\nThe arithmetic mean of the three parts'
+    )
+  }
+  if (long === undefined || short === undefined) return v.toFixed(6)
+  if (key === 'diagonalLengths')
+    return `${v.toFixed(6)} = ${len(short)} ÷ ${len(long)}\nShort line ÷ long line${lines}`
+  const [line, other, crossing] =
+    key === 'longCrossing'
+      ? [long, 'long', 'short']
+      : key === 'shortCrossing'
+        ? [short, 'short', 'long']
+        : []
+  if (line === undefined) return v.toFixed(6)
+  if (v === 0 && key === 'shortCrossing')
+    return `${v.toFixed(6)}\nThe short line stops before reaching the long line, so this part is 0`
+  const offset = ((1 - v) * line) / 2
+  return (
+    `${v.toFixed(6)} = 1 − 2 × ${len(offset)} ÷ ${len(line)}` +
+    `\nThe ${crossing} line crosses ${len(offset)} from the ${other} line's midpoint;` +
+    ` ${len(line)} is the ${other} line's full length${lines}`
+  )
+}
+
 /** What the result's area means, and what to compare it with. */
 export interface AreaContext {
   kind: 'ground' | 'near-ground' | 'map'
@@ -223,7 +262,7 @@ export function detailRows(
         kind === 'area'
           ? areaTip(v, isMap ? { ...area, kind: 'map' } : area, units)
           : kind === 'ratio'
-            ? v.toFixed(6)
+            ? ratioTip(key, d, map.has('longLine'), units)
             : lengthTip(key, v, isMap, globe, units),
       map: isMap,
       ranked: key === ranked,

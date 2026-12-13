@@ -348,7 +348,10 @@ const resultProjectionInfo = computed(() =>
     <a :href="BOUNDARY_SOURCE.url" target="_blank" rel="noopener">Source</a>. Lengths are shown to
     whole units or 3 significant figures, whichever is more precise, and areas to 3 significant
     figures; that's rounding for display, not the data's precision, and calculations use unrounded
-    values. Hover over or tap a value in a state's details to see it with more digits.
+    values. Hover over or tap a value in a state's details to see it with more digits. Not all
+    digits shown are significant. Extra digits are provided to: demonstrate that we aren't rounding
+    between calculations, allow someone to check when similar numbers aren't exactly the same, aid
+    anyone trying to reproduce our calculations, and make the UI look nicer.
   </footer>
 </template>
 
