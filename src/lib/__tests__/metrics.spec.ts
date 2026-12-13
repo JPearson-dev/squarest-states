@@ -21,7 +21,7 @@ import {
 } from '../metrics'
 import { globeLengths } from '../globeLengths'
 import { rank, unavailable } from '../ranking'
-import type { ComputeContext, MetricId, ProjectionId, StateBoundary } from '../types'
+import type { ComputeContext, MetricId, ProjectionId, ResultBox, StateBoundary } from '../types'
 
 /** A synthetic "state" that's a lat/long box, small and near the equator so it's nearly square. */
 const box = (code: string, lonSpan: number, latSpan: number): StateBoundary => ({
@@ -101,6 +101,29 @@ describe('metrics on real states', () => {
   )
   const cache = new MeasureCache()
   const co = boundaries.find((b) => b.state.code === 'CO')!
+
+  it("keeps square lat/long boxes on their own side of a moved pole (Massachusetts' folded)", () => {
+    const ma = boundaries.filter((b) => b.state.code === 'MA')
+    const square = { boxType: 'bounds', orientation: 'rotated', boxShape: 'square' }
+    const [r] = computeMetric('bbox-fill', ma, ctx('geodesic', square), cache)
+    const box = r!.box as Extract<ResultBox, { kind: 'lonlat' }>
+    expect(box.pole).toBeDefined()
+    expect(box.pole!.latRange[1]).toBeLessThanOrEqual(90)
+  })
+
+  it('never turns a flat widest box to a larger one than aligned, measured on the full outline', () => {
+    for (const boxType of ['widest', 'widest-both']) {
+      const run = (orientation: string) =>
+        computeMetric('aspect-ratio', boundaries, ctx('mercator', { boxType, orientation }), cache)
+      const [aligned, turned] = [run('aligned'), run('rotated')]
+      turned.forEach((r, i) => {
+        const [a, t] = [aligned[i]!.details, r.details]
+        expect(t.boxWidth! * t.boxHeight!).toBeLessThanOrEqual(
+          a.boxWidth! * a.boxHeight! * (1 + 1e-12),
+        )
+      })
+    }
+  }, 30000)
 
   it('equirectangular centered on the state keeps total area within 0.2% (Alaska 1.5%)', () => {
     const geo = computeMetric('bbox-fill', boundaries, ctx('geodesic'), cache)

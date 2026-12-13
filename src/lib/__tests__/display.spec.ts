@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MultiPolygon } from 'geojson'
 import { computeMetric } from '../metrics'
-import { drawContext, drawState, formatAngle, thin } from '../display'
+import { drawContext, drawState, formatAngle, gapLobes, thin } from '../display'
+import { geoArea } from 'd3-geo'
 import { rewindForD3 } from '../boundaries/normalize'
 import type { ProjectionId, StateBoundary } from '../types'
 
@@ -432,5 +433,32 @@ describe('drawContext', () => {
     const ri = drawContext(outlines, 'RI', none, 'albers', {})!
     expect(viewWidth(ri)).toBeLessThan(viewWidth(co) / 2)
     expect(drawContext(outlines, 'XX', none, 'albers', {})).toBeUndefined()
+  })
+})
+
+describe('gapLobes', () => {
+  it('splits a side that crosses its geodesic into a lobe on each side', () => {
+    // From (0, 0) to (10, 0), one degree north then one south of the equator.
+    const side = Array.from({ length: 65 }, (_, k): [number, number] => [
+      (10 * k) / 64,
+      Math.sin((2 * Math.PI * k) / 64),
+    ])
+    const lobes = gapLobes(side)
+    expect(lobes).toHaveLength(2)
+    const areas = lobes.map((l) => {
+      const a = geoArea({ type: 'Polygon', coordinates: [[...l, l[0]!]] })
+      return Math.min(a, 4 * Math.PI - a)
+    })
+    // Equal lobes, each about 2/π of a 5° × 1° box; one ring would give their difference, 0.
+    expect(areas[0]! / areas[1]!).toBeCloseTo(1, 3)
+    expect(areas[0]! / (((5 * 1 * 2) / Math.PI) * (Math.PI / 180) ** 2)).toBeCloseTo(1, 2)
+  })
+
+  it('leaves a side that stays on one side whole', () => {
+    const side = Array.from({ length: 33 }, (_, k): [number, number] => [
+      (10 * k) / 32,
+      Math.sin((Math.PI * k) / 32),
+    ])
+    expect(gapLobes(side)).toHaveLength(1)
   })
 })

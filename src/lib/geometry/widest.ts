@@ -347,7 +347,9 @@ const rotate = ([x, y]: Point, c: number, s: number): Point => [x * c - y * s, x
 /**
  * A flat map's box with rows at any angle: the angle giving the band (or, for `both`, the width ×
  * height rectangle) the smallest area. Searched on simplified outlines (within 1/200 of the
- * state's size for a grid of 3° steps, 1/1,000 to refine), then measured on the full one. Returns the box in map coordinates and the angle of its rows (radians).
+ * state's size for a grid of 3° steps, 1/1,000 to refine), then measured on the full one and
+ * kept only if it beats the aligned box there, so turning never scores worse. Returns the box in
+ * map coordinates and the angle of its rows (radians).
  */
 export function rotatedWidestBox(
   rings: readonly Ring[],
@@ -380,21 +382,30 @@ export function rotatedWidestBox(
     const b = at(shape, angle)
     return b.width * b.height
   }
-  // Rows at θ and θ + 180° are the same rows.
-  const steps = 60
-  const step = Math.PI / steps
+  // Rows at θ and θ + 180° are the same rows; with columns measured too, θ + 90° swaps rows and
+  // columns, so the product repeats every 90°.
+  const step = Math.PI / 60
+  const steps = both ? 30 : 60
   let best = { x: 0, value: Infinity }
   for (let i = 0; i < steps; i++) {
     const value = area(coarse)(i * step)
     if (value < best.value) best = { x: i * step, value }
   }
   const refined = golden(area(medium), best.x - step, best.x + step, 12)
-  const angle = refined.value < area(medium)(best.x) ? refined.x : best.x
-  const [c, s] = [Math.cos(-angle), Math.sin(-angle)]
-  const box = widestBox(
-    rings.map((r) => r.map((p) => rotate(p, c, s))),
-    { both },
-  )
+  let angle = refined.value < area(medium)(best.x) ? refined.x : best.x
+  const full = (angle: number) => {
+    const [c, s] = [Math.cos(-angle), Math.sin(-angle)]
+    return widestBox(
+      rings.map((r) => r.map((p) => rotate(p, c, s))),
+      { both },
+    )
+  }
+  // The search ran on simplified outlines; on the full one, aligned may still do better.
+  const turned = full(angle)
+  const aligned = angle === 0 ? turned : full(0)
+  const keep = turned.width * turned.height < aligned.width * aligned.height
+  const box = keep ? turned : aligned
+  if (!keep) angle = 0
   const [cb, sb] = [Math.cos(angle), Math.sin(angle)]
   const back = (p: Point) => rotate(p, cb, sb)
   return {

@@ -117,6 +117,22 @@ describe('greatCircleBox', () => {
     for (const i of right) expect(deg[i]).toBeCloseTo(90, 3)
   })
 
+  it("puts a trapezoid's center where its bimedians cross", () => {
+    const { pts } = gnomonicPolygon(center, 25 * RAD, cases[2]!.corners)
+    const b = greatCircleBox(pts, [-99, 40.5], { sides: 'trapezoid', rotated: true })
+    const c = b.corners.map(toVec)
+    const mid = (i: number) => normalize(add(c[i]!, c[(i + 1) % 4]!))
+    const c0 = toVec(b.center)
+    // On the great circle through each pair of opposite sides' midpoints.
+    for (const [i, j] of [
+      [3, 1],
+      [0, 2],
+    ] as const) {
+      const n = normalize(cross(mid(i), mid(j)))
+      expect(Math.abs(c0[0] * n[0] + c0[1] * n[1] + c0[2] * n[2])).toBeLessThan(1e-9)
+    }
+  })
+
   it('measures a rectangle along its lines of symmetry, width closer to east–west', () => {
     const { pts } = gnomonicPolygon(center, 60 * RAD, cases[0]!.corners)
     const b = greatCircleBox(pts, center, { sides: 'rectangle', rotated: true })

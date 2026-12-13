@@ -117,7 +117,13 @@ function extentAround(
     if (z < z0) z0 = z
     if (z > z1) z1 = z
   }
-  return { P, b1, b2, lon: [lon0, lon1], lat: [Math.asin(z0), Math.asin(Math.min(1, z1))] }
+  return {
+    P,
+    b1,
+    b2,
+    lon: [lon0, lon1],
+    lat: [Math.asin(Math.max(-1, z0)), Math.asin(Math.min(1, z1))],
+  }
 }
 
 /** The box for an extent, squared if asked by widening its shorter side about its center. */
@@ -133,6 +139,10 @@ function boxOf(x: Extent, square: boolean) {
   }
   const lonSpan = lon1 - lon0
   return {
+    // Squaring widens about the center, which near a pole can carry a side past it (the box
+    // would fold over the pole) or the longitudes to 180° or more around it, which unsquared boxes
+    // never reach (see `extentAround`) and drawing relies on. Only moved poles get that close.
+    valid: lat0 >= -Math.PI / 2 && lat1 <= Math.PI / 2 && lonSpan < Math.PI,
     lon: [lon0, lon1] as [number, number],
     lat: [lat0, lat1] as [number, number],
     lonSpan,
@@ -187,6 +197,7 @@ export function latLongBox(
     const value = (x: Extent | undefined) => {
       if (!x) return Infinity
       const b = boxOf(x, square)
+      if (!b.valid) return Infinity
       return square ? b.along : b.area
     }
     // Pole at distance d from c0 in direction β (from east toward north); P and −P give the same

@@ -29,6 +29,7 @@ import { gridGolden, gridNelderMead } from './optimize'
 import type { Point } from './planar'
 import {
   add,
+  cross,
   cornerAngles,
   distance,
   dot,
@@ -223,8 +224,10 @@ function fitTrapezoid(hull: readonly Vec[], f: Frame): Corners {
   )
   let best: { corners: Corners; area: number } | undefined
   for (const { a, b } of legs.slice(Math.max(0, flat - 2), flat + 3)) {
-    const w0 = Math.max(0, a + b * v0)
-    const w1 = Math.max(0, a + b * v1)
+    // A base of zero width (a point exactly on the axis at the end, and the leg through it) would
+    // give two identical corners and no angle between them; a tiny base keeps the corners apart.
+    const w0 = Math.max(1e-12, a + b * v0)
+    const w1 = Math.max(1e-12, a + b * v1)
     const corners: Corners = [
       fromGnomonic(f, -w0, v0),
       fromGnomonic(f, w0, v0),
@@ -409,8 +412,12 @@ function hullOf(
 function describe(corners: Corners, sides: GreatCircleSides, nearLon: number): GreatCircleBox {
   const angles = cornerAngles(corners)
   const lengths = sideLengths(corners)
-  const center = normalize(corners.reduce((s, c) => add(s, c), [0, 0, 0] as Vec))
   const m = corners.map((c, i) => midpoint(c, corners[(i + 1) % 4]!))
+  // Where the bimedians cross: their great circles meet at two opposite points, so take the one
+  // on the box's side (near the corners' mean, which is the crossing only for symmetric boxes).
+  const mean = normalize(corners.reduce((s, c) => add(s, c), [0, 0, 0] as Vec))
+  const crossing = normalize(cross(cross(m[3]!, m[1]!), cross(m[0]!, m[2]!)))
+  const center = dot(crossing, mean) < 0 ? add([0, 0, 0], crossing, -1) : crossing
   // Bimedian A joins the midpoints of sides 3 and 1, so it runs alongside sides 0 and 2.
   const a = distance(m[3]!, m[1]!)
   const b = distance(m[0]!, m[2]!)

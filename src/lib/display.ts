@@ -445,7 +445,8 @@ function boxCorners(
       }
       let merged = false
       if (corners.length < all.length && all.length - corners.length === 1) {
-        // A merged corner: the angle between its sides on the globe.
+        // A merged corner: the angle between its sides on the globe. At a pole it's the box's
+        // longitude span, under 180° (see `boxOf` in latLongBox.ts), so acos's range suffices.
         const prev = corners[(k + corners.length - 1) % corners.length]!.i
         const next = corners[(k + 1) % corners.length]!.i
         merged = all.some((c, m) => m !== i && same(c.at, at))
@@ -517,8 +518,12 @@ function sideTypes(
     const vb = toVec(pts[SIDE_SAMPLES]!)
     const plane = normalize(cross(va, vb))
     const off = Math.max(...pts.map((p) => Math.abs(dot(toVec(p), plane))))
+    // Longitudes relative to the first point's: invert() wraps them to ±180°, so a side on the
+    // antimeridian would otherwise jump between −180° and 180°.
+    const rel = (p: [number, number], i: 0 | 1) =>
+      i ? p[1] : ((((p[0] - pts[0]![0] + 180) % 360) + 360) % 360) - 180
     const spread = (i: 0 | 1) =>
-      Math.max(...pts.map((p) => p[i])) - Math.min(...pts.map((p) => p[i]))
+      Math.max(...pts.map((p) => rel(p, i))) - Math.min(...pts.map((p) => rel(p, i)))
     // Within a millionth of the side's length of the great circle: a geodesic.
     if (off < distance(va, vb) * 1e-6) return spread(0) < 1e-6 ? 'meridian' : 'geodesic'
     if (spread(1) < 1e-6) return 'parallel'
@@ -536,7 +541,8 @@ function sideTypes(
       }
       return pts
     }
-    // A circle around the box's pole: turn a about the pole until it reaches b.
+    // A circle around the box's pole: turn a about the pole until it reaches b, the short way
+    // round, as lat/long boxes span under 180° of longitude (see `boxOf` in latLongBox.ts).
     const P = box.kind === 'lonlat' && box.pole ? toVec(box.pole.at) : ([0, 0, 1] as Vec)
     const [va, vb] = [toVec(a), toVec(b)]
     const [pa, pb] = [add(va, P, -dot(va, P)), add(vb, P, -dot(vb, P))]
@@ -584,20 +590,23 @@ function sideTypes(
       const geo: [number, number][] = []
       for (let k = 0; k <= GAP_SAMPLES; k++) geo.push(along(k / GAP_SAMPLES) as [number, number])
       const side = alongSide(i, a, b)
-      // The gap: out along the side, back along the geodesic.
-      const ring = [...side, ...geo.slice(0, -1).reverse()]
-      const sphere = geoArea({ type: 'Polygon', coordinates: [[...ring, ring[0]!]] })
+      // A side can cross its geodesic (straight lines on an Albers map can), leaving a lobe on
+      // each side of it; the gap is their total, not the difference a single ring would give.
+      const lobes = gapLobes(side)
+      const sphere = lobes.reduce((sum, lobe) => {
+        const a = geoArea({ type: 'Polygon', coordinates: [[...lobe, lobe[0]!]] })
+        return sum + Math.min(a, 4 * Math.PI - a)
+      }, 0)
       const geoXY = project(proj, geo)
       const sideXY =
         box.kind === 'planar'
           ? [box.corners[i]!, box.corners[(i + 1) % corners.length]!]
           : project(proj, side)
       const flat = [...sideXY, ...geoXY.slice(0, -1).reverse()]
-      let shoelace = 0
-      flat.forEach((p, k) => {
-        const q = flat[(k + 1) % flat.length]!
-        shoelace += p[0] * q[1] - q[0] * p[1]
-      })
+      const mapArea = lobes.reduce(
+        (sum, lobe) => sum + Math.abs(shoelace(project(proj, lobe))) / 2,
+        0,
+      )
       // Away from the box: the side of the chord facing away from the corners' center.
       const [pa, pb] = [projected[i]!, projected[(i + 1) % corners.length]!]
       const len = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1
@@ -609,13 +618,63 @@ function sideTypes(
         line: pathOf(geoXY),
         side: pathOf(sideXY),
         gap: pathOf(flat, true),
-        area: Math.min(sphere, 4 * Math.PI - sphere) * EARTH_RADIUS_M ** 2,
-        mapArea: box.kind === 'planar' ? (Math.abs(shoelace) / 2) * EARTH_RADIUS_M ** 2 : undefined,
+        area: sphere * EARTH_RADIUS_M ** 2,
+        mapArea: box.kind === 'planar' ? mapArea * EARTH_RADIUS_M ** 2 : undefined,
         outward: normal,
       })
     }
   })
   return { sides, geodesics }
+}
+
+/** Twice the signed area of a closed polygon (the last point joins the first). */
+function shoelace(ring: readonly Point[]): number {
+  let sum = 0
+  ring.forEach((p, k) => {
+    const q = ring[(k + 1) % ring.length]!
+    sum += p[0] * q[1] - q[0] * p[1]
+  })
+  return sum
+}
+
+/**
+ * The gap between a side (sampled from end to end, [lon, lat]) and the geodesic joining its ends,
+ * as one ring per lobe: split where the side crosses the geodesic's great circle, each piece
+ * closed back along the geodesic.
+ */
+export function gapLobes(side: readonly [number, number][]): [number, number][][] {
+  const vs = side.map(toVec)
+  const plane = normalize(cross(vs[0]!, vs[vs.length - 1]!))
+  const off = vs.map((v) => dot(v, plane))
+  const max = Math.max(...off.map(Math.abs))
+  // Ignore wobble at rounding level (the ends sit on the plane).
+  const sign = (k: number) => (Math.abs(off[k]!) <= max * 1e-6 ? 0 : Math.sign(off[k]!))
+  const cuts: { k: number; at: [number, number] }[] = [{ k: 0, at: side[0]! }]
+  let last = 0
+  for (let k = 1; k < side.length - 1; k++) {
+    const s = sign(k)
+    if (!s) continue
+    if (last && s !== last) {
+      // Between the previous signed sample and this one: where the offset is zero.
+      let j = k - 1
+      while (!sign(j)) j--
+      const t = off[j]! / (off[j]! - off[k]!)
+      const v = normalize(add(add([0, 0, 0], vs[j]!, 1 - t), vs[k]!, t))
+      cuts.push({ k, at: toLonLat(v, side[j]![0]) })
+    }
+    last = s
+  }
+  cuts.push({ k: side.length - 1, at: side[side.length - 1]! })
+  const lobes: [number, number][][] = []
+  for (let c = 1; c < cuts.length; c++) {
+    const [from, to] = [cuts[c - 1]!, cuts[c]!]
+    const along: [number, number][] = [from.at, ...side.slice(from.k + 1, to.k), to.at]
+    const back = geoInterpolate(to.at, from.at)
+    const geo: [number, number][] = []
+    for (let k = 1; k < GAP_SAMPLES; k++) geo.push(back(k / GAP_SAMPLES) as [number, number])
+    lobes.push([...along, ...geo])
+  }
+  return lobes
 }
 
 /** Angles this close to 90° (labeled 90.0°) get a right-angle mark instead of an arc. */
@@ -676,6 +735,7 @@ function angleLabels(
         `M${pt(along(u, r))}L${pt([at[0] + (u[0] + v[0]) * r, at[1] + (u[1] + v[1]) * r])}L${pt(along(v, r))}`,
       )
     } else {
+      // Boxes are convex, so every corner is under 180° and the arc is the small one.
       const sweep = u[0] * v[1] - u[1] * v[0] > 0 ? 1 : 0
       marks.push(
         `M${pt(along(u, radius))}A${n(radius)} ${n(radius)} 0 0 ${sweep} ${pt(along(v, radius))}`,
