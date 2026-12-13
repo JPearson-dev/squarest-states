@@ -47,15 +47,6 @@ function projectionLabel(p: Projection, values: ParamValues): string {
 const emit = defineEmits<{ close: [] }>()
 
 /**
- * Which of several shown scores the ranking uses (the diagonal test shows its three parts and
- * their average): the one equal to the score, the average first where they tie.
- */
-function rankedKey(r: MetricResult): keyof MetricResult['details'] | undefined {
-  const keys = ['diagonalAverage', 'diagonalLengths', 'longCrossing', 'shortCrossing'] as const
-  return keys.find((k) => r.details[k] !== undefined && r.details[k] === r.score)
-}
-
-/**
  * Why corner and side labels don't apply to this result, if they don't: it has no box, or its box
  * is a widest box's band, which has no corners or straight sides.
  */
@@ -64,6 +55,12 @@ function boxLabelsMoot(r: MetricResult): string | undefined {
     return 'no box'
   if (r.box.kind === 'band') return 'none on this box'
   return undefined
+}
+
+/** What's drawn over the outline, for the note on where drawings come from. */
+function drawnOver(r: MetricResult): 'box' | 'lines' | undefined {
+  if (!r.box) return undefined
+  return r.box.kind === 'lines' || (r.box.kind === 'band' && !r.box.ring) ? 'lines' : 'box'
 }
 
 const globeContext = (r: MetricResult) => ({
@@ -139,14 +136,36 @@ watch(
   { flush: 'post' },
 )
 
-/** Close when clicking the backdrop (the dialog element itself, outside its content). */
+/**
+ * Close when clicking the backdrop (the dialog element itself, outside its content): only when
+ * the press started there too, so selecting text and letting go past the content doesn't close it.
+ */
+let pressedBackdrop = false
+function onDialogPointerDown(e: PointerEvent) {
+  pressedBackdrop = e.target === dialog.value
+}
 function onClick(e: MouseEvent) {
-  if (e.target === dialog.value) emit('close')
+  if (pressedBackdrop && e.target === dialog.value) emit('close')
+  pressedBackdrop = false
+}
+/**
+ * The dialog closed natively (Escape, or the watch above). After a close we asked for, the result
+ * is already gone, so this doesn't ask again.
+ */
+function onClose() {
+  if (props.result) emit('close')
 }
 </script>
 
 <template>
-  <dialog ref="dialog" class="detail" @close="emit('close')" @cancel="onCancel" @click="onClick">
+  <dialog
+    ref="dialog"
+    class="detail"
+    @close="onClose"
+    @cancel="onCancel"
+    @pointerdown="onDialogPointerDown"
+    @click="onClick"
+  >
     <div v-if="result" class="content">
       <header>
         <h2>
@@ -236,7 +255,7 @@ function onClick(e: MouseEvent) {
               areaContext(result),
               mapValuesOf(result, projectionInfo.id, projectionParams),
               globeContext(result),
-              rankedKey(result),
+              result.ranked,
             )"
             :key="row.label"
           >
@@ -280,9 +299,12 @@ function onClick(e: MouseEvent) {
           >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the
           matching lengths on the globe.
         </template>
-        The outline and {{ result.box?.kind === 'lines' ? 'lines' : 'box' }} both come from the
-        1:500k data<template v-if="projectionInfo.id === 'geodesic'"
-          >; 3D has no flat map, so they're drawn in the local projection</template
+        <template v-if="drawnOver(result)"
+          >The outline and {{ drawnOver(result) }} both come from</template
+        ><template v-else>The outline comes from</template> the 1:500k data<template
+          v-if="projectionInfo.id === 'geodesic'"
+          >; 3D has no flat map, so {{ drawnOver(result) ? "they're" : "it's" }} drawn in the local
+          projection</template
         >.<template v-if="drawing?.markers.length">
           Dotted gray circles mark remote islands hard to see at this scale.</template
         >

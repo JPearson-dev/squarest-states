@@ -338,6 +338,10 @@ describe('metrics on real states', () => {
     }
     const byPart = run('longCrossing')
     byPart.forEach((r, i) => expect(r.score).toBe(avg[i]!.details.longCrossing))
+    // Each result says which detail it ranks by, rather than leaving it to be guessed by value.
+    expect(avg.every((r) => r.ranked === 'diagonalAverage')).toBe(true)
+    expect(byPart.every((r) => r.ranked === 'longCrossing')).toBe(true)
+    expect(run('lengths')[0]!.ranked).toBe('diagonalLengths')
     // New Mexico's lines are nearly a square's diagonals.
     const nm = avg.find((r) => r.state.code === 'NM')!
     expect(nm.score!).toBeGreaterThan(0.9)

@@ -362,7 +362,14 @@ export function carryParams(defs: readonly Param[], previous: ParamValues): Para
 }
 
 type Scored =
-  { score: number; details: ResultDetails; box?: { shape: ResultBox } } | { unavailable: string }
+  | {
+      score: number
+      details: ResultDetails
+      box?: { shape: ResultBox }
+      /** The detail the score is, where several are shown (see `MetricResult.ranked`). */
+      ranked?: keyof ResultDetails
+    }
+  | { unavailable: string }
 
 const boxDetails = (b: MeasuredBox): ResultDetails => ({ boxWidth: b.width, boxHeight: b.height })
 
@@ -397,8 +404,15 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
     const parts = diagonalParts(d)
     const average = (parts.lengths + parts.longCrossing + parts.shortCrossing) / 3
     const chosen = p.diagonalScore as keyof typeof parts | 'average' | undefined
+    const part = chosen && chosen !== 'average' && chosen in parts ? chosen : undefined
+    const RANKED = {
+      lengths: 'diagonalLengths',
+      longCrossing: 'longCrossing',
+      shortCrossing: 'shortCrossing',
+    } as const
     return {
-      score: chosen && chosen !== 'average' && chosen in parts ? parts[chosen] : average,
+      score: part ? parts[part] : average,
+      ranked: part ? RANKED[part] : 'diagonalAverage',
       details: {
         area: m.area,
         longLine: d.long,
@@ -464,6 +478,7 @@ export function computeMetric(
       details: r.details,
       center: measured.center,
       box: r.box?.shape,
+      ...(r.ranked && { ranked: r.ranked }),
       ...areas,
     }
   })

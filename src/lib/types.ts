@@ -212,6 +212,8 @@ export type MetricResult = {
   /** [lon, lat] the state's projection is centered on (see `makeProjection`); for drawing. */
   center?: [number, number]
   box?: ResultBox
+  /** Which of several shown details the score is (the diagonal test's parts and average). */
+  ranked?: keyof ResultDetails
   /**
    * The state's area on the globe, m², whatever the projection: what `details.area` should be
    * compared with in projections whose areas aren't true (see `areaKind`).
