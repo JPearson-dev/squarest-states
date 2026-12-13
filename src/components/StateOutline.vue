@@ -83,7 +83,8 @@ watch(
 /** Moves every label toward open (hovered) or closed, until all have arrived. */
 let last = 0
 function step(now: number) {
-  const d = (now - last) / ANIM_MS
+  // A frame's timestamp is when the frame started, which can be before `last` on the first one.
+  const d = Math.max(0, now - last) / ANIM_MS
   last = now
   let moving = false
   progress.value = progress.value.map((p, i) => {
@@ -179,6 +180,16 @@ function trackLine(line: BoxLine, i: number, e: PointerEvent) {
   const text = props.lineTips?.[i]
   if (text) tipAt.value = { outward: line.normal, text, x: e.clientX, y: e.clientY }
 }
+// A line that goes away under a still pointer (its setting toggled from the keyboard, the full
+// outline swapped in) never sends pointerleave, so its tip would stay up.
+watch(
+  () => props.drawing,
+  () => (tipAt.value = undefined),
+)
+/** The tip element, and how far it's moved to keep it on screen (see the watch below). */
+const tipEl = ref<HTMLElement>()
+const nudge = ref({ x: 0, y: 0 })
+const TIP_MARGIN = 8
 const tip = computed(() => {
   const v = tipAt.value
   if (!v) return undefined
@@ -189,10 +200,36 @@ const tip = computed(() => {
     ? `translate(-50%, ${oy < 0 ? '-100%' : '0'})`
     : `translate(${ox < 0 ? '-100%' : '0'}, -50%)`
   return {
-    style: { left: `${v.x + ox * off}px`, top: `${v.y + oy * off}px`, transform },
+    style: {
+      left: `${v.x + ox * off + nudge.value.x}px`,
+      top: `${v.y + oy * off + nudge.value.y}px`,
+      transform,
+    },
     text: v.text,
   }
 })
+// Keep the tip on screen, like HoverTip. It's measured where it's drawn, so the last nudge is
+// taken off to find where it would be without one.
+watch(
+  tipAt,
+  (v) => {
+    const el = tipEl.value
+    if (!v || !el) return (nudge.value = { x: 0, y: 0 })
+    const r = el.getBoundingClientRect()
+    const shift = (lo: number, size: number, max: number) =>
+      lo < TIP_MARGIN
+        ? TIP_MARGIN - lo
+        : lo + size > max - TIP_MARGIN
+          ? Math.max(TIP_MARGIN - lo, max - TIP_MARGIN - (lo + size))
+          : 0
+    const next = {
+      x: shift(r.left - nudge.value.x, r.width, innerWidth),
+      y: shift(r.top - nudge.value.y, r.height, innerHeight),
+    }
+    if (next.x !== nudge.value.x || next.y !== nudge.value.y) nudge.value = next
+  },
+  { flush: 'post' },
+)
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 const gridClipId = `graticule-${id}`
 const shapeClipId = `shape-${id}`
@@ -342,7 +379,7 @@ const angleClipId = `angle-${id}`
       </g>
     </g>
   </svg>
-  <div v-if="tip" class="gap-tip" :style="tip.style">{{ tip.text }}</div>
+  <div v-if="tip" ref="tipEl" class="gap-tip" :style="tip.style">{{ tip.text }}</div>
 </template>
 
 <style scoped>
@@ -508,6 +545,9 @@ circle {
   white-space: pre-line;
   position: fixed;
   z-index: 10;
+  /* Its own width, not squeezed into the space right of the pointer, so the nudge keeps it whole
+     on screen. */
+  width: max-content;
   max-width: min(18rem, calc(100vw - 16px));
   padding: 0.3rem 0.5rem;
   border-radius: 4px;

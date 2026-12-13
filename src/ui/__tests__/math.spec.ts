@@ -37,7 +37,7 @@ describe('renderMath', () => {
   })
 
   it('throws on bad LaTeX rather than showing it raw', () => {
-    expect(() => renderMath(String.raw`\frac{1}`)).toThrow()
+    expect(() => renderMath(String.raw`\frac{1}`)).toThrow(/KaTeX parse error/)
   })
 
   it('splits tips into text and $…$ math', () => {

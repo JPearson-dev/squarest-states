@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bandLineTips, boxNote as boxNoteParts, dms } from '../boxNote'
+import { bandLineTips, boxNote as boxNoteParts, compassSide, dms } from '../boxNote'
 
 /** The note's text, joined. */
 const boxNote = (...args: Parameters<typeof boxNoteParts>) =>
@@ -279,5 +279,16 @@ describe('the diagonal test', () => {
     const [long, short] = bandLineTips({ box: lines(1.4, true), details }, 'metric')
     expect(long).toBe('Long line: 800 km on this map, between the two farthest points')
     expect(short).toContain('Stops before reaching the long line')
+  })
+})
+
+describe('compassSide', () => {
+  it('names the side by the direction from the center to its midpoint', () => {
+    const c: [number, number] = [-100, 40]
+    expect(compassSide(c, [-101, 39], [-99, 39])).toBe('south')
+    expect(compassSide(c, [-101, 41], [-99, 41])).toBe('north')
+    // A base facing west: its corners' latitudes straddle the center's.
+    expect(compassSide(c, [-102, 39.2], [-102, 40.9])).toBe('west')
+    expect(compassSide(c, [-98, 40.9], [-98, 39.2])).toBe('east')
   })
 })

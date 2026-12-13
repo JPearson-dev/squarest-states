@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script lang="ts">
 /**
  * Inline text with a custom tooltip: opens 0.1 s after hover (native `title` tips are slow and
  * inconsistent), on keyboard focus, or pinned open by a click or tap. Escape, or a click
@@ -10,6 +10,15 @@
  * after another, and moving from one to the next opens it without the delay. A pinned tip takes
  * the pointer, so its text can be selected and copied.
  */
+
+/**
+ * When a hovered (unpinned) tip last closed, shared by every tip: module scope, as `<script setup>`
+ * runs once per tip.
+ */
+let lastClosed = 0
+</script>
+
+<script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { mathSegments, renderMath } from '@/ui/math'
 
@@ -24,9 +33,6 @@ const SHOW_DELAY_MS = 100
 /** A tip opening this soon after another closed skips the delay (moving between tips). */
 const WARM_MS = 300
 const MARGIN = 8
-/** When a hovered (unpinned) tip last closed, shared by every tip. */
-let lastClosed = 0
-
 const id = useId()
 const anchor = ref<HTMLElement>()
 const bubble = ref<HTMLElement>()

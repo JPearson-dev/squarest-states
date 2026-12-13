@@ -48,7 +48,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 
 ### Style and Polish
 
-- [ ] Show in-line math using a math display library
+- [x] Show in-line math using a math display library
 - [ ] Option to view a state's extent on an interactive 3d globe (see README)
 - [ ] Option to reproject a flat projection's bounding box back onto the globe (inverse-project its corners, densifying the edges) to show and measure how much the "rectangle" bends or distorts in 3D. Possibly mostly noise, but useful for seeing projection effects. Partly done: the detail view's tips give the box's middle lines, sides and perimeter on the globe (`src/lib/globeLengths.ts`); drawing the reprojected box on a globe view is still open.
 - [ ] UI cleanup

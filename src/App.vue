@@ -326,7 +326,7 @@ const resultProjectionInfo = computed(() =>
     :result="selected || undefined"
     :drawing="selectedDrawing"
     :context="contextDrawing"
-    :metric="metric"
+    :metric="resultMetric?.metric ?? metric"
     :projection-info="resultProjectionInfo"
     :projection-params="resultProjection?.projectionParams ?? projectionParams"
     v-model:graticule="showGraticule"

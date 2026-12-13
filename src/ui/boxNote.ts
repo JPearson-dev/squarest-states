@@ -82,6 +82,32 @@ export function isRotated(corners: readonly [number, number][]): boolean {
 }
 
 /**
+ * Which side of a box a side is on, by compass: the direction from the box's center to the side's
+ * midpoint (initial great-circle bearing), to the nearest of north, east, south and west. Points
+ * are [lon, lat] degrees.
+ */
+export function compassSide(
+  center: [number, number],
+  a: [number, number],
+  b: [number, number],
+): 'north' | 'east' | 'south' | 'west' {
+  const vec = ([λ, φ]: [number, number]) => {
+    const [l, p] = [λ * RAD, φ * RAD]
+    return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]
+  }
+  const [va, vb] = [vec(a), vec(b)]
+  const [x, y, z] = [va[0]! + vb[0]!, va[1]! + vb[1]!, va[2]! + vb[2]!]
+  const [λ2, φ2] = [Math.atan2(y, x), Math.atan2(z, Math.hypot(x, y))]
+  const [λ1, φ1] = [center[0] * RAD, center[1] * RAD]
+  const bearing = Math.atan2(
+    Math.sin(λ2 - λ1) * Math.cos(φ2),
+    Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(λ2 - λ1),
+  )
+  const sides = ['north', 'east', 'south', 'west'] as const
+  return sides[(Math.round(bearing / (Math.PI / 2)) + 4) % 4]!
+}
+
+/**
  * The note as text runs; coordinates and lengths carry a more exact value as a hover tip
  * (coordinates in degrees, minutes and seconds, and decimal degrees).
  */
@@ -182,9 +208,7 @@ function boxNoteText(
           bimedians
         )
       case 'saccheri': {
-        const corners = [0, 1, 2, 3].map((k) => box.ring[k * 16]!)
-        const baseSide =
-          corners[0]![1] + corners[1]![1] < corners[2]![1] + corners[3]![1] ? 'south' : 'north'
+        const baseSide = compassSide(box.center, box.corners[0]!, box.corners[1]!)
         return (
           opening +
           `This one is a Saccheri quadrilateral: its base, on the ${baseSide} side ` +
