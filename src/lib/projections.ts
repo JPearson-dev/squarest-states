@@ -100,7 +100,15 @@ export function mapQuantities(
   rotated = false,
 ): ReadonlySet<keyof ResultDetails> {
   if (id === 'geodesic') return new Set()
-  const keys = new Set<keyof ResultDetails>(['perimeter', 'boxWidth', 'boxHeight', 'boxPerimeter'])
+  const keys = new Set<keyof ResultDetails>([
+    'perimeter',
+    'boxWidth',
+    'boxHeight',
+    'boxPerimeter',
+    // The diagonal test's lines run in any direction, so they're map lengths in every projection.
+    'longLine',
+    'shortLine',
+  ])
   if (id === 'equirectangular' && !rotated) {
     keys.delete('boxHeight')
     if (params.standardParallel === 'centroid') keys.delete('boxWidth')

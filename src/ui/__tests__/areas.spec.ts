@@ -68,10 +68,13 @@ describe('areas', () => {
     expect([...mapQuantities('mercator', {})]).toContain('boxHeight')
     expect([...mapQuantities('equirectangular', {})]).not.toContain('boxHeight')
     expect([...mapQuantities('equirectangular', {}, true)]).toContain('boxHeight')
-    // Centred equirectangular measures box sides along real lines; its borders are map lengths.
+    // Centred equirectangular measures box sides along real lines; its borders (and the diagonal
+    // test's lines, which run in any direction) are map lengths.
     expect([...mapQuantities('equirectangular', { standardParallel: 'centroid' })].sort()).toEqual([
       'boxPerimeter',
+      'longLine',
       'perimeter',
+      'shortLine',
     ])
     // Equal-area maps: true areas, map lengths.
     expect([...mapQuantities('local', {})]).not.toContain('area')

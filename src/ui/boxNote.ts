@@ -101,6 +101,7 @@ function boxNoteText(
   units: Units,
 ): string {
   const { box, center, details } = result
+  if (box?.kind === 'lines') return diagonalNote(box, details, units)
   if (!box || details.boxWidth === undefined) return ''
 
   const length = (m: number) => mark(formatLength(m, units), exactLength(m, units))
@@ -349,6 +350,47 @@ function boxNoteText(
   }
 }
 
+/** Where the diagonal test's lines run and cross, for the detail view. */
+function diagonalNote(
+  box: Extract<NonNullable<MetricResult['box']>, { kind: 'lines' }>,
+  details: MetricResult['details'],
+  units: Units,
+): string {
+  const length = (m: number | undefined) =>
+    m === undefined ? '' : mark(formatLength(m, units), exactLength(m, units))
+  const [long, short] = box.lines as [[number, number][], [number, number][]]
+  const ends = (l: [number, number][]) => [l[0]!, l[l.length - 1]!] as const
+  const where = (l: [number, number][]) => {
+    if (box.flat) return ''
+    const [a, b] = ends(l)
+    return ` from ${lat(a[1])} ${lon(a[0])} to ${lat(b[1])} ${lon(b[0])}`
+  }
+  const line = box.flat ? 'straight line across this map' : 'geodesic'
+  // Distance of a crossing from the line's midpoint, as a share of its length.
+  const offset = (t: number) => `${Math.round(Math.abs(t - 0.5) * 100)}%`
+  const onLong =
+    Math.abs(box.crossOnLong - 0.5) < 0.005
+      ? 'at its midpoint'
+      : `${offset(box.crossOnLong)} of its length from its midpoint`
+  const reaches = box.crossOnShort >= 0 && box.crossOnShort <= 1
+  const onShort = !reaches
+    ? 'The short line stops before reaching the long one, so that part scores 0.'
+    : Math.abs(box.crossOnShort - 0.5) < 0.005
+      ? 'The long line crosses the short one at its midpoint.'
+      : `The long line crosses the short one ${offset(box.crossOnShort)} of its length from its midpoint.`
+  return (
+    `The long line is the ${box.flat ? line : 'geodesic (shortest path on the globe)'} between the state's two farthest points: ` +
+    `${length(details.longLine)}${where(long)}. The short line is the longest ${line} at right ` +
+    `angles to it, between the state's outermost land: ${length(details.shortLine)}${where(short)} ` +
+    `(the two solid lines). In a square they would be equal and each would cross the other at ` +
+    `its midpoint. Here the short line crosses the long one ${onLong}. ${onShort} There's no ` +
+    `box: the state can stick out past the kite the lines make.` +
+    (box.flat
+      ? ' On a flat map these are map lengths and directions; Sphere (3D) measures them on the globe.'
+      : '')
+  )
+}
+
 /**
  * Hover tips for a widest box's measured lines, in the order of `box.lines` (the widest row, then
  * for the variant without a box the longest column). Empty for other boxes.
@@ -360,13 +402,6 @@ export function bandLineTips(
   globe?: GlobeLengths,
 ): string[] {
   const { box, details } = result
-  if (box?.kind !== 'band' || details.boxWidth === undefined) return []
-  const plain = (v: number, positive: string, negative: string) =>
-    `${Math.abs(v).toFixed(1)}°${v < 0 ? negative : positive}`
-  const wrap = (λ: number) => ((((λ + 180) % 360) + 360) % 360) - 180
-  const width = formatLength(details.boxWidth, units)
-  const height = formatLength(details.boxHeight ?? 0, units)
-  const column = box.lines[1]
   const onGlobe = (l: GlobeLength | undefined) => {
     if (!l) return ''
     const [along, straight] = [formatLength(l.along, units), formatLength(l.straight, units)]
@@ -375,6 +410,24 @@ export function bandLineTips(
       ? `\nOn the globe: ${along}, also straight (great circle)`
       : `\nOn the globe: ${along} along its curve, ${straight} straight (great circle)`
   }
+  if (box?.kind === 'lines') {
+    const long = details.longLine === undefined ? '' : formatLength(details.longLine, units)
+    const short = details.shortLine === undefined ? '' : formatLength(details.shortLine, units)
+    const map = box.flat ? ' on this map' : ''
+    const reaches = box.crossOnShort >= 0 && box.crossOnShort <= 1
+    return [
+      `Long line: ${long}${map}, between the two farthest points${onGlobe(globe?.longLine)}`,
+      `Short line: ${short}${map}, the longest at right angles${onGlobe(globe?.shortLine)}` +
+        (reaches ? '' : '\nStops before reaching the long line'),
+    ]
+  }
+  if (box?.kind !== 'band' || details.boxWidth === undefined) return []
+  const plain = (v: number, positive: string, negative: string) =>
+    `${Math.abs(v).toFixed(1)}°${v < 0 ? negative : positive}`
+  const wrap = (λ: number) => ((((λ + 180) % 360) + 360) % 360) - 180
+  const width = formatLength(details.boxWidth, units)
+  const height = formatLength(details.boxHeight ?? 0, units)
+  const column = box.lines[1]
   if (box.flat)
     return [
       `Widest row: ${width} on this map${onGlobe(globe?.boxWidth)}`,
@@ -382,7 +435,7 @@ export function bandLineTips(
     ]
   const φ = box.lines[0]![0]![1]
   // Left out where it rounds the same: rows near a moved pole's equator are nearly great circles.
-  const straight = globe && formatLength(globe.boxWidth.straight, units)
+  const straight = globe?.boxWidth && formatLength(globe.boxWidth.straight, units)
   const chord = straight && straight !== width ? `\nGreat circle between its ends: ${straight}` : ''
   if (box.pole) {
     const t = box.angle / RAD

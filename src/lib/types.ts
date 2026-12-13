@@ -34,7 +34,8 @@ export interface Projection {
   params: Param[]
 }
 
-export type MetricId = 'aspect-ratio' | 'bbox-fill' | 'border-vs-square' | 'bbox-border-vs-square'
+export type MetricId =
+  'aspect-ratio' | 'bbox-fill' | 'diagonal-test' | 'border-vs-square' | 'bbox-border-vs-square'
 
 /**
  * What an option's visibility or hint can depend on: the projection and the values of the other
@@ -103,10 +104,32 @@ export interface ResultDetails {
   boxPerimeter?: number
   /** Border length of a square with the state's area, 4·√area. */
   idealPerimeter?: number
+  /** Diagonal test: the long line (the state's two farthest points) and the short line. */
+  longLine?: number
+  shortLine?: number
+  /** Diagonal test parts, 0 to 1 (see `diagonalParts`), and their average. */
+  diagonalLengths?: number
+  longCrossing?: number
+  shortCrossing?: number
+  diagonalAverage?: number
 }
 
-/** A bounding box to draw over the state's outline. */
+/** A bounding box (or the diagonal test's lines) to draw over the state's outline. */
 export type ResultBox =
+  /**
+   * The diagonal test's long and short lines (see `planarDiagonals`), in projected coordinates
+   * (`flat`, like `planar` boxes) or [lon, lat], densified. No box: the state can stick out past
+   * the kite they make.
+   */
+  | {
+      kind: 'lines'
+      flat: boolean
+      /** The long line, then the short line. */
+      lines: [number, number][][]
+      /** Where each line crosses the other, as a share of its own length (see `Diagonals`). */
+      crossOnLong: number
+      crossOnShort: number
+    }
   /** Corners in projected units (Earth radii) of the result's projection, built from `center`. */
   | { kind: 'planar'; corners: [number, number][] }
   /**

@@ -24,7 +24,8 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
   - [x] For aligned boxes in 3D, use globe values for area and perimeter
 - [ ] Sensitivity check: compute every metric at 1:500k, 1:5m and 1:20m (Census files, downloaded separately) and see whether the rankings change. Only border length is expected to move much.
 - [x] Record the choices in DECISIONS.md, keeping rejected options available as parameters where they're still interesting.
-- [ ] New metric: **Diagonal test** ("Kite" for short). Its own metric, in the same family as aspect ratio but distinct from it: it compares ratios of two lines, but has three parts and its own "Score as", which wouldn't fit as a box type under aspect ratio. A quadrilateral is a square exactly when its diagonals are at right angles, equal, and each crosses the other at its midpoint; this measures how close a state's two "diagonals" come to that.
+- [x] New metric: **Diagonal test** ("Kite" for short). Its own metric, in the same family as aspect ratio but distinct from it: it compares ratios of two lines, but has three parts and its own "Score as", which wouldn't fit as a box type under aspect ratio. A quadrilateral is a square exactly when its diagonals are at right angles, equal, and each crosses the other at its midpoint; this measures how close a state's two "diagonals" come to that. See DECISIONS.md, "Diagonal test".
+  - [ ] Show more info on measurements in the modal. For instance, giving (x mi / y mi) or specifying that is the arithmetic mean
   - Lines: the long line is the longest straight line across the state (its two farthest points). The short line is the longest line at right angles to it, anywhere along it, not only through its midpoint, so all four ends are extreme points ("corners"). Only the right angle is forced; the first version (short line through the long line's midpoint) forced 1.5 of the 3 parts of the test. On the globe both are great circles, so it needs no north, projection or grid.
   - Three parts, each clamped to 0–1, so a square scores 1 on all three: lengths, short ÷ long; crossing on the long line, 1 − 2 × (distance of the crossing from the long line's midpoint ÷ its length); crossing on the short line, the same for the short line. The long line always crosses the short one within its length (nothing lies beyond its ends), but the short line can stop before reaching the long line (curved states, crescents): that part is then 0, and the modal says it doesn't cross.
   - Score: the average of the three by default (multiplying is too harsh; the minimum jumps between parts). "Score as" picks the average or any one part, reusing the dropped border "Score as" pattern (`BORDER_SCORING_PARAM`). The modal shows all three parts and the average, marking the one ranked by. An average can hide one bad part (1, 1 and 0.4 average 0.8), which showing the parts covers. Kept in reserve: the geometric mean (cube root of the product), gentler than multiplying but still 0 when any part is 0, if the average's rankings look off.
@@ -57,6 +58,8 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
     - [ ] Potentially reword the paragraph into topic-based bullet points for easier reference and digestion.
     - [ ] Maybe: Settings for the detail view's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box.
 - Any code quality cleanup passes
+- Label the pole in views that allow moved poles. Maybe just in the modal's map of the country, not the modal's main view, and definitely not the ranking list's previews.
+- Consider showing lines (for relevant metrics like the diagonal test, widest, and widest,tallest) in the modal's minimap.
 
 ### Pages and Views
 

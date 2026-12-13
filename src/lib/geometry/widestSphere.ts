@@ -32,17 +32,17 @@ export interface SphericalWidest {
 }
 
 /** A pole's frame: P, with longitude 0 through the centroid c0 (b1) and b2 = P × b1. */
-interface Frame {
+export interface Frame {
   P: Vec
   b1: Vec
   b2: Vec
 }
 
-const toFrame = ({ P, b1, b2 }: Frame, v: Vec): Point => [
+export const toFrame = ({ P, b1, b2 }: Frame, v: Vec): Point => [
   Math.atan2(dot(v, b2), dot(v, b1)) / RAD,
   Math.asin(Math.max(-1, Math.min(1, dot(v, P)))) / RAD,
 ]
-const fromFrame = ({ P, b1, b2 }: Frame, [λ, φ]: Point): Vec => {
+export const fromFrame = ({ P, b1, b2 }: Frame, [λ, φ]: Point): Vec => {
   const [l, p] = [λ * RAD, φ * RAD]
   return add(
     add(add([0, 0, 0], b1, Math.cos(p) * Math.cos(l)), b2, Math.cos(p) * Math.sin(l)),

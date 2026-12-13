@@ -47,11 +47,21 @@ function projectionLabel(p: Projection, values: ParamValues): string {
 const emit = defineEmits<{ close: [] }>()
 
 /**
+ * Which of several shown scores the ranking uses (the diagonal test shows its three parts and
+ * their average): the one equal to the score, the average first where they tie.
+ */
+function rankedKey(r: MetricResult): keyof MetricResult['details'] | undefined {
+  const keys = ['diagonalAverage', 'diagonalLengths', 'longCrossing', 'shortCrossing'] as const
+  return keys.find((k) => r.details[k] !== undefined && r.details[k] === r.score)
+}
+
+/**
  * Why corner and side labels don't apply to this result, if they don't: it has no box, or its box
  * is a widest box's band, which has no corners or straight sides.
  */
 function boxLabelsMoot(r: MetricResult): string | undefined {
-  if (!r.box || (r.box.kind === 'band' && r.box.type === 'widest-both')) return 'no box'
+  if (!r.box || r.box.kind === 'lines' || (r.box.kind === 'band' && r.box.type === 'widest-both'))
+    return 'no box'
   if (r.box.kind === 'band') return 'none on this box'
   return undefined
 }
@@ -226,10 +236,15 @@ function onClick(e: MouseEvent) {
               areaContext(result),
               mapValuesOf(result, projectionInfo.id, projectionParams),
               globeContext(result),
+              rankedKey(result),
             )"
             :key="row.label"
           >
-            <dt>{{ row.label }}<MapMark v-if="row.map" /></dt>
+            <dt>
+              {{ row.label }}<MapMark v-if="row.map" /><span v-if="row.ranked" class="ranked">
+                · ranked</span
+              >
+            </dt>
             <dd>
               <HoverTip :tip="row.exact">{{ row.value }}</HoverTip>
             </dd>
@@ -265,8 +280,8 @@ function onClick(e: MouseEvent) {
           >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the
           matching lengths on the globe.
         </template>
-        The outline and box both come from the 1:500k data<template
-          v-if="projectionInfo.id === 'geodesic'"
+        The outline and {{ result.box?.kind === 'lines' ? 'lines' : 'box' }} both come from the
+        1:500k data<template v-if="projectionInfo.id === 'geodesic'"
           >; 3D has no flat map, so they're drawn in the local projection</template
         >.<template v-if="drawing?.markers.length">
           Dotted gray circles mark remote islands hard to see at this scale.</template
@@ -322,6 +337,10 @@ header {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+}
+.ranked {
+  color: var(--color-text-muted);
+  font-size: 0.9em;
 }
 .settings label.moot {
   color: var(--color-text-muted);

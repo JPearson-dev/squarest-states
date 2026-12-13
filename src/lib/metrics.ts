@@ -1,3 +1,4 @@
+import { diagonalParts } from './geometry'
 import { MeasureCache, type BoxSpec, type Measured, type MeasuredBox } from './measure'
 import type {
   BoxType,
@@ -9,6 +10,7 @@ import type {
   ParamContext,
   ParamValues,
   ProjectionId,
+  ResultBox,
   ResultDetails,
   StateBoundary,
   WidestType,
@@ -209,6 +211,36 @@ const BOX_SHAPE_PARAM: Param = {
   default: 'rectangle',
 }
 
+/** The diagonal test's score: the average of its three parts, or one of them. */
+const DIAGONAL_SCORING_PARAM: Param = {
+  kind: 'choice',
+  key: 'diagonalScore',
+  label: 'Score as',
+  options: [
+    {
+      value: 'average',
+      label: 'Average of the parts',
+      hint: 'Each part is 0 to 1, with 1 for a square: the lengths compared, and how near each line crosses the other to its own midpoint.',
+    },
+    {
+      value: 'lengths',
+      label: 'Lengths: short ÷ long',
+      hint: 'How close the two lines are to the same length.',
+    },
+    {
+      value: 'longCrossing',
+      label: 'Crossing on the long line',
+      hint: 'Where the short line crosses the long one: 1 at the long line’s midpoint, 0 at either end.',
+    },
+    {
+      value: 'shortCrossing',
+      label: 'Crossing on the short line',
+      hint: 'Where the long line crosses the short one: 1 at the short line’s midpoint, 0 at either end or where the short line stops before reaching the long one.',
+    },
+  ],
+  default: 'average',
+}
+
 /** Not on any metric for now; see border-vs-square. */
 export const BORDER_SCORING_PARAM: Param = {
   kind: 'choice',
@@ -237,6 +269,14 @@ export const METRICS: readonly Metric[] = [
       'Ranks states by how well they fill their bounding boxes. 1 means a state fills its box exactly. (state area) / (bounding box area)',
     higherIsBetter: true,
     params: [BOX_TYPE_FILL, BOX_SHAPE_PARAM, ORIENTATION_PARAM],
+  },
+  {
+    id: 'diagonal-test',
+    name: 'Diagonal test',
+    description:
+      'Ranks states by how close their two “diagonals” come to a square’s, which are equal, at right angles, and cross at both midpoints. The long line joins the state’s two farthest points; the short line is the longest line at right angles to it. Three parts are scored from 0 to 1: the lengths compared, and how near each line crosses the other to its own midpoint. By default they are averaged. 1 is best. (short ÷ long + crossing on the long line + crossing on the short line) / 3',
+    higherIsBetter: true,
+    params: [DIAGONAL_SCORING_PARAM],
   },
   {
     id: 'border-vs-square',
@@ -302,7 +342,8 @@ export function carryParams(defs: readonly Param[], previous: ParamValues): Para
   return out
 }
 
-type Scored = { score: number; details: ResultDetails; box?: MeasuredBox } | { unavailable: string }
+type Scored =
+  { score: number; details: ResultDetails; box?: { shape: ResultBox } } | { unavailable: string }
 
 const boxDetails = (b: MeasuredBox): ResultDetails => ({ boxWidth: b.width, boxHeight: b.height })
 
@@ -330,6 +371,25 @@ const SCORERS: Record<MetricId, (m: Measured, params: ParamValues) => Scored> = 
       score: m.area / (b.area ?? b.width * b.height),
       details: { area: m.area, ...boxDetails(b) },
       box: b,
+    }
+  },
+  'diagonal-test': (m, p) => {
+    const d = m.diagonals()
+    const parts = diagonalParts(d)
+    const average = (parts.lengths + parts.longCrossing + parts.shortCrossing) / 3
+    const chosen = p.diagonalScore as keyof typeof parts | 'average' | undefined
+    return {
+      score: chosen && chosen !== 'average' && chosen in parts ? parts[chosen] : average,
+      details: {
+        area: m.area,
+        longLine: d.long,
+        shortLine: d.short,
+        diagonalLengths: parts.lengths,
+        longCrossing: parts.longCrossing,
+        shortCrossing: parts.shortCrossing,
+        diagonalAverage: average,
+      },
+      box: d,
     }
   },
   'border-vs-square': (m, p) => {

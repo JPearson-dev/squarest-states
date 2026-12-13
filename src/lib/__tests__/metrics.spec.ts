@@ -115,6 +115,9 @@ describe('metrics on real states', () => {
 
   it.each(METRICS.flatMap((m) => PROJECTION_IDS.map((p) => [m.id, p] as const)))(
     '%s in %s scores all 50 states with finite numbers',
+    // Well under a second alone, but the first metric in each projection projects every state,
+    // and files run in parallel.
+    { timeout: 30000 },
     (id, p) => {
       const params = defaultParams(METRICS.find((m) => m.id === id)!)
       const results = computeMetric(id, boundaries, ctx(p, params), cache)
@@ -148,15 +151,15 @@ describe('metrics on real states', () => {
     // Raw lat/long: the box's middle line is the middle parallel, which 3D measures along.
     const [eq] = computeMetric('aspect-ratio', [ak], ctx('equirectangular'), cache)
     const g = globeLengths(eq!, 'equirectangular', {})!
-    expect(Math.abs(g.boxWidth.along / geo!.details.boxWidth! - 1)).toBeLessThan(0.001)
+    expect(Math.abs(g.boxWidth!.along / geo!.details.boxWidth! - 1)).toBeLessThan(0.001)
     // A parallel isn't a great circle, so the straight distance is shorter.
-    expect(g.boxWidth.straight).toBeLessThan(g.boxWidth.along)
+    expect(g.boxWidth!.straight).toBeLessThan(g.boxWidth!.along)
     // Its height is a meridian, true in both senses.
     expect(Math.abs(g.boxHeight!.along / eq!.details.boxHeight! - 1)).toBeLessThan(0.001)
     // Local: map lengths are within about 1% of the globe for a mid-sized state.
     const [loc] = computeMetric('aspect-ratio', [co], ctx('local'), cache)
     const l = globeLengths(loc!, 'local', {})!
-    expect(Math.abs(l.boxWidth.along / loc!.details.boxWidth! - 1)).toBeLessThan(0.01)
+    expect(Math.abs(l.boxWidth!.along / loc!.details.boxWidth! - 1)).toBeLessThan(0.01)
     expect(globeLengths(geo!, 'geodesic', {})).toBeUndefined()
   })
 
@@ -166,8 +169,8 @@ describe('metrics on real states', () => {
     const band = local('widest')
     const g = globeLengths(band, 'local', {})!
     expect(g.lines).toBe('measured')
-    expect(Math.abs(g.boxWidth.along / band.details.boxWidth! - 1)).toBeLessThan(0.01)
-    expect(g.boxWidth.straight).toBeLessThanOrEqual(g.boxWidth.along)
+    expect(Math.abs(g.boxWidth!.along / band.details.boxWidth! - 1)).toBeLessThan(0.01)
+    expect(g.boxWidth!.straight).toBeLessThanOrEqual(g.boxWidth!.along)
     // The band's height is its extent, not a line; the variant without a box has a column.
     expect(g.boxHeight).toBeUndefined()
     const both = local('widest-both')
@@ -176,7 +179,7 @@ describe('metrics on real states', () => {
     // 3D: the widest parallel, and the great circle between its ends, a little shorter.
     const ak = boundaries.find((b) => b.state.code === 'AK')!
     const [geo] = computeMetric('aspect-ratio', [ak], ctx('geodesic', { boxType: 'widest' }), cache)
-    const w = globeLengths(geo!, 'geodesic', {})!.boxWidth
+    const w = globeLengths(geo!, 'geodesic', {})!.boxWidth!
     expect(Math.abs(w.along / geo!.details.boxWidth! - 1)).toBeLessThan(1e-4)
     expect(w.straight / w.along).toBeGreaterThan(0.95)
     expect(w.straight / w.along).toBeLessThan(0.999)
@@ -313,6 +316,32 @@ describe('metrics on real states', () => {
       }
     },
   )
+
+  it('scores the diagonal test by its parts, each 0 to 1, averaged by default', () => {
+    const run = (diagonalScore?: string) =>
+      computeMetric(
+        'diagonal-test',
+        boundaries,
+        ctx('geodesic', diagonalScore ? { diagonalScore } : {}),
+        cache,
+      )
+    const avg = run()
+    for (const r of avg) {
+      const d = r.details
+      for (const v of [d.diagonalLengths!, d.longCrossing!, d.shortCrossing!]) {
+        expect(v).toBeGreaterThanOrEqual(0)
+        expect(v).toBeLessThanOrEqual(1)
+      }
+      expect(r.score).toBeCloseTo((d.diagonalLengths! + d.longCrossing! + d.shortCrossing!) / 3)
+      expect(d.shortLine!).toBeLessThanOrEqual(d.longLine! * (1 + 1e-9))
+      expect(r.box?.kind).toBe('lines')
+    }
+    const byPart = run('longCrossing')
+    byPart.forEach((r, i) => expect(r.score).toBe(avg[i]!.details.longCrossing))
+    // New Mexico's lines are nearly a square's diagonals.
+    const nm = avg.find((r) => r.state.code === 'NM')!
+    expect(nm.score!).toBeGreaterThan(0.9)
+  })
 
   it('includes a drawable box for flat projections', () => {
     const [r] = computeMetric('aspect-ratio', [co], ctx('albers'), cache)

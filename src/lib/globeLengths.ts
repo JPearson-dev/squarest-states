@@ -23,12 +23,12 @@ export interface GlobeLengths {
    * Which lines the lengths are along: a box's middle lines, or a widest box's widest row (and
    * for the variant without a box, its tallest column).
    */
-  lines: 'middle' | 'measured'
+  lines: 'middle' | 'measured' | 'diagonals'
   /**
    * The box's middle line parallel to its width sides (as 3D measures along the middle
-   * parallel), or the widest row.
+   * parallel), or the widest row. Absent for the diagonal test.
    */
-  boxWidth: GlobeLength
+  boxWidth?: GlobeLength
   /**
    * The box's middle line parallel to its height sides, or the tallest column. Absent for a
    * widest box's band, whose height is its full extent rather than a line.
@@ -36,6 +36,9 @@ export interface GlobeLengths {
   boxHeight?: GlobeLength
   /** The four sides along their curves on the globe; absent for widest boxes. */
   boxPerimeter?: number
+  /** The diagonal test's long and short lines (flat maps only: in 3D they're geodesics). */
+  longLine?: GlobeLength
+  shortLine?: GlobeLength
 }
 
 /** Points sampled along each map segment; plenty for state-sized boxes (errors well under 0.1%). */
@@ -69,7 +72,8 @@ export function globeLengths(
     }
   }
   if (projection === 'geodesic' || !result.center) return
-  if (box?.kind !== 'planar' && !(box?.kind === 'band' && box.flat)) return
+  if (box?.kind !== 'planar' && !((box?.kind === 'band' || box?.kind === 'lines') && box.flat))
+    return
   const proj = makeProjection(
     projection,
     result.center,
@@ -93,6 +97,14 @@ export function globeLengths(
     return {
       along: along * EARTH_RADIUS_M,
       straight: geoDistance(invert(a), invert(b)) * EARTH_RADIUS_M,
+    }
+  }
+  if (box.kind === 'lines') {
+    const [long, short] = box.lines as [Point[], Point[]]
+    return {
+      lines: 'diagonals',
+      longLine: segment(long[0]!, long[long.length - 1]!),
+      shortLine: segment(short[0]!, short[short.length - 1]!),
     }
   }
   if (box.kind === 'band') {

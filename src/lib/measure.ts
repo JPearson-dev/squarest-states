@@ -25,6 +25,9 @@ import {
   widestBox,
   rotatedWidestBox,
   sphericalWidest,
+  planarDiagonals,
+  sphericalDiagonals,
+  type Diagonals,
   type Box,
   type Point,
 } from './geometry'
@@ -71,7 +74,12 @@ export interface Measured {
   perimeter: number
   /** The bounding box, or a reason it isn't defined under these options. */
   box(spec: BoxSpec): MeasuredBox | { unavailable: string }
+  /** The diagonal test's lines. */
+  diagonals(): MeasuredDiagonals
 }
+
+/** The diagonal test's lines (see `Diagonals`), lengths in meters, with their drawing. */
+export type MeasuredDiagonals = Omit<Diagonals, 'lines'> & { shape: ResultBox }
 
 const R = EARTH_RADIUS_M
 
@@ -123,6 +131,26 @@ class FlatMeasured implements Measured {
       this.boxes.set(key, cached)
     }
     return cached
+  }
+
+  private _diagonals?: MeasuredDiagonals
+  diagonals(): MeasuredDiagonals {
+    if (!this._diagonals) {
+      const d = planarDiagonals(this.shape.map((poly) => poly[0] ?? []))
+      this._diagonals = {
+        ...d,
+        long: d.long * R,
+        short: d.short * R,
+        shape: {
+          kind: 'lines',
+          flat: true,
+          crossOnLong: d.crossOnLong,
+          crossOnShort: d.crossOnShort,
+          lines: d.lines.map((l) => l.map(([x, y]) => [x, y])),
+        },
+      }
+    }
+    return this._diagonals!
   }
 
   /** Rows along the map's horizontal, or at whichever angle gives the smallest area. */
@@ -240,6 +268,28 @@ class SphericalMeasured implements Measured {
         ...(rotated && { rotated }),
       },
     }
+  }
+
+  private _diagonals?: MeasuredDiagonals
+  diagonals(): MeasuredDiagonals {
+    if (!this._diagonals) {
+      const rings = this.geometry.coordinates.map((poly) => poly[0] ?? []) as [number, number][][]
+      this._hull ??= sphericalHull(rings.flat(), this.center)
+      const d = sphericalDiagonals(rings, this._hull, this.center[0])
+      this._diagonals = {
+        ...d,
+        long: d.long * R,
+        short: d.short * R,
+        shape: {
+          kind: 'lines',
+          flat: false,
+          crossOnLong: d.crossOnLong,
+          crossOnShort: d.crossOnShort,
+          lines: d.lines.map((l) => l.map(([x, y]) => [x, y])),
+        },
+      }
+    }
+    return this._diagonals!
   }
 
   private greatCircle(

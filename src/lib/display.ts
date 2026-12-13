@@ -28,8 +28,10 @@ import {
 import { projectionOptions } from './projections'
 import type { MetricResult, ParamValues, ProjectionId, ResultBox } from './types'
 
-/** Boxes with corners and sides to label (a widest box's band has neither). */
-type CorneredBox = Exclude<ResultBox, { kind: 'band' }>
+/** Boxes with corners and sides to label (a widest box's band and the diagonal test's lines have neither). */
+type CorneredBox = Exclude<ResultBox, { kind: 'band' | 'lines' }>
+const cornered = (box: ResultBox | undefined): box is CorneredBox =>
+  !!box && box.kind !== 'band' && box.kind !== 'lines'
 
 export interface StateDrawing {
   /** SVG viewBox covering the outline and box, with a small margin. */
@@ -282,13 +284,14 @@ function project(proj: GeoProjection, ring: readonly [number, number][]): Point[
 function boxOutline(box: ResultBox | undefined, proj: GeoProjection): Point[] | undefined {
   if (!box) return undefined
   if (box.kind === 'planar') return box.corners
+  if (box.kind === 'lines') return undefined
   if (box.kind === 'band') return box.ring && (box.flat ? box.ring : project(proj, box.ring))
   return project(proj, box.ring)
 }
 
 /** The lines a widest box's width (and height) were measured along, in drawing coordinates. */
 function boxLines(box: ResultBox | undefined, proj: GeoProjection): Point[][] {
-  if (box?.kind !== 'band') return []
+  if (box?.kind !== 'band' && box?.kind !== 'lines') return []
   return box.lines.map((l) => (box.flat ? l : project(proj, l)))
 }
 
@@ -338,7 +341,7 @@ export function drawState(
 
   let view: Bounds = { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad }
   let angles: AngleLabels | undefined
-  if (options.angles && result.box && result.box.kind !== 'band') {
+  if (options.angles && cornered(result.box)) {
     const { extent, ...labels } = angleLabels(result.box, proj, size, n)
     angles = labels
     // Room for labels moved outside the box.
@@ -369,7 +372,7 @@ export function drawState(
     graticule: grid,
     angles,
     sides:
-      options.sides && result.box && result.box.kind !== 'band'
+      options.sides && cornered(result.box)
         ? sideTypes(result.box, proj, projection, n)
         : undefined,
     outline: rings.map(path).join(''),
@@ -803,11 +806,13 @@ function graticule(
 ): { view: Bounds; graticule: Graticule } {
   let { minLon, maxLon, minLat, maxLat } = sphericalBounds(outline)
   const globePoints =
-    !box || box.kind === 'planar' || (box.kind === 'band' && box.flat)
+    !box || box.kind === 'planar' || ((box.kind === 'band' || box.kind === 'lines') && box.flat)
       ? []
       : box.kind === 'band'
         ? [...(box.ring ?? []), ...box.lines.flat()]
-        : box.ring
+        : box.kind === 'lines'
+          ? box.lines.flat()
+          : box.ring
   for (const [lon, lat] of globePoints) {
     minLon = Math.min(minLon, lon)
     maxLon = Math.max(maxLon, lon)

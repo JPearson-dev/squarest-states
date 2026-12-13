@@ -62,6 +62,11 @@ export function summaryParts(
       text: formatBox(d.boxWidth, d.boxHeight, units),
       map: map.has('boxWidth') || map.has('boxHeight'),
     })
+  else if (d.longLine !== undefined && d.shortLine !== undefined)
+    parts.push({
+      text: `lines ${formatBox(d.longLine, d.shortLine, units)}`,
+      map: map.has('longLine') || map.has('shortLine'),
+    })
   else if (d.perimeter !== undefined)
     parts.push({ text: `border ${formatLength(d.perimeter, units)}`, map: map.has('perimeter') })
   if (d.area !== undefined) parts.push({ text: formatArea(d.area, units), map: map.has('area') })
@@ -106,13 +111,20 @@ function lengthTip(
     )
   }
   const onMap = `${exactLength(v, units)} on the map${note}`
-  const side = key === 'boxWidth' || key === 'boxHeight' ? globe.lengths?.[key] : undefined
+  const side =
+    key === 'boxWidth' || key === 'boxHeight' || key === 'longLine' || key === 'shortLine'
+      ? globe.lengths?.[key]
+      : undefined
   const line =
-    globe.lengths?.lines === 'measured'
-      ? key === 'boxWidth'
-        ? 'the widest row'
-        : 'the tallest column'
-      : "the box's middle line"
+    key === 'longLine'
+      ? 'the long line'
+      : key === 'shortLine'
+        ? 'the short line'
+        : globe.lengths?.lines === 'measured'
+          ? key === 'boxWidth'
+            ? 'the widest row'
+            : 'the tallest column'
+          : "the box's middle line"
   if (side && exactLength(side.along, units) === exactLength(side.straight, units))
     return `${onMap}\nOn the globe, ${line} is ${exactLength(side.along, units)}, also straight (great circle)`
   if (side)
@@ -159,7 +171,13 @@ function areaTip(area: number, ctx: AreaContext, units: Units): string {
   )
 }
 
-const LABELS: { key: keyof ResultDetails; label: string; kind: 'length' | 'area' }[] = [
+const LABELS: { key: keyof ResultDetails; label: string; kind: 'length' | 'area' | 'ratio' }[] = [
+  { key: 'longLine', label: 'Long line', kind: 'length' },
+  { key: 'shortLine', label: 'Short line', kind: 'length' },
+  { key: 'diagonalAverage', label: 'Average of the parts', kind: 'ratio' },
+  { key: 'diagonalLengths', label: 'Lengths: short ÷ long', kind: 'ratio' },
+  { key: 'longCrossing', label: 'Crossing on the long line', kind: 'ratio' },
+  { key: 'shortCrossing', label: 'Crossing on the short line', kind: 'ratio' },
   { key: 'boxWidth', label: 'Box width', kind: 'length' },
   { key: 'boxHeight', label: 'Box height', kind: 'length' },
   { key: 'area', label: 'Area', kind: 'area' },
@@ -179,23 +197,42 @@ export function detailRows(
   area: AreaContext = { kind: 'ground' },
   map = NONE,
   globe: GlobeContext = {},
-): { label: string; value: string; exact: string; map?: boolean }[] {
+  /** The quantity the ranking uses, where it's one of several shown (the diagonal test). */
+  ranked?: keyof ResultDetails,
+): {
+  key: keyof ResultDetails
+  label: string
+  value: string
+  exact: string
+  map?: boolean
+  ranked?: boolean
+}[] {
   return LABELS.filter(({ key }) => d[key] !== undefined).flatMap(({ key, label, kind }) => {
     const v = d[key]!
     const isMap = map.has(key)
     const row = {
+      key,
       label,
-      value: kind === 'area' ? formatArea(v, units) : formatLength(v, units),
+      value:
+        kind === 'area'
+          ? formatArea(v, units)
+          : kind === 'ratio'
+            ? v.toFixed(3)
+            : formatLength(v, units),
       exact:
         kind === 'area'
           ? areaTip(v, isMap ? { ...area, kind: 'map' } : area, units)
-          : lengthTip(key, v, isMap, globe, units),
+          : kind === 'ratio'
+            ? v.toFixed(6)
+            : lengthTip(key, v, isMap, globe, units),
       map: isMap,
+      ranked: key === ranked,
     }
     if (key !== 'area' || !isMap || !area.ground) return [row]
     return [
       row,
       {
+        key: 'area' as const,
         label: 'Area on the globe',
         value: formatArea(area.ground, units),
         exact: areaTip(area.ground, { ...area, kind: 'ground' }, units),

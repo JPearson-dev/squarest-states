@@ -245,3 +245,39 @@ describe('boxNote for 3D widest boxes', () => {
     expect(aligned).toBe('Widest at one latitude: 600 km along 37.0°N')
   })
 })
+
+describe('the diagonal test', () => {
+  const details = { longLine: 800_000, shortLine: 600_000 }
+  const lines = (crossOnShort: number, flat = false) => ({
+    kind: 'lines' as const,
+    flat,
+    crossOnLong: 0.6,
+    crossOnShort,
+    lines: [
+      [
+        [-100, 30],
+        [-92, 36],
+      ],
+      [
+        [-98, 36],
+        [-94, 31],
+      ],
+    ] as [number, number][][],
+  })
+
+  it('describes both lines and where they cross', () => {
+    const note = boxNote({ box: lines(0.5), details }, 'geodesic', {}, 'metric')
+    expect(note).toContain('two farthest points: 800 km')
+    expect(note).toContain('crosses the long one 10% of its length from its midpoint')
+    expect(note).toContain('The long line crosses the short one at its midpoint.')
+  })
+
+  it("says when the short line doesn't reach the long one, in the note and the tip", () => {
+    expect(boxNote({ box: lines(1.4), details }, 'geodesic', {}, 'metric')).toContain(
+      'stops before reaching the long one',
+    )
+    const [long, short] = bandLineTips({ box: lines(1.4, true), details }, 'metric')
+    expect(long).toBe('Long line: 800 km on this map, between the two farthest points')
+    expect(short).toContain('Stops before reaching the long line')
+  })
+})
