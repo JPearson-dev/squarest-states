@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultParams, METRICS, metricFormula } from '@/lib'
-import { renderMath } from '../math'
+import { mathSegments, renderMath } from '../math'
 
 describe('renderMath', () => {
   it.each(
@@ -38,5 +38,13 @@ describe('renderMath', () => {
 
   it('throws on bad LaTeX rather than showing it raw', () => {
     expect(() => renderMath(String.raw`\frac{1}`)).toThrow()
+  })
+
+  it('splits tips into text and $…$ math', () => {
+    expect(mathSegments('$x = 1$\nText')).toEqual([
+      { text: 'x = 1', math: true },
+      { text: '\nText', math: false },
+    ])
+    expect(mathSegments('No math')).toEqual([{ text: 'No math', math: false }])
   })
 })

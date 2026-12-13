@@ -54,14 +54,14 @@ describe('areas', () => {
 
   it('says the ideal square is flat', () => {
     const [row] = detailRows({ idealPerimeter: 1200e3 }, 'metric')
-    expect(row!.exact).toBe('1,200 km\nA flat (2D) square: 4 × √area')
+    expect(row!.exact).toBe('1,200 km\nA flat (2D) square: $4\\sqrt{\\text{area}}$')
     const [mapRow] = detailRows(
       { idealPerimeter: 1200e3 },
       'metric',
       undefined,
       new Set(['idealPerimeter']),
     )
-    expect(mapRow!.exact).toBe('1,200 km on the map\nA flat (2D) square: 4 × √area')
+    expect(mapRow!.exact).toBe('1,200 km on the map\nA flat (2D) square: $4\\sqrt{\\text{area}}$')
   })
 
   it('lists map values per projection', () => {
@@ -119,15 +119,22 @@ describe('diagonal test tips', () => {
   const tip = (key: string, map?: Set<string>) =>
     detailRows(d, 'metric', undefined, map as never).find((r) => r.key === key)!.exact
 
-  it('shows each part as a calculation with the lengths it comes from', () => {
-    expect(tip('diagonalLengths')).toBe('0.750000 = 600 km ÷ 800 km\nShort line ÷ long line')
+  it('shows each part as a calculation with the lengths it comes from, typeset', () => {
+    expect(tip('diagonalLengths')).toBe(
+      '$0.750000 = \\dfrac{600\\text{ km}}{800\\text{ km}}$\nShort line ÷ long line',
+    )
     expect(tip('longCrossing')).toBe(
-      "0.900000 = 1 − 2 × 40 km ÷ 800 km\nThe short line crosses 40 km from the long line's midpoint; 800 km is the long line's full length",
+      "$0.900000 = 1 - \\dfrac{2 \\times 40\\text{ km}}{800\\text{ km}}$\nThe short line crosses 40 km from the long line's midpoint; 800 km is the long line's full length",
     )
     expect(tip('shortCrossing')).toContain('stops before reaching the long line')
     expect(tip('diagonalAverage')).toBe(
-      '0.550000 = (0.750000 + 0.900000 + 0.000000) ÷ 3\nThe arithmetic mean of the three parts',
+      '$0.550000 = \\dfrac{0.750000 + 0.900000 + 0.000000}{3}$\nThe arithmetic mean of the three parts',
     )
+  })
+
+  it('keeps thousands separators from spacing out in the math', () => {
+    const rows = detailRows({ ...d, longLine: 1_234_000, shortLine: 1_000_000 }, 'metric')
+    expect(rows.find((r) => r.key === 'diagonalLengths')!.exact).toContain('1{,}234\\text{ km}')
   })
 
   it('says the lengths are on the map on flat maps', () => {

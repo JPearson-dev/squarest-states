@@ -1,5 +1,6 @@
 /** Display formatting for measured quantities. */
 import type { GlobeLengths, ResultDetails } from '@/lib'
+import { texNumber } from './math'
 
 export type Units = 'metric' | 'us'
 
@@ -96,7 +97,7 @@ function lengthTip(
   units: Units,
 ): string {
   // The ideal square is flat even when the area is measured on the globe.
-  const note = key === 'idealPerimeter' ? '\nA flat (2D) square: 4 × √area' : ''
+  const note = key === 'idealPerimeter' ? '\nA flat (2D) square: $4\\sqrt{\\text{area}}$' : ''
   if (!isMap) {
     // 3D widest boxes: the widest row is a parallel, longer than the great circle between its ends.
     // Left out where it rounds the same: rows near a moved pole's equator are nearly great circles.
@@ -142,38 +143,44 @@ function lengthTip(
 
 /**
  * Hover tip for a diagonal test part or their average: more digits and the calculation, with
- * lengths someone can follow step by step. Where each line crosses the other comes back from the
- * part itself (part = 1 − 2 × offset ÷ length); the clamped 0 of a short line that stops before
- * the long one has no offset to show.
+ * lengths someone can follow step by step, typeset (`$…$`, see `HoverTip`). Where each line
+ * crosses the other comes back from the part itself (part = 1 − 2 × offset ÷ length); the clamped
+ * 0 of a short line that stops before the long one has no offset to show.
  */
 function ratioTip(key: keyof ResultDetails, d: ResultDetails, onMap: boolean, units: Units) {
   const v = d[key]!
+  const exact = v.toFixed(6)
   const len = (m: number) => exactLength(m, units)
+  /** A length in LaTeX: "265.08\text{ mi}". */
+  const tex = (m: number) => {
+    const [n, unit] = len(m).split(' ')
+    return `${texNumber(n!)}\\text{ ${unit}}`
+  }
   const lines = onMap ? '\nLengths on the map' : ''
   const { longLine: long, shortLine: short } = d
   if (key === 'diagonalAverage') {
     const parts = [d.diagonalLengths, d.longCrossing, d.shortCrossing]
-    if (parts.some((p) => p === undefined)) return v.toFixed(6)
+    if (parts.some((p) => p === undefined)) return exact
     return (
-      `${v.toFixed(6)} = (${parts.map((p) => p!.toFixed(6)).join(' + ')}) ÷ 3` +
+      `$${exact} = \\dfrac{${parts.map((p) => p!.toFixed(6)).join(' + ')}}{3}$` +
       '\nThe arithmetic mean of the three parts'
     )
   }
-  if (long === undefined || short === undefined) return v.toFixed(6)
+  if (long === undefined || short === undefined) return exact
   if (key === 'diagonalLengths')
-    return `${v.toFixed(6)} = ${len(short)} ÷ ${len(long)}\nShort line ÷ long line${lines}`
+    return `$${exact} = \\dfrac{${tex(short)}}{${tex(long)}}$\nShort line ÷ long line${lines}`
   const [line, other, crossing] =
     key === 'longCrossing'
       ? [long, 'long', 'short']
       : key === 'shortCrossing'
         ? [short, 'short', 'long']
         : []
-  if (line === undefined) return v.toFixed(6)
+  if (line === undefined) return exact
   if (v === 0 && key === 'shortCrossing')
-    return `${v.toFixed(6)}\nThe short line stops before reaching the long line, so this part is 0`
+    return `${exact}\nThe short line stops before reaching the long line, so this part is 0`
   const offset = ((1 - v) * line) / 2
   return (
-    `${v.toFixed(6)} = 1 − 2 × ${len(offset)} ÷ ${len(line)}` +
+    `$${exact} = 1 - \\dfrac{2 \\times ${tex(offset)}}{${tex(line)}}$` +
     `\nThe ${crossing} line crosses ${len(offset)} from the ${other} line's midpoint;` +
     ` ${len(line)} is the ${other} line's full length${lines}`
   )

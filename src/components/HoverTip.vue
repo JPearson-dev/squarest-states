@@ -11,8 +11,10 @@
  * the pointer, so its text can be selected and copied.
  */
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import { mathSegments, renderMath } from '@/ui/math'
 
 const props = defineProps<{
+  /** Plain text; `$…$` marks LaTeX math, typeset with KaTeX. */
   tip: string
   /** Text rather than a value: wraps, and keeps the normal line box for descenders. */
   prose?: boolean
@@ -139,10 +141,21 @@ onBeforeUnmount(() => {
       ref="bubble"
       role="tooltip"
       class="tip"
-      :class="{ below: pos.below, prose, lines: tip.includes('\n'), pinned }"
+      :class="{
+        below: pos.below,
+        prose,
+        lines: tip.includes('\n'),
+        math: tip.includes('$'),
+        pinned,
+      }"
       :style="{ left: `${pos.left}px`, top: `${pos.top}px` }"
       @click.stop
-      >{{ tip }}</span
+      ><template v-for="(seg, i) in mathSegments(tip)" :key="i"
+        ><!-- Math is our own LaTeX (format.ts), not user input. --><!-- eslint-disable-next-line vue/no-v-html --><span
+          v-if="seg.math"
+          v-html="renderMath(seg.text, true)"
+        /><template v-else>{{ seg.text }}</template></template
+      ></span
     ></span
   >
 </template>
@@ -201,6 +214,20 @@ onBeforeUnmount(() => {
   text-box: none;
   white-space: normal;
   text-wrap: balance;
+}
+/* Typeset math: KaTeX's serif font looks small at the text's size (its default is 1.21×). Set
+   as a block within the line so fractions make room above and below instead of overlapping the
+   tip's edge, with the line box left untrimmed. */
+.tip :deep(.katex) {
+  display: inline-block;
+  font-size: 1.15em;
+}
+.tip.math {
+  text-box: none;
+}
+/* Breathing room between an equation and the lines of text above and below it. */
+.tip.lines :deep(.katex) {
+  margin-block: 0.3em;
 }
 .tip.pinned {
   pointer-events: auto;
