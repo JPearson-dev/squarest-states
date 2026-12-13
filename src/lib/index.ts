@@ -16,6 +16,7 @@ export {
   carryParams,
   availableOptions,
   choiceValue,
+  metricFormula,
   isWidest,
   optionLabel,
   computeMetric,

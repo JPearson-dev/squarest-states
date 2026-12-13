@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import {
   METRICS,
+  metricFormula,
   PROJECTIONS,
   type Metric,
   type MetricId,
@@ -9,10 +11,11 @@ import {
   type ProjectionId,
 } from '@/lib'
 import type { Units } from '@/ui/format'
+import MathFormula from './MathFormula.vue'
 import ParamControls from './ParamControls.vue'
 import UnitsToggle from './UnitsToggle.vue'
 
-defineProps<{
+const props = defineProps<{
   metric: Metric
   projectionInfo: Projection
   /** Explains the projection's areas when they aren't real ones (see `areaKind`). */
@@ -24,6 +27,11 @@ const projection = defineModel<ProjectionId>('projection', { required: true })
 const params = defineModel<ParamValues>('params', { required: true })
 const projectionParams = defineModel<ParamValues>('projectionParams', { required: true })
 const units = defineModel<Units>('units', { required: true })
+
+/** The metric's formula with the chosen options; an option may show its own instead. */
+const formula = computed(() =>
+  metricFormula(props.metric, { projection: projection.value, values: params.value }),
+)
 </script>
 
 <template>
@@ -36,6 +44,7 @@ const units = defineModel<Units>('units', { required: true })
         </select>
       </label>
       <p class="hint">{{ metric.description }}</p>
+      <MathFormula v-if="formula" :tex="formula" />
 
       <label>
         Projection

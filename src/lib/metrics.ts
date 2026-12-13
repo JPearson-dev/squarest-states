@@ -36,6 +36,11 @@ export const availableOptions = (p: Extract<Param, { kind: 'choice' }>, ctx: Par
   p.options.filter((o) => o.available?.(ctx) ?? true)
 
 /** A choice's value in effect here: the chosen one if it applies, else the default. */
+/** A metric's formula with these options, if it shows one (see `Metric.formula`). */
+export function metricFormula(m: Metric, ctx: ParamContext): string | undefined {
+  return typeof m.formula === 'function' ? m.formula(ctx) : m.formula
+}
+
 export function choiceValue(p: Extract<Param, { kind: 'choice' }>, ctx: ParamContext): string {
   const v = ctx.values[p.key]
   return availableOptions(p, ctx).some((o) => o.value === v) ? (v as string) : p.default
@@ -212,7 +217,7 @@ const BOX_SHAPE_PARAM: Param = {
 }
 
 /** The diagonal test's score: the average of its three parts, or one of them. */
-const DIAGONAL_SCORING_PARAM: Param = {
+const DIAGONAL_SCORING_PARAM: Extract<Param, { kind: 'choice' }> = {
   kind: 'choice',
   key: 'diagonalScore',
   label: 'Score as',
@@ -220,22 +225,26 @@ const DIAGONAL_SCORING_PARAM: Param = {
     {
       value: 'average',
       label: 'Average of the parts',
-      hint: 'Each part is 0 to 1, with 1 for a square: the lengths compared, and how near each line crosses the other to its own midpoint.',
+      hint: 'Each part is 0 to 1, with 1 for a square: the lengths compared, and how near each line crosses the other to its own midpoint. d is the distance from where the lines cross to that line’s midpoint.',
+      formula: String.raw`\begin{aligned} \text{lengths} &= \frac{\text{short}}{\text{long}} \\ \text{crossing}_\text{long} &= 1 - \frac{2\,d}{\text{long}} \\ \text{crossing}_\text{short} &= \max\Big(0,\ 1 - \frac{2\,d}{\text{short}}\Big) \end{aligned}`,
     },
     {
       value: 'lengths',
       label: 'Lengths: short ÷ long',
       hint: 'How close the two lines are to the same length.',
+      formula: String.raw`\frac{\text{short}}{\text{long}}`,
     },
     {
       value: 'longCrossing',
       label: 'Crossing on the long line',
-      hint: 'Where the short line crosses the long one: 1 at the long line’s midpoint, 0 at either end.',
+      hint: 'Where the short line crosses the long one: 1 at the long line’s midpoint, 0 at either end. d is the distance from the crossing to the long line’s midpoint.',
+      formula: String.raw`1 - \frac{2\,d}{\text{long}}`,
     },
     {
       value: 'shortCrossing',
       label: 'Crossing on the short line',
-      hint: 'Where the long line crosses the short one: 1 at the short line’s midpoint, 0 at either end or where the short line stops before reaching the long one.',
+      hint: 'Where the long line crosses the short one: 1 at the short line’s midpoint, 0 at either end or where the short line stops before reaching the long one. d is the distance from the crossing to the short line’s midpoint.',
+      formula: String.raw`\max\Big(0,\ 1 - \frac{2\,d}{\text{short}}\Big)`,
     },
   ],
   default: 'average',
@@ -258,7 +267,8 @@ export const METRICS: readonly Metric[] = [
     id: 'aspect-ratio',
     name: 'Aspect ratio',
     description:
-      'Ranks states by how close their bounding boxes are to equal width and height. 1 means they are exactly equal. min(width, height) / max(width, height)',
+      'Ranks states by how close their bounding boxes are to equal width and height. 1 means they are exactly equal.',
+    formula: String.raw`\frac{\min(\text{width}, \text{height})}{\max(\text{width}, \text{height})}`,
     higherIsBetter: true,
     params: [boxTypeParam(false, 'both'), ORIENTATION_PARAM],
   },
@@ -266,7 +276,8 @@ export const METRICS: readonly Metric[] = [
     id: 'bbox-fill',
     name: 'Bounding box fill',
     description:
-      'Ranks states by how well they fill their bounding boxes. 1 means a state fills its box exactly. (state area) / (bounding box area)',
+      'Ranks states by how well they fill their bounding boxes. 1 means a state fills its box exactly.',
+    formula: String.raw`\frac{\text{state area}}{\text{bounding box area}}`,
     higherIsBetter: true,
     params: [BOX_TYPE_FILL, BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
@@ -274,7 +285,13 @@ export const METRICS: readonly Metric[] = [
     id: 'diagonal-test',
     name: 'Diagonal test',
     description:
-      'Ranks states by how close their two “diagonals” come to a square’s, which are equal, at right angles, and cross at both midpoints. The long line joins the state’s two farthest points; the short line is the longest line at right angles to it. Three parts are scored from 0 to 1: the lengths compared, and how near each line crosses the other to its own midpoint. By default they are averaged. 1 is best. (short ÷ long + crossing on the long line + crossing on the short line) / 3',
+      'Ranks states by how close their two “diagonals” come to a square’s, which are equal, at right angles, and cross at both midpoints. The long line joins the state’s two farthest points; the short line is the longest line at right angles to it. Three parts are scored from 0 to 1: the lengths compared, and how near each line crosses the other to its own midpoint. By default they are averaged. 1 is best.',
+    // The parts are defined under "Score as", with the selected option; a single part's formula
+    // is shown there alone.
+    formula: (ctx) =>
+      choiceValue(DIAGONAL_SCORING_PARAM, ctx) === 'average'
+        ? String.raw`\frac{\text{lengths} + \text{crossing}_\text{long} + \text{crossing}_\text{short}}{3}`
+        : undefined,
     higherIsBetter: true,
     params: [DIAGONAL_SCORING_PARAM],
   },
@@ -282,7 +299,8 @@ export const METRICS: readonly Metric[] = [
     id: 'border-vs-square',
     name: 'Border length vs. ideal square',
     description:
-      'Ranks states by how close their border length is to the perimeter of a flat square with the state’s area. Very sensitive to coastline detail. Penalizes non-compactness, including spikes, wiggles, islands, and notches. This would benefit circles, more than squares, but there aren’t any states that are more compact than a square. 0 is best. |border length − 4√(area)| / 4√(area)',
+      'Ranks states by how close their border length is to the perimeter of a flat square with the state’s area. Very sensitive to coastline detail. Penalizes non-compactness, including spikes, wiggles, islands, and notches. This would benefit circles, more than squares, but there aren’t any states that are more compact than a square. 0 is best.',
+    formula: String.raw`\frac{\lvert \text{border length} - 4\sqrt{\text{area}} \rvert}{4\sqrt{\text{area}}}`,
     higherIsBetter: false,
     // Scored as distance only: no state's border is shorter than its square's, so distance and
     // ratio rank the same. BORDER_SCORING_PARAM stays for metrics or shapes where they'd differ.
@@ -292,7 +310,8 @@ export const METRICS: readonly Metric[] = [
     id: 'bbox-border-vs-square',
     name: 'Bounding box perimeter vs. ideal square',
     description:
-      'Ranks states by how close their bounding box perimeter is to the perimeter of a flat square with the state’s area. 0 is best. (2·width + 2·height − 4√(area)) / 4√(area)',
+      'Ranks states by how close their bounding box perimeter is to the perimeter of a flat square with the state’s area. 0 is best.',
+    formula: String.raw`\frac{2 \cdot \text{width} + 2 \cdot \text{height} - 4\sqrt{\text{area}}}{4\sqrt{\text{area}}}`,
     higherIsBetter: false,
     params: [boxTypeParam(false, 'none'), ORIENTATION_PARAM],
   },

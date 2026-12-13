@@ -65,6 +65,8 @@ export type Param = {
         value: string
         label: string | ((ctx: ParamContext) => string)
         hint?: string | ((ctx: ParamContext) => string)
+        /** The score's formula with this option, in LaTeX (see `Metric.formula`). */
+        formula?: string
         available?: (ctx: ParamContext) => boolean
       }[]
       default: string
@@ -77,6 +79,11 @@ export interface Metric {
   id: MetricId
   name: string
   description: string
+  /**
+   * The score's formula, in LaTeX (rendered with KaTeX). A function where it depends on the
+   * options, returning nothing where an option shows its own (see `metricFormula`).
+   */
+  formula?: string | ((ctx: ParamContext) => string | undefined)
   /** Whether a higher score means "more square". */
   higherIsBetter: boolean
   params: Param[]

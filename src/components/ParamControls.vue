@@ -10,6 +10,7 @@ import {
   type ParamValues,
   type ProjectionId,
 } from '@/lib'
+import MathFormula from './MathFormula.vue'
 
 const props = defineProps<{ params: Param[]; projection: ProjectionId }>()
 const values = defineModel<ParamValues>({ required: true })
@@ -18,9 +19,12 @@ const ctx = computed<ParamContext>(() => ({ projection: props.projection, values
 /** Options that apply here; hidden ones keep their values for when they apply again. */
 const shown = computed(() => props.params.filter((p) => p.visible?.(ctx.value) ?? true))
 
+const selected = (p: Extract<Param, { kind: 'choice' }>) =>
+  p.options.find((o) => o.value === choiceValue(p, ctx.value))
+
 /** The selected option's hint, if it has one. */
 function hintOf(p: Extract<Param, { kind: 'choice' }>) {
-  const hint = p.options.find((o) => o.value === choiceValue(p, ctx.value))?.hint
+  const hint = selected(p)?.hint
   return typeof hint === 'function' ? hint(ctx.value) : hint
 }
 
@@ -52,6 +56,7 @@ function set(key: string, value: boolean | string) {
       </select>
     </label>
     <p v-if="p.kind === 'choice' && hintOf(p)" class="hint">{{ hintOf(p) }}</p>
+    <MathFormula v-if="p.kind === 'choice' && selected(p)?.formula" :tex="selected(p)!.formula!" />
   </template>
 </template>
 
