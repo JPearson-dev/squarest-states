@@ -54,14 +54,18 @@ describe('areas', () => {
 
   it('says the ideal square is flat', () => {
     const [row] = detailRows({ idealPerimeter: 1200e3 }, 'metric')
-    expect(row!.exact).toBe('1,200 km\nA flat (2D) square: $4\\sqrt{\\text{area}}$')
+    expect(row!.exact).toBe(
+      "1,200 km\nA flat (2D) square with the state's area: $4\\sqrt{\\text{area}}$",
+    )
     const [mapRow] = detailRows(
       { idealPerimeter: 1200e3 },
       'metric',
       undefined,
       new Set(['idealPerimeter']),
     )
-    expect(mapRow!.exact).toBe('1,200 km on the map\nA flat (2D) square: $4\\sqrt{\\text{area}}$')
+    expect(mapRow!.exact).toBe(
+      "1,200 km on the map\nA flat (2D) square with the state's area: $4\\sqrt{\\text{area}}$",
+    )
   })
 
   it('lists map values per projection', () => {

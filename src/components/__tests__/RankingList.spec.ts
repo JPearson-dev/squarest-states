@@ -38,7 +38,8 @@ describe('RankingList', () => {
     const wrapper = mount(RankingList, { props: { results, collapsedRows: 2 } })
     const rows = () => wrapper.findAll('li')
     expect(rows()).toHaveLength(3)
-    expect(rows().map((r) => r.attributes('hidden'))).toEqual([undefined, undefined, ''])
+    // Hidden until found: find-in-page still searches the row.
+    expect(rows().map((r) => r.attributes('hidden'))).toEqual([undefined, undefined, 'until-found'])
     const more = wrapper.find('button.more')
     expect(more.find('.label').text()).toMatch(/^Show all 3\b/)
     await more.trigger('click')
@@ -46,5 +47,17 @@ describe('RankingList', () => {
     await wrapper.setProps({ expanded: true })
     expect(rows().every((r) => r.attributes('hidden') === undefined)).toBe(true)
     expect(wrapper.find('button.more .label').text()).toMatch(/^Show top 2\b/)
+  })
+
+  it('shows every row when find-in-page matches a hidden one', async () => {
+    const results = ['OH', 'CO', 'WY'].map((code, i) => ({
+      state: { code, name: code },
+      score: 1 - i / 10,
+      details: {},
+      rank: i + 1,
+    }))
+    const wrapper = mount(RankingList, { props: { results, collapsedRows: 2 } })
+    await wrapper.findAll('li')[2]!.trigger('beforematch')
+    expect(wrapper.emitted('update:expanded')).toEqual([[true]])
   })
 })

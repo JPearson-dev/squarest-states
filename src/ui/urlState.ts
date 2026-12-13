@@ -1,18 +1,21 @@
 /**
  * Picker state <-> URL query string, so rankings can be linked. Unknown or invalid values fall
- * back to defaults; defaults are left out of the URL to keep links short. Display preferences
- * (units, list length) aren't in the URL: they're stored per browser (see `storedFlag.ts`).
+ * back to defaults; defaults, and options not in effect, are left out of the URL to keep links
+ * short and accurate. Display preferences (units, list length) aren't in the URL: they're stored
+ * per browser (see `storedFlag.ts`).
  */
 import {
   METRICS,
   PROJECTIONS,
   STATES,
+  choiceValue,
   defaultParams,
   defaultProjectionParams,
   getMetric,
   getProjection,
   type MetricId,
   type Param,
+  type ParamContext,
   type ParamValues,
   type ProjectionId,
 } from '@/lib'
@@ -42,9 +45,14 @@ function readParams(defs: Param[], defaults: ParamValues, q: URLSearchParams): P
   return out
 }
 
-function writeParams(defs: Param[], values: ParamValues, q: URLSearchParams) {
+/**
+ * Only the options in effect: a hidden option, or a choice that doesn't apply here (and so counts
+ * as the default), stays out of links. The session still remembers them (`lastParams` in App).
+ */
+function writeParams(defs: Param[], ctx: ParamContext, q: URLSearchParams) {
   for (const p of defs) {
-    const v = values[p.key]
+    if (p.visible && !p.visible(ctx)) continue
+    const v = p.kind === 'choice' ? choiceValue(p, ctx) : ctx.values[p.key]
     if (v === undefined || v === p.default) continue
     q.set(p.key, typeof v === 'boolean' ? (v ? '1' : '0') : v)
   }
@@ -71,9 +79,13 @@ export function readState(q: URLSearchParams): PickerState {
 export function writeState(s: PickerState): URLSearchParams {
   const q = new URLSearchParams()
   if (s.metricId !== DEFAULT_STATE.metricId) q.set('metric', s.metricId)
-  writeParams(getMetric(s.metricId).params, s.params, q)
+  writeParams(getMetric(s.metricId).params, { projection: s.projection, values: s.params }, q)
   if (s.projection !== DEFAULT_STATE.projection) q.set('projection', s.projection)
-  writeParams(getProjection(s.projection).params, s.projectionParams, q)
+  writeParams(
+    getProjection(s.projection).params,
+    { projection: s.projection, values: s.projectionParams },
+    q,
+  )
   if (s.selected) q.set('state', s.selected)
   return q
 }

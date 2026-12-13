@@ -54,7 +54,14 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
 <template>
   <div>
     <ol :id="listId" class="ranking">
-      <li v-for="(r, i) in results" :key="r.state.code" :hidden="hiddenRow(i)">
+      <!-- "until-found": find-in-page still searches hidden rows, and a match shows them all.
+           Browsers without it treat it as plain hidden. -->
+      <li
+        v-for="(r, i) in results"
+        :key="r.state.code"
+        :hidden.attr="hiddenRow(i) ? 'until-found' : undefined"
+        @beforematch="expanded = true"
+      >
         <button type="button" class="row" @click="emit('select', r.state.code)">
           <span class="rank">{{ r.rank }}</span>
           <span class="thumb">

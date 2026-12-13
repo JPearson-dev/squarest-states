@@ -205,10 +205,13 @@ onBeforeUnmount(() => {
   user-select: text;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
 }
-/* Several values, one per line ("Calculated: …", "Census land: …"). */
+/* Several values, one per line ("Calculated: …", "Census land: …"). A line too long for the
+   screen (narrow phones) wraps rather than running off its edge. */
 .tip.lines {
   padding-block: 0.6rem;
-  white-space: pre;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  white-space: pre-wrap;
   line-height: 1.45;
 }
 .tip.prose {

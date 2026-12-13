@@ -97,7 +97,10 @@ function lengthTip(
   units: Units,
 ): string {
   // The ideal square is flat even when the area is measured on the globe.
-  const note = key === 'idealPerimeter' ? '\nA flat (2D) square: $4\\sqrt{\\text{area}}$' : ''
+  const note =
+    key === 'idealPerimeter'
+      ? "\nA flat (2D) square with the state's area: $4\\sqrt{\\text{area}}$"
+      : ''
   if (!isMap) {
     // 3D widest boxes: the widest row is a parallel, longer than the great circle between its ends.
     // Left out where it rounds the same: rows near a moved pole's equator are nearly great circles.
@@ -229,7 +232,7 @@ const LABELS: { key: keyof ResultDetails; label: string; kind: 'length' | 'area'
   { key: 'area', label: 'Area', kind: 'area' },
   { key: 'perimeter', label: 'Border length', kind: 'length' },
   { key: 'boxPerimeter', label: 'Box perimeter', kind: 'length' },
-  { key: 'idealPerimeter', label: 'Border of a square with the same area', kind: 'length' },
+  { key: 'idealPerimeter', label: "Ideal square's border", kind: 'length' },
 ]
 
 /**
