@@ -11,10 +11,30 @@ export interface DataInfo {
   loadMs: number
 }
 
+/** Rejects a compute request replaced by a newer one before it started. */
+export class SupersededError extends Error {
+  constructor() {
+    super('Superseded by a newer request')
+  }
+}
+
+type Computed = { results: MetricResult[]; computeMs: number }
+type QueuedCompute = {
+  metricId: MetricId
+  ctx: ComputeContext
+  resolve: (r: Computed) => void
+  reject: (e: Error) => void
+}
+
 export class ComputeClient {
   private worker = new Worker(new URL('./compute.worker.ts', import.meta.url), { type: 'module' })
   private pending = new Map<number, Pending>()
   private nextId = 1
+  /** Set once the worker has failed: later requests reject at once rather than wait forever. */
+  private failed?: Error
+  /** Whether a compute is running in the worker, and the latest one waiting for it to finish. */
+  private computing = false
+  private queued?: QueuedCompute
   readonly ready: Promise<DataInfo>
 
   constructor() {
@@ -25,10 +45,14 @@ export class ComputeClient {
       if (e.data.type === 'error') p.reject(new Error(e.data.message))
       else p.resolve(e.data)
     }
+    // The worker catches errors in its own handlers, so this is a failure to load or run it.
     this.worker.onerror = (e) => {
       const err = new Error(e.message || 'Compute worker failed')
+      this.failed = err
       for (const p of this.pending.values()) p.reject(err)
       this.pending.clear()
+      this.queued?.reject(err)
+      this.queued = undefined
     }
     // The worker's own location differs from the page's, so resolve the data URL here.
     const dataUrl = new URL(
@@ -41,14 +65,35 @@ export class ComputeClient {
     })
   }
 
-  async compute(
-    metricId: MetricId,
-    ctx: ComputeContext,
-  ): Promise<{ results: MetricResult[]; computeMs: number }> {
+  /**
+   * Results for a metric. At most one runs at a time: one asked for meanwhile waits, and a newer
+   * one replaces it (rejecting it with `SupersededError`), so quickly stepping through options
+   * computes only the last rather than queueing every step in the worker.
+   */
+  async compute(metricId: MetricId, ctx: ComputeContext): Promise<Computed> {
     await this.ready
-    const r = await this.send({ type: 'compute', id: 0, metricId, ctx })
-    if (r.type !== 'results') throw new Error(`Unexpected reply: ${r.type}`)
-    return { results: r.results, computeMs: r.computeMs }
+    return new Promise((resolve, reject) => {
+      this.queued?.reject(new SupersededError())
+      this.queued = { metricId, ctx, resolve, reject }
+      this.next()
+    })
+  }
+
+  private next() {
+    const q = this.queued
+    if (this.computing || !q) return
+    this.queued = undefined
+    this.computing = true
+    this.send({ type: 'compute', id: 0, metricId: q.metricId, ctx: q.ctx })
+      .then((r) => {
+        if (r.type !== 'results') throw new Error(`Unexpected reply: ${r.type}`)
+        q.resolve({ results: r.results, computeMs: r.computeMs })
+      })
+      .catch(q.reject)
+      .finally(() => {
+        this.computing = false
+        this.next()
+      })
   }
 
   /** A state's full-resolution boundary, as used for calculations. */
@@ -64,6 +109,7 @@ export class ComputeClient {
   }
 
   private send(msg: WorkerRequest): Promise<WorkerResponse> {
+    if (this.failed) return Promise.reject(this.failed)
     const id = this.nextId++
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject })

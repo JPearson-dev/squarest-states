@@ -306,6 +306,77 @@ function lineNormal(line: readonly Point[], toward: [number, number]): [number, 
 }
 
 /**
+ * The parts of a drawing that don't depend on the display settings: the projected, thinned
+ * outline and the box. Kept per result, outline and projection, so turning on lat/long lines,
+ * angle labels or side types redraws only those (the outline can be 100,000+ points).
+ */
+function baseDrawing(
+  outline: MultiPolygon,
+  result: Pick<MetricResult, 'center' | 'box'>,
+  projection: ProjectionId,
+  projectionParams: ParamValues,
+  detail: number | undefined,
+) {
+  const center = result.center ?? projectionCenter(outline)
+  const proj = displayProjection(projection, center, projectionParams)
+  let parts = projectShape(proj, outline)
+  let rings = parts.flat()
+
+  const boxRing = boxOutline(result.box, proj)
+  const lines = boxLines(result.box, proj)
+
+  const { minX, minY, maxX, maxY } = boundsOf([...rings, ...(boxRing ? [boxRing] : []), ...lines])
+  const size = Math.max(maxX - minX, maxY - minY) || 1
+  if (detail) {
+    const tolerance = size / detail
+    parts = parts.map((p) => p.map((ring) => thin(ring, tolerance)))
+    rings = parts.flat()
+  }
+  const pad = size * 0.04
+  // Coordinates are in Earth radii (a state is ~0.01–0.3 across), so round relative to its size.
+  const digits = Math.max(0, Math.ceil(-Math.log10(size / 2000)))
+  const n = (v: number) => +v.toFixed(digits)
+  const path = (ring: readonly Point[]) =>
+    ring.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('') + 'Z'
+
+  const partBounds = parts.map((p) => boundsOf(p.slice(0, 1)))
+  const partsWhere = (keep: (b: Bounds, i: number) => boolean) =>
+    parts
+      .filter((_, i) => keep(partBounds[i]!, i))
+      .flat()
+      .map(path)
+      .join('')
+  const ext = (b: Bounds) => Math.max(b.maxX - b.minX, b.maxY - b.minY)
+  const { markers, marked } = findMarkers(partBounds, size)
+
+  return {
+    proj,
+    size,
+    n,
+    view: { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad } as Bounds,
+    outline: rings.map(path).join(''),
+    box: boxRing && path(boxRing),
+    boxLines: lines.length
+      ? lines.map((l, k) => ({
+          d: l.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join(''),
+          kind: k === 0 ? ('width' as const) : ('height' as const),
+          normal: lineNormal(l, k === 0 ? [0, -1] : [1, 0]),
+        }))
+      : undefined,
+    smallParts: partsWhere((b) => ext(b) < size * SMALL_PART),
+    tinyParts: partsWhere((b, i) => marked.has(i) && ext(b) < size * DOT_PART),
+    markers: markers.map(({ cx, cy }) => ({ cx: n(cx), cy: n(cy) })),
+    markerRadius: n(size * MARKER_RADIUS),
+  }
+}
+
+/** `baseDrawing`s by result, then outline, then projection and detail (all held weakly). */
+const bases = new WeakMap<
+  object,
+  WeakMap<MultiPolygon, Map<string, ReturnType<typeof baseDrawing>>>
+>()
+
+/**
  * Draw `outline` (a display-resolution boundary) with the result's box. Uses the result's
  * projection center so the outline and box share coordinates; falls back to the outline's own
  * centroid for results without one (e.g. unavailable results).
@@ -317,29 +388,20 @@ export function drawState(
   projectionParams: ParamValues,
   options: DrawOptions = {},
 ): StateDrawing {
-  const center = result.center ?? projectionCenter(outline)
-  const proj = displayProjection(projection, center, projectionParams)
-  let parts = projectShape(proj, outline)
-  let rings = parts.flat()
+  let byOutline = bases.get(result)
+  if (!byOutline) bases.set(result, (byOutline = new WeakMap()))
+  let byKey = byOutline.get(outline)
+  if (!byKey) byOutline.set(outline, (byKey = new Map()))
+  const key = `${projection}|${JSON.stringify(projectionParams)}|${options.detail ?? ''}`
+  let base = byKey.get(key)
+  if (!base)
+    byKey.set(
+      key,
+      (base = baseDrawing(outline, result, projection, projectionParams, options.detail)),
+    )
+  const { proj, size, n, ...drawn } = base
 
-  const boxRing = boxOutline(result.box, proj)
-  const lines = boxLines(result.box, proj)
-
-  const { minX, minY, maxX, maxY } = boundsOf([...rings, ...(boxRing ? [boxRing] : []), ...lines])
-  const size = Math.max(maxX - minX, maxY - minY) || 1
-  if (options.detail) {
-    const tolerance = size / options.detail
-    parts = parts.map((p) => p.map((ring) => thin(ring, tolerance)))
-    rings = parts.flat()
-  }
-  const pad = size * 0.04
-  // Coordinates are in Earth radii (a state is ~0.01–0.3 across), so round relative to its size.
-  const digits = Math.max(0, Math.ceil(-Math.log10(size / 2000)))
-  const n = (v: number) => +v.toFixed(digits)
-  const path = (ring: readonly Point[]) =>
-    ring.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('') + 'Z'
-
-  let view: Bounds = { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad }
+  let view = drawn.view
   let angles: AngleLabels | undefined
   if (options.angles && cornered(result.box)) {
     const { extent, ...labels } = angleLabels(result.box, proj, size, n)
@@ -357,16 +419,6 @@ export function drawState(
   if (options.graticule)
     ({ view, graticule: grid } = graticule(outline, result.box, proj, view, size, n))
 
-  const partBounds = parts.map((p) => boundsOf(p.slice(0, 1)))
-  const partsWhere = (keep: (b: Bounds, i: number) => boolean) =>
-    parts
-      .filter((_, i) => keep(partBounds[i]!, i))
-      .flat()
-      .map(path)
-      .join('')
-  const ext = (b: Bounds) => Math.max(b.maxX - b.minX, b.maxY - b.minY)
-  const { markers, marked } = findMarkers(partBounds, size)
-
   return {
     viewBox: [view.minX, view.minY, view.maxX - view.minX, view.maxY - view.minY].map(n).join(' '),
     graticule: grid,
@@ -375,19 +427,13 @@ export function drawState(
       options.sides && cornered(result.box)
         ? sideTypes(result.box, proj, projection, n)
         : undefined,
-    outline: rings.map(path).join(''),
-    box: boxRing && path(boxRing),
-    boxLines: lines.length
-      ? lines.map((l, k) => ({
-          d: l.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join(''),
-          kind: k === 0 ? 'width' : 'height',
-          normal: lineNormal(l, k === 0 ? [0, -1] : [1, 0]),
-        }))
-      : undefined,
-    smallParts: partsWhere((b) => ext(b) < size * SMALL_PART),
-    tinyParts: partsWhere((b, i) => marked.has(i) && ext(b) < size * DOT_PART),
-    markers: markers.map(({ cx, cy }) => ({ cx: n(cx), cy: n(cy) })),
-    markerRadius: n(size * MARKER_RADIUS),
+    outline: drawn.outline,
+    box: drawn.box,
+    boxLines: drawn.boxLines,
+    smallParts: drawn.smallParts,
+    tinyParts: drawn.tinyParts,
+    markers: drawn.markers,
+    markerRadius: drawn.markerRadius,
   }
 }
 

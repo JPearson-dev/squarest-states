@@ -103,10 +103,15 @@ function draw(
   const p = resultProjection.value
   return outline && p && drawState(outline, r, p.projection, p.projectionParams, options)
 }
+/**
+ * List thumbnails are about 50 px across: points closer than this fraction of the drawing are
+ * merged (about a quarter of a CSS pixel there), so they don't carry the full outline.
+ */
+const THUMBNAIL_RESOLUTION = 200
 const drawings = computed(() => {
   const map = new Map<string, StateDrawing>()
   for (const r of ranked.value) {
-    const d = draw(r)
+    const d = draw(r, { detail: THUMBNAIL_RESOLUTION })
     if (d) map.set(r.state.code, d)
   }
   return map

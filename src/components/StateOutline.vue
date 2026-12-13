@@ -233,6 +233,8 @@ watch(
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 const gridClipId = `graticule-${id}`
 const shapeClipId = `shape-${id}`
+const outlineId = `outline-${id}`
+const smallPartsId = `small-parts-${id}`
 const angleClipId = `angle-${id}`
 </script>
 
@@ -251,11 +253,23 @@ const angleClipId = `angle-${id}`
       </clipPath>
       <path class="graticule" :d="drawing.graticule.lines" :clip-path="`url(#${gridClipId})`" />
     </template>
-    <path class="state" :d="drawing.outline" />
+    <!-- The outline (often 100 KB+ of path data) is written once and reused: for the fill, the
+         clip that keeps the border's inner half, and the border. Properties set on a <use>
+         inherit into the copy; vector-effect doesn't inherit, so it's on the path itself. -->
+    <defs>
+      <path :id="outlineId" :d="drawing.outline" vector-effect="non-scaling-stroke" />
+      <path
+        v-if="drawing.smallParts"
+        :id="smallPartsId"
+        :d="drawing.smallParts"
+        vector-effect="non-scaling-stroke"
+      />
+    </defs>
+    <use class="state" :href="`#${outlineId}`" />
     <clipPath :id="shapeClipId">
-      <path :d="drawing.outline" clip-rule="evenodd" />
+      <use :href="`#${outlineId}`" clip-rule="evenodd" />
     </clipPath>
-    <path class="inset" :d="drawing.outline" :clip-path="`url(#${shapeClipId})`" />
+    <use class="inset" :href="`#${outlineId}`" :clip-path="`url(#${shapeClipId})`" />
     <circle
       v-for="(m, i) in drawing.markers"
       :key="i"
@@ -294,8 +308,8 @@ const angleClipId = `angle-${id}`
       <path class="line" :d="l.d" />
     </g>
     <template v-if="drawing.smallParts">
-      <path class="state" :d="drawing.smallParts" />
-      <path class="inset" :d="drawing.smallParts" :clip-path="`url(#${shapeClipId})`" />
+      <use class="state" :href="`#${smallPartsId}`" />
+      <use class="inset" :href="`#${smallPartsId}`" :clip-path="`url(#${shapeClipId})`" />
     </template>
     <path v-if="!compact && drawing.tinyParts" class="tiny" :d="drawing.tinyParts" />
     <g v-if="drawing.graticule" class="labels" :font-size="drawing.graticule.fontSize">
