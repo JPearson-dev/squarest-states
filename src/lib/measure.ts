@@ -136,7 +136,10 @@ class FlatMeasured implements Measured {
   private _diagonals?: MeasuredDiagonals
   diagonals(): MeasuredDiagonals {
     if (!this._diagonals) {
-      const d = planarDiagonals(this.shape.map((poly) => poly[0] ?? []))
+      const d = planarDiagonals(
+        this.shape.map((poly) => poly[0] ?? []),
+        this.hull,
+      )
       this._diagonals = {
         ...d,
         long: d.long * R,

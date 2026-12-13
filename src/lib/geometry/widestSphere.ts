@@ -91,9 +91,11 @@ export function sphericalWidest(
   { both, rotated }: { both: boolean; rotated: boolean },
 ): SphericalWidest {
   const opts = options(both)
-  const aligned = widestBox(rings as Point[][], opts)
+  // When turning, aligned is measured without the band's outline (240 rows and a taut string),
+  // drawn only if it wins; the turned box (usually the winner) is drawn as it's measured.
+  const aligned = widestBox(rings as Point[][], rotated ? { ...opts, outline: false } : opts)
   const area = (b: { width: number; height: number }) => b.width * b.height
-  let best: { box: typeof aligned; frame?: Frame; turn?: number } = { box: aligned }
+  let best: { box?: typeof aligned; frame?: Frame; turn?: number } = {}
 
   if (rotated) {
     const c0 = toVec(center)
@@ -150,7 +152,8 @@ export function sphericalWidest(
     }
   }
 
-  const { box, frame } = best
+  const { frame } = best
+  const box = best.box ?? (rotated ? widestBox(rings as Point[][], opts) : aligned)
   const back = (p: Point): [number, number] =>
     frame ? toLonLat(fromFrame(frame, p), center[0]) : [p[0], p[1]]
   return {

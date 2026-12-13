@@ -393,19 +393,23 @@ export function rotatedWidestBox(
   }
   const refined = golden(area(medium), best.x - step, best.x + step, 12)
   let angle = refined.value < area(medium)(best.x) ? refined.x : best.x
-  const full = (angle: number) => {
+  const full = (angle: number, outline: boolean) => {
     const [c, s] = [Math.cos(-angle), Math.sin(-angle)]
     return widestBox(
       rings.map((r) => r.map((p) => rotate(p, c, s))),
-      { both },
+      { both, outline },
     )
   }
-  // The search ran on simplified outlines; on the full one, aligned may still do better.
-  const turned = full(angle)
-  const aligned = angle === 0 ? turned : full(0)
-  const keep = turned.width * turned.height < aligned.width * aligned.height
-  const box = keep ? turned : aligned
-  if (!keep) angle = 0
+  // The search ran on simplified outlines; on the full one, aligned may still do better. Aligned
+  // is measured without the band's outline (240 rows and a taut string), drawn only if it wins.
+  let box = full(angle, true)
+  if (angle !== 0) {
+    const aligned = full(0, false)
+    if (!(box.width * box.height < aligned.width * aligned.height)) {
+      angle = 0
+      box = full(0, true)
+    }
+  }
   const [cb, sb] = [Math.cos(angle), Math.sin(angle)]
   const back = (p: Point) => rotate(p, cb, sb)
   return {

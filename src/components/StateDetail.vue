@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
   areaKind,
   globeLengths,
@@ -63,23 +63,65 @@ function drawnOver(r: MetricResult): 'box' | 'lines' | undefined {
   return r.box.kind === 'lines' || (r.box.kind === 'band' && !r.box.ring) ? 'lines' : 'box'
 }
 
-const globeContext = (r: MetricResult) => ({
-  lengths: globeLengths(r, props.projectionInfo.id, props.projectionParams),
-  perimeter: r.groundPerimeter,
-})
-const hasMapValues = (r: MetricResult) =>
-  mapValuesOf(r, props.projectionInfo.id, props.projectionParams).size > 0
-
-const areaContext = (r: MetricResult) => ({
-  kind: areaKind(props.projectionInfo.id, props.projectionParams),
-  ground: r.groundArea,
-  official: r.officialArea,
-})
 /** Display settings, kept by the parent so they persist across states. */
 const graticule = defineModel<boolean>('graticule', { default: true })
 const angles = defineModel<boolean>('angles', { default: false })
 const sideTypes = defineModel<boolean>('sideTypes', { default: false })
 const units = defineModel<Units>('units', { required: true })
+
+/*
+ * What the view shows for the result, computed once per change rather than on every render (the
+ * globe lengths invert and measure hundreds of points; opening the settings menu re-renders).
+ */
+const globe = computed(() => {
+  const r = props.result
+  if (!r) return undefined
+  return {
+    lengths: globeLengths(r, props.projectionInfo.id, props.projectionParams),
+    perimeter: r.groundPerimeter,
+  }
+})
+const area = computed(() => {
+  const r = props.result
+  if (!r) return undefined
+  return {
+    kind: areaKind(props.projectionInfo.id, props.projectionParams),
+    ground: r.groundArea,
+    official: r.officialArea,
+  }
+})
+const mapValues = computed(() =>
+  props.result
+    ? mapValuesOf(props.result, props.projectionInfo.id, props.projectionParams)
+    : new Set<never>(),
+)
+const rows = computed(() =>
+  props.result
+    ? detailRows(
+        props.result.details,
+        units.value,
+        area.value,
+        mapValues.value,
+        globe.value,
+        props.result.ranked,
+      )
+    : [],
+)
+const lineTips = computed(() =>
+  props.result ? bandLineTips(props.result, units.value, globe.value?.lengths) : [],
+)
+const legend = computed(() => (props.drawing?.sides ? sideLegend(props.drawing.sides) : []))
+const note = computed(() =>
+  props.result
+    ? boxNote(props.result, props.projectionInfo.id, props.projectionParams, units.value)
+    : [],
+)
+const areaText = computed(() =>
+  props.result && area.value ? areaNote(props.result, area.value.kind) : '',
+)
+const labelsMoot = computed(() => props.result && boxLabelsMoot(props.result))
+const drawn = computed(() => props.result && drawnOver(props.result))
+const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.projectionParams))
 
 /**
  * The settings menu: a small panel in the dialog rather than a second dialog. Closes on Escape
@@ -201,18 +243,18 @@ function onClose() {
             <label> <input v-model="graticule" type="checkbox" /> Draw lat/long lines </label>
             <!-- Faded rather than disabled where they don't apply, so they can still be set for
                  the boxes they do apply to. -->
-            <label :class="{ moot: boxLabelsMoot(result) }">
+            <label :class="{ moot: labelsMoot }">
               <input v-model="angles" type="checkbox" /> Label corner angles<template
-                v-if="boxLabelsMoot(result)"
+                v-if="labelsMoot"
               >
-                ({{ boxLabelsMoot(result) }})</template
+                ({{ labelsMoot }})</template
               >
             </label>
-            <label :class="{ moot: boxLabelsMoot(result) }">
+            <label :class="{ moot: labelsMoot }">
               <input v-model="sideTypes" type="checkbox" /> Label side types<template
-                v-if="boxLabelsMoot(result)"
+                v-if="labelsMoot"
               >
-                ({{ boxLabelsMoot(result) }})</template
+                ({{ labelsMoot }})</template
               >
             </label>
             <UnitsToggle v-model="units" />
@@ -235,11 +277,11 @@ function onClose() {
           :drawing="drawing"
           :label="`Outline of ${result.state.name}`"
           :units="units"
-          :line-tips="bandLineTips(result, units, globeContext(result).lengths)"
+          :line-tips="lineTips"
         />
       </div>
       <p v-if="drawing?.sides" class="legend">
-        <template v-for="(part, i) in sideLegend(drawing.sides)" :key="i"
+        <template v-for="(part, i) in legend" :key="i"
           ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{
             part.text
           }}</HoverTip
@@ -248,17 +290,7 @@ function onClose() {
       </p>
       <div class="facts">
         <dl>
-          <template
-            v-for="row in detailRows(
-              result.details,
-              units,
-              areaContext(result),
-              mapValuesOf(result, projectionInfo.id, projectionParams),
-              globeContext(result),
-              result.ranked,
-            )"
-            :key="row.label"
-          >
+          <template v-for="row in rows" :key="row.label">
             <dt>
               {{ row.label }}<MapMark v-if="row.map" /><span v-if="row.ranked" class="ranked">
                 · ranked</span
@@ -274,17 +306,15 @@ function onClose() {
         </div>
       </div>
       <p class="note">
-        Measured in the {{ projectionLabel(projectionInfo, projectionParams) }}.
+        Measured in the {{ measuredIn }}.
         {{ measurementNote(projectionInfo.id, projectionParams) }}
-        <template
-          v-for="(part, i) in boxNote(result, projectionInfo.id, projectionParams, units)"
-          :key="i"
+        <template v-for="(part, i) in note" :key="i"
           ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{
             part.text
           }}</HoverTip
           ><template v-else>{{ part.text }}</template></template
         >
-        {{ areaNote(result, areaContext(result).kind) }}
+        {{ areaText }}
         <template v-if="drawing?.angles"
           >Corner labels give the box's angles on the globe<template
             v-if="result.box?.kind === 'planar'"
@@ -295,15 +325,14 @@ function onClose() {
             pole (the box's longitude span).</template
           >
         </template>
-        <template v-if="hasMapValues(result)"
+        <template v-if="mapValues.size"
           >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the
           matching lengths on the globe.
         </template>
-        <template v-if="drawnOver(result)"
-          >The outline and {{ drawnOver(result) }} both come from</template
+        <template v-if="drawn">The outline and {{ drawn }} both come from</template
         ><template v-else>The outline comes from</template> the 1:500k data<template
           v-if="projectionInfo.id === 'geodesic'"
-          >; 3D has no flat map, so {{ drawnOver(result) ? "they're" : "it's" }} drawn in the local
+          >; 3D has no flat map, so {{ drawn ? "they're" : "it's" }} drawn in the local
           projection</template
         >.<template v-if="drawing?.markers.length">
           Dotted gray circles mark remote islands hard to see at this scale.</template

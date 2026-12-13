@@ -29,9 +29,13 @@ export interface ProjectionOptions {
   standardParallel?: 'equator' | 'centroid'
 }
 
+const centers = new WeakMap<MultiPolygon, [lon: number, lat: number]>()
 /** The point each state's projection is centered on: its spherical centroid, [lon, lat]. */
 export function projectionCenter(geometry: MultiPolygon): [lon: number, lat: number] {
-  return geoCentroid(geometry)
+  // Once per state, not once per projection: it's a pass over every point of the outline.
+  let c = centers.get(geometry)
+  if (!c) centers.set(geometry, (c = geoCentroid(geometry)))
+  return c
 }
 
 /**

@@ -74,9 +74,14 @@ function across(rings: readonly Ring[], v0: number, v1: number) {
   }
 }
 
-/** The lines on a flat map, for exterior rings in projected coordinates. */
-export function planarDiagonals(rings: readonly Ring[]): Diagonals {
-  const hull = convexHull(rings.flat())
+/**
+ * The lines on a flat map, for exterior rings in projected coordinates; `hull`, their convex hull,
+ * if already known.
+ */
+export function planarDiagonals(
+  rings: readonly Ring[],
+  hull: readonly Point[] = convexHull(rings.flat()),
+): Diagonals {
   const [a, b] = farthest(hull, (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]))
   const long = Math.hypot(b[0] - a[0], b[1] - a[1])
   // v along the long line from a, u at right angles to it.
