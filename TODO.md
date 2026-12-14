@@ -63,3 +63,5 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Group boundaries, metrics, and projections into separate option groups
 - [ ] Add metric: Widest and tallest using only geodesics
 - [ ] Add projection: State Plane Coordinate System
+- [ ] Add metric: inner bounding box
+- [ ] Add metric: clamp bounding box (boxes in & out, aligned to each other)
