@@ -15,12 +15,12 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Home page
 - [ ] Page for each state
   - [ ] Navigate to a state with: map-based picker, state name list, link from ranking list or modal
-  - Exclude: one-line-of-symmetry box type & any box whose pole can move. (DECISIONS.md, "Box types kept but left out of summaries").
+  - Exclude: one-line-of-symmetry box type & any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries"); aspect ratio with a widest box turned to any angle, and the diagonal test scored by one crossing part (DECISIONS.md, "Sensitivity check").
 - [ ] A methodology description per metric: the calculation, pros and cons, and why it may differ from other "squarest states" lists.
 
 ### Projections, Metrics, and Boundaries
 
-- [ ] Sensitivity check: compute every metric at 1:500k, 1:5m and 1:20m (Census files, downloaded separately) and see whether the rankings change. Only border length is expected to move much.
+- [x] Sensitivity check (DECISIONS.md, "Sensitivity check").
 - [ ] **Boundaries** options
   - [ ] Full extent (Ocean EEZ) (most expansive option)
   - [ ] Full extent (Ocean)
@@ -65,3 +65,9 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Add projection: State Plane Coordinate System
 - [ ] Add metric: inner bounding box
 - [ ] Add metric: clamp bounding box (boxes in & out, aligned to each other)
+- [ ] Better expose sensitivity information
+  - [ ] Option to use highest-quality data
+  - [ ] Script that fuzzes inputs to check sensitivity
+  - Options requiring a search:
+    - [ ] Use higher resolution search for pre-saved results
+    - [ ] Offer higher resolution search in the browser

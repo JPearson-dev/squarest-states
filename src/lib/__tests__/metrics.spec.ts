@@ -424,6 +424,20 @@ describe('box option names', () => {
     expect(offered('bbox-border-vs-square', 'geodesic')).not.toContain('widest')
     expect(offered('bbox-fill', 'geodesic')).toContain('saccheri')
   })
+
+  it('warns about turned widest boxes for aspect ratio only', () => {
+    const hint = (id: MetricId, boxType: string, orientation: string) => {
+      const p = getMetric(id).params.find((d) => d.key === 'boxType')!
+      const ctx = { projection: 'geodesic' as const, values: { boxType, orientation } }
+      const h = p.kind === 'choice' ? p.options.find((o) => o.value === boxType)?.hint : undefined
+      return typeof h === 'function' ? h(ctx) : (h ?? '')
+    }
+    const warned = (s: string) => s.includes('sensitive to outline detail')
+    expect(warned(hint('aspect-ratio', 'widest', 'rotated'))).toBe(true)
+    expect(warned(hint('aspect-ratio', 'widest-both', 'rotated'))).toBe(true)
+    expect(warned(hint('aspect-ratio', 'widest', 'aligned'))).toBe(false)
+    expect(warned(hint('bbox-fill', 'widest', 'rotated'))).toBe(false)
+  })
 })
 
 describe('carryParams', () => {

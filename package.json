@@ -15,6 +15,7 @@
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "data:boundaries": "node scripts/build-boundaries.mjs",
+    "data:sensitivity": "jiti scripts/sensitivity-check.ts",
     "format": "prettier --write --experimental-cli src/ \"*.md\" \"docs/**/*.md\""
   },
   "dependencies": {

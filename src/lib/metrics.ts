@@ -64,6 +64,13 @@ const squareAllowed = (ctx: ParamContext) => {
  * a metric offers depends on what it measures (`widest`: none, width only, or `both` too).
  */
 const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both'): Param => {
+  /**
+   * Aspect ratio (the only metric offering both widest types) ranks widest boxes turned to any
+   * angle very differently when the outline is simplified; see DECISIONS.md, "Sensitivity check".
+   * Fill with the same boxes doesn't, so the warning is only added here.
+   */
+  const fragile = (ctx: ParamContext) =>
+    widest === 'both' && rotated(ctx.values) ? ` ${TURNED_WIDEST_WARNING}` : ''
   const p: Param = {
     kind: 'choice',
     key: 'boxType',
@@ -109,9 +116,10 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
               value: 'widest',
               label: 'Widest at one latitude',
               hint: (ctx: ParamContext) =>
-                is3D(ctx)
+                (is3D(ctx)
                   ? 'Width is the widest distance along a single parallel between the state’s outermost land; height is its full north–south extent. The box is a band that wide, as straight as it can be while holding the whole state.'
-                  : 'Width is the widest straight line across a single row of this map between the state’s outermost land; height is its full extent at right angles. The box is a band that wide, as straight as it can be while holding the whole state.',
+                  : 'Width is the widest straight line across a single row of this map between the state’s outermost land; height is its full extent at right angles. The box is a band that wide, as straight as it can be while holding the whole state.') +
+                fragile(ctx),
             },
           ]),
       ...(widest === 'both'
@@ -120,9 +128,10 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
               value: 'widest-both',
               label: 'Widest at one latitude, tallest at one longitude',
               hint: (ctx: ParamContext) =>
-                is3D(ctx)
+                (is3D(ctx)
                   ? 'Width is the widest distance along a single parallel between the state’s outermost land; height is the longest along a single meridian. Not a box: the two lines are drawn instead.'
-                  : 'Width is the widest line across a single row of this map between the state’s outermost land; height is the longest down a single column. Not a box: the two lines are drawn instead.',
+                  : 'Width is the widest line across a single row of this map between the state’s outermost land; height is the longest down a single column. Not a box: the two lines are drawn instead.') +
+                fragile(ctx),
             },
           ]
         : []),
@@ -131,6 +140,12 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
   }
   return p
 }
+
+const TURNED_WIDEST_WARNING =
+  'Turned to any angle, this ranking is sensitive to outline detail: a slightly simplified outline moves some states 30 places.'
+/** For the diagonal test's crossing parts scored alone; see DECISIONS.md, "Sensitivity check". */
+const crossingWarning = (places: string) =>
+  `Scored alone, this part is sensitive to outline detail: a slightly simplified outline moves some states ${places} places.`
 
 const ALIGNED_HINTS: Partial<Record<BoxType, string>> = {
   bounds: 'Sides follow the real lines of latitude and longitude.',
@@ -237,13 +252,13 @@ const DIAGONAL_SCORING_PARAM: Extract<Param, { kind: 'choice' }> = {
     {
       value: 'longCrossing',
       label: 'Crossing on the long line',
-      hint: 'Where the short line crosses the long one: 1 at the long line’s midpoint, 0 at either end. d is the distance from the crossing to the long line’s midpoint.',
+      hint: `Where the short line crosses the long one: 1 at the long line’s midpoint, 0 at either end. d is the distance from the crossing to the long line’s midpoint. ${crossingWarning('30')}`,
       formula: String.raw`1 - \frac{2\,d}{\text{long}}`,
     },
     {
       value: 'shortCrossing',
       label: 'Crossing on the short line',
-      hint: 'Where the long line crosses the short one: 1 at the short line’s midpoint, 0 at either end or where the short line stops before reaching the long one. d is the distance from the crossing to the short line’s midpoint.',
+      hint: `Where the long line crosses the short one: 1 at the short line’s midpoint, 0 at either end or where the short line stops before reaching the long one. d is the distance from the crossing to the short line’s midpoint. ${crossingWarning('over 10')}`,
       formula: String.raw`\max\Big(0,\ 1 - \frac{2\,d}{\text{short}}\Big)`,
     },
   ],
