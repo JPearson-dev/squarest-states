@@ -47,37 +47,20 @@ Note: The convention for measuring areas is already to use flat sea-level area. 
 - Equirectangular (raw lat/long)
 - Later: Spheroid(s)
 - Later: State Plane Coordinate System (each state's official projection; Lambert conformal conic or transverse Mercator depending on the state). More authentic than the generic local projection, but fiddlier: some states have several zones and the zone definitions need to be sourced.
-- Anything that peels like an orange will cause issues due to gaps and the choice of center.
 
-**Boundary:**
+**Boundaries:**
 
 - Use land border
 - Include water territory along the border (lake or ocean)
 
-**Ideas (DELAY):**
-
-- Instead of bounding boxes (all territory in the box), require the gaps inside and territory outside of the box to match.
-  - May need an additional constraint such as requiring the territory outside to be distributed around the outside of the box? Actually: Just maximize the territory inside the box.
-  - The box would have the same area as the state. So this might not say much, especially if constrained to a square. But it might mean something for rectangular states.
-    - Maybe we compare the two rectangular boxes?
-- Check for circle-ness/roundness or triangle-ness instead of squareness
-- For 3D, consider putting the state at the top of a globe and letting the user spin it, with a reference next to it for how the state is oriented. The zoom on the globe shows the curvature of the earth covered by the state along the current viewing angle relative to the state's center of mass or similar.
-  - In theory this could be a single arc, or an arc through the full viewing area with a section of it in a different color.
-  - But showing some 3d details could be useful. Perhaps you can see how far "down" the state goes in the middle of that arc. We could consider other poles that intersect (or don't!) the state and views that aren't directly from the side, but I think that would be easiest to make sense of. It can be explored.
-  - There's also a question of how much neighboring states should be shown or labelled.
-  - Modes related to this could be controlled by settings, some of which would be a visible mutliple-choice-toggle, or in settings for a particular view.
-  - How and when to show other map views isn't yet decided anyways.
-
 ## UI
-
-- Modular design
 
 **Initially:** DONE
 
-- Support a picker for metric and a picker for projection, and then any remaining inputs needed.
-- Assume land border
+- Controls to choose a metric, projection, and other settings
+- Only use land borders
 - Show a ranked list of outputs
-- Show relevant map quantities or outlines next to the result. Or else show it in a modal.
+- Show relevant map quantities or outlines in the ranked list and state modals
 
 **Later:**
 
@@ -85,10 +68,6 @@ Note: The convention for measuring areas is already to use flat sea-level area. 
 - Support comparisons of two rankings side by side
   - For instance, one main one for order with green-up-arrows and red-down-arrows to show how ratings changed relative to a secondary metric's ordering
 - Support a table with many rankings
-
-**Avoid:**
-
-- Averaging squareness across metrics, unless there is a good reason
 
 **Old notes:**
 
