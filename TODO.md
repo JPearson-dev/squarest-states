@@ -64,10 +64,16 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Add metric: Widest and tallest using only geodesics
 - [ ] Add projection: State Plane Coordinate System
 - [ ] Add metric: inner bounding box
-- [ ] Add metric: clamp bounding box (boxes in & out, aligned to each other)
-- [ ] Better expose sensitivity information
-  - [ ] Option to use highest-quality data
+  - Expect sensitivity issues. This search may be harder than the outer box.
+- [ ] Add metric: clamp bounding box (boxes in & out)
+  - Aligned to each other: rotation and edge type, not necessarily center.
+  - HI and MI might not play nice with this. But that's fine.
+- [ ] Improve sensitivity handling
+  - [ ] Better expose sensitivity information, such as rank variation range
+  - [ ] Consider offering TIGER maps (higher res, but needs clipping layers and files are big)
   - [ ] Script that fuzzes inputs to check sensitivity
   - Options requiring a search:
     - [ ] Use higher resolution search for pre-saved results
     - [ ] Offer higher resolution search in the browser
+    - [ ] Untested: is variation on fragile options from search or map detail?
+      - Affects the hint warnings
