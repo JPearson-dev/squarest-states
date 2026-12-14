@@ -202,3 +202,11 @@ Details, edit history and the research script are in [docs/wikipedia.md](docs/wi
 ## 2026-12-13 — Drawing code split by overlay
 
 - **`src/lib/display/` is a folder**, like `boundaries/` and `geometry/`, as the single file had grown past 1,000 lines: `draw.ts` (`drawState` and its cache), `outline.ts` (the outline, its small parts and markers, the box), `angles.ts`, `sides.ts`, `graticule.ts`, `context.ts` (the national map), and `shared.ts`. The shared helpers replace copies that had drifted into several modules: rounding coordinates to the drawing's size, writing path data, the box-overlap test and inverting the projection. Drawing output is unchanged (compared on every state across ten metric and projection settings).
+
+## 2026-12-13 — Code review: findings left as they are
+
+From a code review whose other findings were fixed:
+
+- **A crossing part of exactly 0 is always explained as the short line stopping short.** The short line's crossing also scores 0 if the long line crosses it exactly at one end, and the tip would then give the wrong reason. Won't fix: that takes an exact coincidence that doesn't happen for any state and wouldn't for a real shape unless built to do it.
+- **Root-absolute favicon and manifest paths in `index.html` are fine for a subpath deploy.** Vite prefixes them with `base` at build time (checked with `--base=/sub/`).
+- **The box note keeps its private-use marker characters** for text with tips, rather than a tagged template building `NotePart[]` directly. The note's helpers all return plain strings, so the change would mean rewriting the whole builder around arrays for no change in what it shows.
