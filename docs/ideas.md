@@ -25,7 +25,7 @@ For normal bounding boxes, show gap between line and the border? Might only be o
 
 ## Projections
 
-- Ellipsoids: Offer common elipsoids in addition to a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
+- Ellipsoids: Offer common ellipsoids in addition to a sphere. This can impact the third significant digit. Should be simple enough for flat operations, but it could be a bit harder for 3d definitions that rotate. Mostly code complexity not compute difficulty, other than a likely small increase in descent optimization. Optionally, we could orient things on a sphere and then just calculate the metrics on the spheroid. This should be very close to accurate and would be fairly simple to implement.
 - State Plane Coordinate System projection. This is the official flat representation of each state, but they can have multiple zones and be fiddly.
 - Discarded: Anything that peels like an orange will cause issues due to gaps and the choice of center.
 
