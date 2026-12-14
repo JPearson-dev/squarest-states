@@ -462,3 +462,140 @@ describe('gapLobes', () => {
     expect(gapLobes(side)).toHaveLength(1)
   })
 })
+
+describe('boxes and their lines', () => {
+  /** A thin strip running northeast. */
+  const strip: StateBoundary = {
+    ...boundary,
+    geometry: rewindForD3({
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [-100, 40],
+            [-99.6, 39.8],
+            [-96, 42.4],
+            [-96.4, 42.6],
+            [-100, 40],
+          ],
+        ],
+      ],
+    }),
+  }
+  const draw = (projection: ProjectionId, params: Record<string, string>, shape = strip) => {
+    const ctx = { projection, projectionParams: {}, params }
+    const [r] = computeMetric('aspect-ratio', [shape], ctx)
+    return {
+      r: r!,
+      d: drawState(shape.geometry, r!, projection, {}, { angles: true, sides: true }),
+    }
+  }
+
+  it('draws a widest box as its band with the widest row as a line', () => {
+    for (const projection of ['local', 'geodesic'] as const) {
+      const { r, d } = draw(projection, { boxType: 'widest' })
+      expect(r.box?.kind).toBe('band')
+      expect(d.box).toMatch(/^M.*Z$/)
+      expect(d.boxLines).toHaveLength(1)
+      expect(numbers(d.boxLines![0]!.d).length).toBeGreaterThanOrEqual(4)
+      // A band has no corners or straight sides to label.
+      expect(d.angles).toBeUndefined()
+      expect(d.sides).toBeUndefined()
+    }
+  })
+
+  it('draws only the two lines when measuring the widest row and longest column', () => {
+    const { d } = draw('local', { boxType: 'widest-both' })
+    expect(d.box).toBeUndefined()
+    expect(d.boxLines).toHaveLength(2)
+  })
+
+  it('draws a 3D widest box around a moved pole', () => {
+    const { r, d } = draw('geodesic', { boxType: 'widest', orientation: 'rotated' })
+    expect(r.box?.kind === 'band' && r.box.pole).toBeTruthy()
+    expect(d.boxLines).toHaveLength(1)
+  })
+
+  it("names a moved pole's circles and meridians, with geodesics beside the circles", () => {
+    const ctx = {
+      projection: 'geodesic' as const,
+      projectionParams: {},
+      params: { orientation: 'rotated' },
+    }
+    const [r] = computeMetric('bbox-fill', [strip], ctx)
+    expect(r!.box?.kind === 'lonlat' && r!.box.pole).toBeTruthy()
+    const s = drawState(strip.geometry, r!, 'geodesic', {}, { sides: true }).sides!
+    expect(s.sides.map((x) => x.kind)).toEqual([
+      'pole-circle',
+      'pole-meridian',
+      'pole-circle',
+      'pole-meridian',
+    ])
+    expect(s.geodesics).toHaveLength(2)
+  })
+
+  it('moves a corner label outside its corner where it would overlap another', () => {
+    // A narrow triangle: its trapezoid's short base is too short for labels at both ends.
+    const triangle: StateBoundary = {
+      ...boundary,
+      geometry: rewindForD3({
+        type: 'MultiPolygon',
+        coordinates: [
+          [
+            [
+              [-100.005, 40],
+              [-99.995, 40],
+              [-99.5, 41],
+              [-100.5, 41],
+              [-100.005, 40],
+            ],
+          ],
+        ],
+      }),
+    }
+    const ctx = {
+      projection: 'geodesic' as const,
+      projectionParams: {},
+      params: { boxType: 'trapezoid' },
+    }
+    const [r] = computeMetric('bbox-fill', [triangle], ctx)
+    const d = drawState(triangle.geometry, r!, 'geodesic', {}, { angles: true })
+    const { labels, fontSize } = d.angles!
+    const rect = (l: (typeof labels)[number]) => {
+      const w = l.text.length * fontSize * 0.6
+      return { x0: l.x - w / 2, x1: l.x + w / 2, y0: l.y - fontSize / 2, y1: l.y + fontSize / 2 }
+    }
+    const overlap = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) =>
+      a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
+    labels.forEach((a, i) =>
+      labels.slice(i + 1).forEach((b) => expect(overlap(rect(a), rect(b))).toBe(false)),
+    )
+    // One sits just outside its corner, beyond the short base: outside the box's extent.
+    const v = numbers(d.box!)
+    const [xs, ys] = [v.filter((_, i) => i % 2 === 0), v.filter((_, i) => i % 2 === 1)]
+    const outside = (l: (typeof labels)[number]) =>
+      l.x < Math.min(...xs) ||
+      l.x > Math.max(...xs) ||
+      l.y < Math.min(...ys) ||
+      l.y > Math.max(...ys)
+    expect(labels.filter(outside)).toHaveLength(1)
+    // The view grows to fit it.
+    const [vx, vy, vw, vh] = d.viewBox.split(' ').map(Number) as [number, number, number, number]
+    for (const l of labels) {
+      const { x0, x1, y0, y1 } = rect(l)
+      expect(x0 >= vx && x1 <= vx + vw && y0 >= vy && y1 <= vy + vh).toBe(true)
+    }
+  })
+})
+
+describe('drawContext with a box', () => {
+  it('draws the box and keeps it in view', () => {
+    const ctx = { projection: 'albers' as const, projectionParams: {}, params: {} }
+    const [r] = computeMetric('bbox-fill', [boundary], ctx)
+    const c = drawContext(new Map([['XX', geometry]]), 'XX', r!, 'albers', {})!
+    expect(c.box).toMatch(/^M.*Z$/)
+    const [x, y, w, h] = c.viewBox.split(' ').map(Number) as [number, number, number, number]
+    const v = numbers(c.box!)
+    expect(v.every((n, i) => (i % 2 ? n >= y && n <= y + h : n >= x && n <= x + w))).toBe(true)
+  })
+})

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { MultiPolygon } from 'geojson'
+import { computeMetric } from '@/lib'
+import { rewindForD3 } from '@/lib/boundaries/normalize'
 import { bandLineTips, boxNote as boxNoteParts, compassSide, dms } from '../boxNote'
 
 /** The note's text, joined. */
@@ -290,5 +293,66 @@ describe('compassSide', () => {
     // A base facing west: its corners' latitudes straddle the center's.
     expect(compassSide(c, [-102, 39.2], [-102, 40.9])).toBe('west')
     expect(compassSide(c, [-98, 40.9], [-98, 39.2])).toBe('east')
+  })
+})
+
+describe('boxNote for great-circle boxes, from real measurements', () => {
+  const poly = (c: [number, number][]): MultiPolygon =>
+    rewindForD3({ type: 'MultiPolygon', coordinates: [[[...c, c[0]!]]] })
+  /** Narrow at the south, wide at the north; and the same upside down. */
+  const narrowSouth = poly([
+    [-100.25, 40],
+    [-99.75, 40],
+    [-99, 42],
+    [-101, 42],
+  ])
+  const narrowNorth = poly([
+    [-101, 40],
+    [-99, 40],
+    [-99.75, 42],
+    [-100.25, 42],
+  ])
+  /** Leaning east as it goes north. */
+  const lean = poly([
+    [-100, 40],
+    [-98, 40],
+    [-97, 41.5],
+    [-99, 41.5],
+  ])
+  const noteFor = (geometry: MultiPolygon, boxType: string) => {
+    const state = { state: { code: 'XX', name: 'Test' }, geometry, landArea: 0, waterArea: 0 }
+    const ctx = { projection: 'geodesic' as const, projectionParams: {}, params: { boxType } }
+    const [r] = computeMetric('bbox-fill', [state], ctx)
+    expect(r!.box?.kind === 'spherical' && r!.box.sides).toBe(boxType)
+    return boxNote(r!, 'geodesic', { boxType }, 'metric')
+  }
+  const num = (s: string) => Number(s.replace(/,/g, ''))
+
+  it('gives a parallelogram its pairs of equal sides and angles', () => {
+    const note = noteFor(lean, 'parallelogram')
+    const m = note.match(/opposite angles \(([\d.]+)° and ([\d.]+)°\)/)!
+    // Leaning: one pair obtuse, the other acute, adding to a little over 180° on the globe.
+    expect(num(m[1]!)).toBeGreaterThan(100)
+    expect(num(m[2]!)).toBeLessThan(80)
+    expect(num(m[1]!) + num(m[2]!)).toBeGreaterThanOrEqual(180)
+    expect(note).toMatch(/opposite sides are equal \([\d.,]+ km and [\d.,]+ km\)/)
+  })
+
+  it("puts a trapezoid's obtuse angles at the ends of its shorter base", () => {
+    for (const shape of [narrowSouth, narrowNorth]) {
+      const note = noteFor(shape, 'trapezoid')
+      const m = note.match(
+        /one is ([\d.,]+) km long with angles of ([\d.]+)° at its ends, the other ([\d.,]+) km with angles of ([\d.]+)°/,
+      )!
+      const [a, aAngle, b, bAngle] = [m[1], m[2], m[3], m[4]].map((s) => num(s!))
+      expect(a! < b!).toBe(aAngle! > 90)
+      expect(b! < a!).toBe(bAngle! > 90)
+      expect(note).toMatch(/Its legs are [\d.,]+ km each/)
+    }
+  })
+
+  it("names the side a Saccheri quadrilateral's base is on", () => {
+    expect(noteFor(narrowSouth, 'saccheri')).toContain('its base, on the north side')
+    expect(noteFor(narrowNorth, 'saccheri')).toContain('its base, on the south side')
   })
 })
