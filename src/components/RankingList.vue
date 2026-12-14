@@ -112,6 +112,11 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
 li {
   border-bottom: 1px solid var(--color-border);
 }
+/* Collapsed rows (hidden="until-found") are still laid out, at zero height, so find-in-page can
+   reach them; without this their borders stack into a bar above the button. */
+li[hidden] {
+  border-bottom: 0;
+}
 .more {
   /* A tab hanging from the list's bottom rule, its top corners curving out of the rule into its
      sides. The button is a full-width strip that draws the rule itself, so the tab's shape can
