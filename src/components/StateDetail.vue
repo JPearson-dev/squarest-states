@@ -1,26 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
-import {
-  areaKind,
-  globeLengths,
-  measurementNote,
-  type Metric,
-  type MetricResult,
-  type ParamValues,
-  type Projection,
-  type ContextDrawing,
-  type StateDrawing,
-  optionLabel,
-  paramLabel,
+import type {
+  ContextDrawing,
+  Metric,
+  MetricResult,
+  ParamValues,
+  Projection,
+  StateDrawing,
 } from '@/lib'
-import { areaNote, mapValuesOf } from '@/ui/areaNote'
-import { bandLineTips, boxNote } from '@/ui/boxNote'
-import { sideLegend } from '@/ui/sideLegend'
-import { detailRows, type Units } from '@/ui/format'
-import ContextMap from './ContextMap.vue'
-import HoverTip from './HoverTip.vue'
-import MapMark from './MapMark.vue'
-import StateOutline from './StateOutline.vue'
+import type { Units } from '@/ui/format'
+import StateView from './StateView.vue'
 import UnitsToggle from './UnitsToggle.vue'
 
 const props = defineProps<{
@@ -33,17 +22,6 @@ const props = defineProps<{
   projectionParams: ParamValues
 }>()
 
-/** "Name projection (option: value, …)" for the options the projection has. */
-function projectionLabel(p: Projection, values: ParamValues): string {
-  const opts = p.params.map((def) => {
-    const ctx = { projection: p.id, values }
-    const v = values[def.key] ?? def.default
-    const option = def.kind === 'choice' ? def.options.find((o) => o.value === v) : undefined
-    const shown = option ? optionLabel(option, ctx) : v ? 'yes' : 'no'
-    return `${paramLabel(def, ctx).toLowerCase()}: ${shown}`
-  })
-  return `${p.name} projection` + (opts.length ? ` (${opts.join(', ')})` : '')
-}
 const emit = defineEmits<{ close: [] }>()
 
 /**
@@ -57,71 +35,13 @@ function boxLabelsMoot(r: MetricResult): string | undefined {
   return undefined
 }
 
-/** What's drawn over the outline, for the note on where drawings come from. */
-function drawnOver(r: MetricResult): 'box' | 'lines' | undefined {
-  if (!r.box) return undefined
-  return r.box.kind === 'lines' || (r.box.kind === 'band' && !r.box.ring) ? 'lines' : 'box'
-}
-
 /** Display settings, kept by the parent so they persist across states. */
 const graticule = defineModel<boolean>('graticule', { default: true })
 const angles = defineModel<boolean>('angles', { default: false })
 const sideTypes = defineModel<boolean>('sideTypes', { default: false })
 const units = defineModel<Units>('units', { required: true })
 
-/*
- * What the view shows for the result, computed once per change rather than on every render (the
- * globe lengths invert and measure hundreds of points; opening the settings menu re-renders).
- */
-const globe = computed(() => {
-  const r = props.result
-  if (!r) return undefined
-  return {
-    lengths: globeLengths(r, props.projectionInfo.id, props.projectionParams),
-    perimeter: r.groundPerimeter,
-  }
-})
-const area = computed(() => {
-  const r = props.result
-  if (!r) return undefined
-  return {
-    kind: areaKind(props.projectionInfo.id, props.projectionParams),
-    ground: r.groundArea,
-    official: r.officialArea,
-  }
-})
-const mapValues = computed(() =>
-  props.result
-    ? mapValuesOf(props.result, props.projectionInfo.id, props.projectionParams)
-    : new Set<never>(),
-)
-const rows = computed(() =>
-  props.result
-    ? detailRows(
-        props.result.details,
-        units.value,
-        area.value,
-        mapValues.value,
-        globe.value,
-        props.result.ranked,
-      )
-    : [],
-)
-const lineTips = computed(() =>
-  props.result ? bandLineTips(props.result, units.value, globe.value?.lengths) : [],
-)
-const legend = computed(() => (props.drawing?.sides ? sideLegend(props.drawing.sides) : []))
-const note = computed(() =>
-  props.result
-    ? boxNote(props.result, props.projectionInfo.id, props.projectionParams, units.value)
-    : [],
-)
-const areaText = computed(() =>
-  props.result && area.value ? areaNote(props.result, area.value.kind) : '',
-)
 const labelsMoot = computed(() => props.result && boxLabelsMoot(props.result))
-const drawn = computed(() => props.result && drawnOver(props.result))
-const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.projectionParams))
 
 /**
  * The settings menu: a small panel in the dialog rather than a second dialog. Closes on Escape
@@ -277,78 +197,15 @@ function onClose() {
           </button>
         </div>
       </header>
-      <p class="score">
-        {{ metric.name }}:
-        <strong>{{ result.score === null ? 'not ranked' : result.score.toFixed(4) }}</strong>
-        <template v-if="result.unavailable"> — {{ result.unavailable }}</template>
-      </p>
-      <div class="figure">
-        <StateOutline
-          v-if="drawing"
-          :drawing="drawing"
-          :label="`Outline of ${result.state.name}`"
-          :units="units"
-          :line-tips="lineTips"
-        />
-      </div>
-      <p v-if="drawing?.sides" class="legend">
-        <template v-for="(part, i) in legend" :key="i"
-          ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{
-            part.text
-          }}</HoverTip
-          ><template v-else>{{ part.text }}</template></template
-        >
-      </p>
-      <div class="facts">
-        <dl>
-          <template v-for="row in rows" :key="row.label">
-            <dt>
-              {{ row.label }}<MapMark v-if="row.map" /><span v-if="row.ranked" class="ranked">
-                · ranked</span
-              >
-            </dt>
-            <dd>
-              <HoverTip :tip="row.exact">{{ row.value }}</HoverTip>
-            </dd>
-          </template>
-        </dl>
-        <div v-if="context" class="context">
-          <ContextMap :drawing="context" :label="`${result.state.name} on a map of the US`" />
-        </div>
-      </div>
-      <p class="note">
-        Measured in the {{ measuredIn }}.
-        {{ measurementNote(projectionInfo.id, projectionParams) }}
-        <template v-for="(part, i) in note" :key="i"
-          ><HoverTip v-if="part.title" :tip="part.title" :prose="part.prose">{{
-            part.text
-          }}</HoverTip
-          ><template v-else>{{ part.text }}</template></template
-        >
-        {{ areaText }}
-        <template v-if="drawing?.angles"
-          >Corner labels give the box's angles on the globe<template
-            v-if="result.box?.kind === 'planar'"
-            >; on this map they're all 90°</template
-          >; hover one for more digits.<template v-if="drawing.angles.labels.some((l) => l.merged)">
-            The box reaches the pole its lines are drawn around, so two of its 90° corners are one
-            point there; that corner's label gives the angle between the two meridians leaving the
-            pole (the box's longitude span).</template
-          >
-        </template>
-        <template v-if="mapValues.size"
-          >Values marked <MapMark bare /> are measured on this flat map; their tooltips give the
-          matching lengths on the globe.
-        </template>
-        <template v-if="drawn">The outline and {{ drawn }} both come from</template
-        ><template v-else>The outline comes from</template> the 1:500k data<template
-          v-if="projectionInfo.id === 'geodesic'"
-          >; 3D has no flat map, so {{ drawn ? "they're" : "it's" }} drawn in the local
-          projection</template
-        >.<template v-if="drawing?.markers.length">
-          Dotted gray circles mark remote islands hard to see at this scale.</template
-        >
-      </p>
+      <StateView
+        :result="result"
+        :drawing="drawing"
+        :context="context"
+        :metric="metric"
+        :projection-info="projectionInfo"
+        :projection-params="projectionParams"
+        :units="units"
+      />
     </div>
   </dialog>
 </template>
@@ -400,10 +257,6 @@ header {
   align-items: center;
   gap: 0.4rem;
 }
-.ranked {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
 .settings label.moot {
   color: var(--color-text-muted);
 }
@@ -442,50 +295,5 @@ h2 {
 }
 .icon circle {
   stroke-width: 1.5;
-}
-.score {
-  margin: 0.25rem 0 0.75rem;
-}
-.figure {
-  height: min(22rem, 60vh);
-}
-/* The quantities and the national map side by side, the quantities centered beside it; they
-   stack when there isn't room for both (phones). */
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  margin: 1rem 0;
-}
-dl {
-  flex: 1 1 18rem;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.context {
-  flex: 1 1 12rem;
-  height: 10rem;
-}
-dt {
-  color: var(--color-text-muted);
-}
-dd {
-  margin: 0;
-  /* A value never splits from its unit; a long label wraps instead. */
-  white-space: nowrap;
-}
-.legend {
-  margin: 0.5rem 0 0;
-  font-size: 0.85em;
-  color: var(--color-text-muted);
-}
-.note {
-  margin: 0;
-  font-size: 0.85em;
-  color: var(--color-text-muted);
 }
 </style>
