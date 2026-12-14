@@ -80,6 +80,13 @@ const { ranked, unranked, resultProjection, resultMetric, dataInfo, loading, err
   useRanking(metric, projection, projectionParams, params)
 const { outlines } = useOutlines()
 
+/** Announced politely while the ranking recomputes after a change, and when it's done. */
+const rankingStatus = ref('')
+watch(loading, (now) => {
+  if (now && ranked.value.length) rankingStatus.value = 'Updating the ranking…'
+  else if (!now && rankingStatus.value) rankingStatus.value = error.value ? '' : 'Ranking updated.'
+})
+
 /** Unranked states grouped by reason, since a reason often applies to every state. */
 const unrankedGroups = computed(() => {
   const groups = new Map<string, string[]>()
@@ -251,7 +258,9 @@ const resultProjectionInfo = computed(() =>
         :area-summary="areaSummary"
       />
     </aside>
-    <section>
+    <section :aria-busy="loading">
+      <!-- For screen readers: the list fades while it updates, which they can't see. -->
+      <p class="visually-hidden" role="status">{{ rankingStatus }}</p>
       <p v-if="error" class="error" role="alert">Couldn't compute rankings: {{ error }}</p>
       <p v-else-if="loading && !ranked.length && !unranked.length" class="notice">
         Loading boundary data…
@@ -389,10 +398,18 @@ header p {
 }
 .error {
   margin-top: 0;
-  color: #cf222e;
+  color: var(--color-error);
 }
 .stale {
   opacity: 0.6;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 footer {
   margin-top: 2rem;

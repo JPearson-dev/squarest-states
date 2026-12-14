@@ -10,7 +10,8 @@ import { formatArea, type Units } from '@/ui/format'
  */
 const props = defineProps<{
   drawing: StateDrawing
-  label: string
+  /** What the drawing shows, for screen readers; without one it's decorative (hidden from them). */
+  label?: string
   compact?: boolean
   /** Units for the gap tip beside geodesics (detail view). */
   units?: Units
@@ -95,7 +96,16 @@ function step(now: number) {
   })
   raf = moving ? requestAnimationFrame(step) : 0
 }
+/** With reduced motion asked for, labels open and close at once instead of sliding. */
+const reducedMotion =
+  typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : undefined
 watch(hovered, () => {
+  if (reducedMotion?.matches) {
+    cancelAnimationFrame(raf)
+    raf = 0
+    progress.value = progress.value.map((_, i) => (hovered.value === i ? 1 : 0))
+    return
+  }
   if (raf) return
   last = performance.now()
   raf = requestAnimationFrame(step)
@@ -161,24 +171,74 @@ function expandedBox(i: number): Box {
  * The hover tip beside a geodesic (its gap) or a widest box's measured line: follows the pointer,
  * set off from the line along `outward` so it doesn't cover the line under the pointer.
  */
-const tipAt = ref<{ outward: readonly [number, number]; text: string; x: number; y: number }>()
-function trackGap(g: GapGeodesic, e: PointerEvent) {
-  if (!props.units) return
+const tipAt = ref<{
+  /** Which line it's for (`gap-0`, `line-1`): that line is highlighted while it shows. */
+  key: string
+  outward: readonly [number, number]
+  text: string
+  x: number
+  y: number
+}>()
+function gapText(g: GapGeodesic) {
+  if (!props.units) return undefined
   const globe = formatArea(g.area, props.units)
   const map =
     g.mapArea !== undefined && Math.abs(g.mapArea / g.area - 1) > 0.005
       ? formatArea(g.mapArea, props.units)
       : undefined
-  tipAt.value = {
-    outward: g.outward,
-    text: `Gap between this side and the geodesic: ${globe} on the globe${map ? `, ${map} on this map` : ''}`,
-    x: e.clientX,
-    y: e.clientY,
+  return `Gap between this side and the geodesic: ${globe} on the globe${map ? `, ${map} on this map` : ''}`
+}
+/** A line's tip: following the pointer, or at the line's middle (`e` absent: keyboard focus). */
+function showTip(
+  key: string,
+  outward: readonly [number, number],
+  text: string | undefined,
+  e: PointerEvent | FocusEvent,
+) {
+  if (!text) return
+  let [x, y] = 'clientX' in e ? [e.clientX, e.clientY] : [0, 0]
+  if (!('clientX' in e)) {
+    const r = (e.currentTarget as Element).getBoundingClientRect()
+    ;[x, y] = [r.x + r.width / 2, r.y + r.height / 2]
+  }
+  tipAt.value = { key, outward, text, x, y }
+}
+const trackGap = (g: GapGeodesic, i: number, e: PointerEvent | FocusEvent) =>
+  showTip(`gap-${i}`, g.outward, gapText(g), e)
+const trackLine = (line: BoxLine, i: number, e: PointerEvent | FocusEvent) =>
+  showTip(`line-${i}`, line.normal, props.lineTips?.[i], e)
+
+/*
+ * Touch has no hover: a tap opens a line's tip or an angle label (and a second tap, or a tap away
+ * from them, closes it), and hover handlers ignore touch pointers, whose enter and leave come
+ * with every tap.
+ */
+let touch = false
+const mouse = (e: PointerEvent) => e.pointerType !== 'touch'
+function onPointerDown(e: PointerEvent) {
+  touch = e.pointerType === 'touch'
+  if (touch && !(e.target as Element).closest('.hits, .geodesic, .box-line')) {
+    hovered.value = undefined
+    tipAt.value = undefined
   }
 }
-function trackLine(line: BoxLine, i: number, e: PointerEvent) {
-  const text = props.lineTips?.[i]
-  if (text) tipAt.value = { outward: line.normal, text, x: e.clientX, y: e.clientY }
+function tapTip(key: string, show: () => void) {
+  if (!touch) return
+  if (tipAt.value?.key === key) tipAt.value = undefined
+  else show()
+}
+function tapLabel(i: number) {
+  if (touch) hovered.value = hovered.value === i ? undefined : i
+}
+/**
+ * Focus from the keyboard opens a part's tip or label. A tap focuses it too, but its click does
+ * the opening (and would close what focus opened).
+ */
+const keyboard = (e: FocusEvent) => (e.currentTarget as Element).matches(':focus-visible')
+/** An angle label's text for screen readers: the value with all its digits. */
+const angleLabel = (i: number) => {
+  const l = props.drawing.angles!.labels[i]!
+  return `Corner angle ${l.precise} ${noteText(l.merged)}`
 }
 // A line that goes away under a still pointer (its setting toggled from the keyboard, the full
 // outline swapped in) never sends pointerleave, so its tip would stay up.
@@ -244,8 +304,10 @@ const angleClipId = `angle-${id}`
     class="outline"
     :class="{ compact, sparse: drawing.markers.length > 0 }"
     :viewBox="drawing.viewBox"
-    role="img"
+    :role="label ? (compact ? 'img' : 'group') : undefined"
     :aria-label="label"
+    :aria-hidden="label ? undefined : 'true'"
+    @pointerdown="onPointerDown"
   >
     <template v-if="drawing.graticule">
       <clipPath :id="gridClipId">
@@ -284,8 +346,15 @@ const angleClipId = `angle-${id}`
       v-for="(g, i) in drawing.sides?.geodesics ?? []"
       :key="i"
       class="geodesic"
-      @pointermove="trackGap(g, $event)"
-      @pointerleave="tipAt = undefined"
+      :class="{ active: tipAt?.key === `gap-${i}` }"
+      :tabindex="gapText(g) ? 0 : undefined"
+      :role="gapText(g) ? 'img' : undefined"
+      :aria-label="gapText(g)"
+      @pointermove="mouse($event) && trackGap(g, i, $event)"
+      @pointerleave="mouse($event) && (tipAt = undefined)"
+      @click="tapTip(`gap-${i}`, () => trackGap(g, i, $event))"
+      @focus="keyboard($event) && trackGap(g, i, $event)"
+      @blur="tipAt = undefined"
     >
       <path class="gap" :d="g.gap" />
       <path class="hit" :d="g.side" />
@@ -299,9 +368,15 @@ const angleClipId = `angle-${id}`
       v-for="(l, i) in drawing.boxLines ?? []"
       :key="`line-${i}`"
       class="box-line"
-      :class="{ interactive: lineTips?.[i] }"
-      @pointermove="trackLine(l, i, $event)"
-      @pointerleave="tipAt = undefined"
+      :class="{ interactive: lineTips?.[i], active: tipAt?.key === `line-${i}` }"
+      :tabindex="lineTips?.[i] ? 0 : undefined"
+      :role="lineTips?.[i] ? 'img' : undefined"
+      :aria-label="lineTips?.[i]"
+      @pointermove="mouse($event) && trackLine(l, i, $event)"
+      @pointerleave="mouse($event) && (tipAt = undefined)"
+      @click="tapTip(`line-${i}`, () => trackLine(l, i, $event))"
+      @focus="keyboard($event) && trackLine(l, i, $event)"
+      @blur="tipAt = undefined"
     >
       <path class="glow" :d="l.d" />
       <path class="hit" :d="l.d" />
@@ -312,7 +387,12 @@ const angleClipId = `angle-${id}`
       <use class="inset" :href="`#${smallPartsId}`" :clip-path="`url(#${shapeClipId})`" />
     </template>
     <path v-if="!compact && drawing.tinyParts" class="tiny" :d="drawing.tinyParts" />
-    <g v-if="drawing.graticule" class="labels" :font-size="drawing.graticule.fontSize">
+    <g
+      v-if="drawing.graticule"
+      class="labels"
+      :font-size="drawing.graticule.fontSize"
+      aria-hidden="true"
+    >
       <text
         v-for="l in drawing.graticule.labels"
         :key="l.text"
@@ -329,7 +409,8 @@ const angleClipId = `angle-${id}`
     <path v-if="drawing.angles" class="angle-marks" :d="drawing.angles.marks" />
     <g v-if="drawing.angles" class="angles" :font-size="drawing.angles.fontSize">
       <text ref="measurer" class="measure" aria-hidden="true" />
-      <g v-for="{ a, i } in paintOrder" :key="i" :opacity="visibility(i)">
+      <!-- Shown text; screen readers get each label from its hit area below. -->
+      <g v-for="{ a, i } in paintOrder" :key="i" :opacity="visibility(i)" aria-hidden="true">
         <text
           v-if="!progress[i] || !widths[i]"
           :x="a.x"
@@ -382,13 +463,19 @@ const angleClipId = `angle-${id}`
           {{ noteText(a.merged) }}
         </text>
       </g>
-      <g v-if="widths.length" class="hits" @pointerleave="hovered = undefined">
+      <g v-if="widths.length" class="hits" @pointerleave="mouse($event) && (hovered = undefined)">
         <rect v-if="hovered !== undefined" v-bind="expandedBox(hovered)" />
         <rect
           v-for="(_, i) in drawing.angles.labels"
           :key="i"
           v-bind="restingBox(i)"
-          @pointerover="hovered = i"
+          :tabindex="compact ? undefined : 0"
+          :role="compact ? undefined : 'img'"
+          :aria-label="compact ? undefined : angleLabel(i)"
+          @pointerover="mouse($event) && (hovered = i)"
+          @click="tapLabel(i)"
+          @focus="keyboard($event) && (hovered = i)"
+          @blur="hovered = undefined"
         />
       </g>
     </g>
@@ -451,6 +538,7 @@ circle {
   pointer-events: none;
   transition: fill-opacity 0.25s ease;
 }
+.geodesic.active .gap,
 .geodesic:hover .gap {
   fill-opacity: 0.18;
   transition: fill-opacity 0.25s ease;
@@ -461,6 +549,7 @@ circle {
   stroke-width: 14;
   pointer-events: stroke;
 }
+.geodesic.active .line,
 .geodesic:hover .line {
   stroke: color-mix(in srgb, var(--color-accent) 80%, var(--color-bg));
   stroke-width: 1.75;
@@ -475,6 +564,12 @@ circle {
 /* The labels themselves don't take the pointer; invisible boxes above them do (see the script). */
 .angles text {
   pointer-events: none;
+}
+/* The highlight (the line's, or the label opening) and the tip show which part has focus. */
+.geodesic:focus,
+.box-line:focus,
+.hits rect:focus {
+  outline: none;
 }
 .angles .hits rect {
   fill: transparent;
@@ -549,9 +644,11 @@ circle {
 .box-line.interactive .hit {
   pointer-events: stroke;
 }
+.box-line.interactive.active .line,
 .box-line.interactive:hover .line {
   stroke-width: 2.25;
 }
+.box-line.interactive.active .glow,
 .box-line.interactive:hover .glow {
   stroke-opacity: 0.2;
 }
@@ -577,6 +674,13 @@ circle {
 @keyframes gap-tip-in {
   from {
     opacity: 0;
+  }
+}
+/* Reduced motion: lines thicken at once rather than growing. Fades stay: they don't move. */
+@media (prefers-reduced-motion: reduce) {
+  .geodesic .line,
+  .box-line .line {
+    transition: stroke 0.25s ease;
   }
 }
 </style>

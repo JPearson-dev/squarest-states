@@ -60,6 +60,7 @@ Boundary data, geometry primitives, the first pass of metrics, and the UI are do
 - Any code quality cleanup passes
 - Label the pole in views that allow moved poles. Maybe just in the modal's map of the country, not the modal's main view, and definitely not the ranking list's previews.
 - Consider showing lines (for relevant metrics like the diagonal test, widest, and widest,tallest) in the modal's minimap.
+- [ ] For normal bounding boxes, show gap between line and the border? Might only be on hover and mutually exclusive with line type. Hovertip shows area. Might also show an exaggerated version of the gaps, reflected across the line. This would be multiplied by whatever gives a fixed amount of width. Corners would need to be handled specially. Maybe go in diagonally from the corner until it hits the border? That seems like it would stop arbitrarily early, but we otherwise risk the area below the main part of the state swamping the interesting part. This is mainly of interest for states like Colorado that look smooth on a side but aren't.
 
 ### Pages and Views
 

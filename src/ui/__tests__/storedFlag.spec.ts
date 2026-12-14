@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { useSessionValues, useStoredChoice, useStoredFlag } from '../storedFlag'
 
-const KEY = 'square-states:test'
+const KEY = 'squarest-states:test'
 
 /** In-memory Storage. Node's own (experimental) web storage globals hide jsdom's in tests. */
 function memoryStorage(): Storage {

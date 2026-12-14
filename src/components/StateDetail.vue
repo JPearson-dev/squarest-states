@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import {
   areaKind,
   globeLengths,
@@ -125,8 +125,11 @@ const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.pr
 
 /**
  * The settings menu: a small panel in the dialog rather than a second dialog. Closes on Escape
- * (before the dialog does), on a click outside it, and when the dialog closes.
+ * (before the dialog does), on a click outside it, when focus moves elsewhere, and when the dialog
+ * closes.
  */
+const titleId = useId()
+const settingsId = useId()
 const settingsOpen = ref(false)
 const settingsButton = ref<HTMLButtonElement>()
 const settingsPanel = ref<HTMLElement>()
@@ -137,6 +140,12 @@ function closeSettings(focusButton = false) {
 function onPointerDown(e: PointerEvent) {
   const t = e.target as Node
   if (!settingsPanel.value?.contains(t) && !settingsButton.value?.contains(t)) closeSettings()
+}
+function onFocusOut(e: FocusEvent) {
+  const to = e.relatedTarget as Node | null
+  // No new target: focus left the page or went to nothing focusable; a click outside handles that.
+  if (to && !settingsPanel.value?.contains(to) && !settingsButton.value?.contains(to))
+    closeSettings()
 }
 watch(settingsOpen, async (open) => {
   if (open) {
@@ -203,6 +212,7 @@ function onClose() {
   <dialog
     ref="dialog"
     class="detail"
+    :aria-labelledby="titleId"
     @close="onClose"
     @cancel="onCancel"
     @pointerdown="onDialogPointerDown"
@@ -210,7 +220,7 @@ function onClose() {
   >
     <div v-if="result" class="content">
       <header>
-        <h2>
+        <h2 :id="titleId">
           <span v-if="result.rank" class="rank">{{ result.rank }}.</span> {{ result.state.name }}
         </h2>
         <div class="actions">
@@ -220,7 +230,7 @@ function onClose() {
             class="icon"
             :class="{ on: settingsOpen }"
             aria-label="Display settings"
-            aria-controls="detail-settings"
+            :aria-controls="settingsId"
             :aria-expanded="settingsOpen"
             @click="settingsOpen = !settingsOpen"
           >
@@ -233,12 +243,13 @@ function onClose() {
           <!-- Between the two buttons, so it's next in tab order after the button that opens it. -->
           <div
             v-if="settingsOpen"
-            id="detail-settings"
+            :id="settingsId"
             ref="settingsPanel"
             class="settings"
             role="group"
             aria-label="Display settings"
             @keydown.enter="onEnter"
+            @focusout="onFocusOut"
           >
             <label> <input v-model="graticule" type="checkbox" /> Draw lat/long lines </label>
             <!-- Faded rather than disabled where they don't apply, so they can still be set for

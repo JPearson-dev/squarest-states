@@ -30,7 +30,7 @@ function useStored<T>(
   parse: (s: string) => T | undefined,
   serialize: (v: T) => string,
 ): Ref<T> {
-  const storageKey = `square-states:${key}`
+  const storageKey = `squarest-states:${key}`
   const stored = read(() => sessionStorage, storageKey) ?? read(() => localStorage, storageKey)
   const value = ref(stored === null ? initial : (parse(stored) ?? initial)) as Ref<T>
   watch(value, (v) => {
@@ -70,7 +70,7 @@ export function useStoredChoice<T extends string>(
  * is dropped.
  */
 export function useSessionValues(key: string): Ref<ParamValues> {
-  const storageKey = `square-states:${key}`
+  const storageKey = `squarest-states:${key}`
   let initial: ParamValues = {}
   try {
     const parsed: unknown = JSON.parse(read(() => sessionStorage, storageKey) ?? '{}')

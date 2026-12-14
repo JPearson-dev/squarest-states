@@ -1,8 +1,8 @@
 <script lang="ts">
 /**
  * Inline text with a custom tooltip: opens 0.1 s after hover (native `title` tips are slow and
- * inconsistent), on keyboard focus, or pinned open by a click or tap. Escape, or a click
- * elsewhere, closes it. Positioned in viewport coordinates so it isn't clipped by scrolling
+ * inconsistent), on keyboard focus, or pinned open by a click, tap, Enter or Space. Escape, or a
+ * click elsewhere, closes it. Positioned in viewport coordinates so it isn't clipped by scrolling
  * containers such as the detail dialog.
  *
  * A hovered tip follows the pointer: it lets the pointer through to the text under it and closes
@@ -34,6 +34,7 @@ const SHOW_DELAY_MS = 100
 const WARM_MS = 300
 const MARGIN = 8
 const id = useId()
+const wrap = ref<HTMLElement>()
 const anchor = ref<HTMLElement>()
 const bubble = ref<HTMLElement>()
 const open = ref(false)
@@ -101,6 +102,11 @@ function onLeave() {
   clearTimeout(timer)
   if (open.value && !pinned.value) setOpen(false)
 }
+function onKeyPin(e: KeyboardEvent) {
+  // Space would scroll the page.
+  e.preventDefault()
+  onClick()
+}
 function onClick() {
   clearTimeout(timer)
   pinned.value = !pinned.value || !open.value
@@ -108,7 +114,7 @@ function onClick() {
 }
 const onScroll = () => void place()
 function onOutside(e: PointerEvent) {
-  if (!anchor.value?.contains(e.target as Node)) setOpen(false)
+  if (!wrap.value?.contains(e.target as Node)) setOpen(false)
 }
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
@@ -130,18 +136,23 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span
-    ref="anchor"
-    class="tip-anchor"
-    :class="{ pinned }"
-    tabindex="0"
-    :aria-describedby="open ? id : undefined"
-    @mouseenter="onEnter"
-    @mouseleave="onLeave"
-    @focus="setOpen(true)"
-    @blur="!pinned && setOpen(false)"
-    @click="onClick"
-    ><slot /><span
+  <!-- The tip is beside the text, not in it, so it isn't read as part of the text's name. -->
+  <span ref="wrap" class="tip-wrap"
+    ><span
+      ref="anchor"
+      class="tip-anchor"
+      :class="{ pinned }"
+      tabindex="0"
+      :aria-describedby="open ? id : undefined"
+      @mouseenter="onEnter"
+      @mouseleave="onLeave"
+      @focus="setOpen(true)"
+      @blur="!pinned && setOpen(false)"
+      @click="onClick"
+      @keydown.enter="onKeyPin"
+      @keydown.space="onKeyPin"
+      ><slot /></span
+    ><span
       v-if="open"
       :id="id"
       ref="bubble"

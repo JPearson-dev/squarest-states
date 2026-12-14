@@ -68,7 +68,6 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
             <StateOutline
               v-if="drawings.get(r.state.code)"
               :drawing="drawings.get(r.state.code)!"
-              :label="`Outline of ${r.state.name}`"
               compact
             />
           </span>

@@ -11,7 +11,7 @@ A running log of project choices and why they were made. Newest at the bottom.
 - **Stubbed algorithms:** superseded on 2026-12-01; see "Metrics, first pass".
 - **Scope:** the 50 states only (no DC or territories) for now.
 - **Editor settings:** `.vscode/settings.json` stays gitignored (personal). The shared baseline is committed as `.vscode/settings.example.json` for people to copy.
-- **License:** MIT, copyright "Square States contributors".
+- **License:** MIT, copyright "Squarest States contributors" (originally "Square States"; see "Name" below).
 - **Markdown formatting:** no hard line wraps; one line per paragraph or list item. Editing a wrapped paragraph usually rewraps most of it anyway, so wrapping doesn't shrink diffs. Prettier enforces this (`proseWrap: never` for `*.md`, run by `npm run format`), and markdownlint's line-length rule (MD013) is off. Table column style (MD060) is also off because Prettier formats tables, and its output for empty cells conflicts with MD060; column count (MD056) stays on since it catches broken tables.
 
 ## 2026-11-27 — Projections
@@ -194,3 +194,7 @@ Details, edit history and the research script are in [docs/wikipedia.md](docs/wi
 - **KaTeX** renders formulas: the most widely used option, synchronous (no layout jump), consistent across browsers, and its output includes MathML for screen readers. It adds about 75 kB gzipped of JavaScript plus fonts loaded as needed. Formulas are LaTeX strings kept beside what they describe (`Metric.formula`) and rendered by `renderMath` (`src/ui/math.ts`), which throws on bad LaTeX rather than showing it raw; a test renders every metric's formula.
 - **First use: each metric's formula**, under its description in the controls, replacing the plain-text formula that ended the description. Formulas are set at the hint text's size (KaTeX defaults to 1.21×), and one too wide for the panel scrolls sideways. Options can carry formulas too (`formula` on a choice option), shown under the selected option's hint: the diagonal test's metric formula is the average of its three parts, and "Score as" shows how each part is calculated (all three under "Average of the parts", one under each single part, when the metric's average is hidden, as it isn't the score then). Putting all of them under the metric was too cramped for the panel.
 - **Tooltips typeset their math too.** Tip text marks math with `$…$` (`mathSegments`), typeset inline by `HoverTip`; the rest stays plain text. The diagonal test's parts show their calculation as fractions with the lengths filled in, and the ideal square's border as 4√area. Thousands separators are braced (`texNumber`) so LaTeX doesn't space them like a list. Copying selected math gives its LaTeX source in `$…$` (KaTeX's own copy-tex extension) rather than the layout's pieces out of order.
+
+## 2026-12-13 — Name
+
+- **Squarest States**, not Square States: the site ranks every state by how square it is, and "squarest" says that, while "Square States" suggests picking out a subset of states that are square. Used in the page title, heading, web manifest, package, and the license's copyright holder.
