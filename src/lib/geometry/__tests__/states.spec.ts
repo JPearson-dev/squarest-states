@@ -17,7 +17,7 @@ import {
   planarArea,
   projectShape,
   sphericalArea,
-  sphericalExtent,
+  latLongBox,
   type FlatProjectionId,
 } from '..'
 
@@ -41,7 +41,12 @@ describe('Colorado aspect ratio (≈ 7° × 4° at 39°N)', () => {
   it('is ≈ 1.36 where proportions are locally true', () => {
     expect(aspect('CO', 'local')).toBeCloseTo(1.36, 1)
     expect(aspect('CO', 'mercator')).toBeCloseTo(1.36, 1)
-    const { width, height } = sphericalExtent(get('CO').geometry)
+    const g = get('CO').geometry
+    const { width, height } = latLongBox(
+      g.coordinates.map((p) => p[0]! as [number, number][]),
+      projectionCenter(g),
+      { rotated: false },
+    )
     expect(width / height).toBeCloseTo(1.36, 1)
   })
 

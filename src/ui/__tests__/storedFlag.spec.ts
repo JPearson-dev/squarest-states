@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { useSessionValues, useStoredChoice, useStoredFlag } from '../storedFlag'
+import { forgetStored, useSessionValues, useStoredChoice, useStoredFlag } from '../storedFlag'
 
 const KEY = 'squarest-states:test'
 
@@ -24,7 +24,10 @@ describe('useStoredFlag', () => {
     vi.stubGlobal('sessionStorage', memoryStorage())
     vi.stubGlobal('localStorage', memoryStorage())
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    forgetStored()
+    vi.unstubAllGlobals()
+  })
 
   it('writes to both storages', async () => {
     const flag = useStoredFlag('test')
@@ -37,8 +40,16 @@ describe('useStoredFlag', () => {
   it('prefers the session value, falling back to local for a new tab', () => {
     localStorage.setItem(KEY, '1')
     expect(useStoredFlag('test').value).toBe(true)
+    forgetStored() // a reload
     sessionStorage.setItem(KEY, '0')
     expect(useStoredFlag('test').value).toBe(false)
+  })
+
+  it('shares one value between callers', () => {
+    const a = useStoredFlag('test')
+    const b = useStoredFlag('test')
+    a.value = true
+    expect(b.value).toBe(true)
   })
 
   it('stores a choice, ignoring values that are no longer options', async () => {
@@ -48,6 +59,7 @@ describe('useStoredFlag', () => {
     units.value = 'us'
     await nextTick()
     expect(sessionStorage.getItem(KEY)).toBe('us')
+    forgetStored()
     expect(useStoredChoice('test', ['metric', 'us'] as const, 'metric').value).toBe('us')
   })
 })
@@ -57,7 +69,10 @@ describe('useSessionValues', () => {
     vi.stubGlobal('sessionStorage', memoryStorage())
     vi.stubGlobal('localStorage', memoryStorage())
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    forgetStored()
+    vi.unstubAllGlobals()
+  })
 
   it('keeps values in this session only', async () => {
     const values = useSessionValues('test')
@@ -65,13 +80,17 @@ describe('useSessionValues', () => {
     await nextTick()
     expect(JSON.parse(sessionStorage.getItem(KEY)!)).toEqual({ orientation: 'rotated' })
     expect(localStorage.getItem(KEY)).toBeNull()
+    forgetStored()
     expect(useSessionValues('test').value).toEqual({ orientation: 'rotated' })
   })
 
   it('drops values that are not strings or booleans, and unparseable data', () => {
     sessionStorage.setItem(KEY, JSON.stringify({ a: 'x', b: true, c: 3, d: null }))
     expect(useSessionValues('test').value).toEqual({ a: 'x', b: true })
-    sessionStorage.setItem(KEY, '{not json')
-    expect(useSessionValues('test').value).toEqual({})
+    for (const bad of ['{not json', '["x"]']) {
+      forgetStored()
+      sessionStorage.setItem(KEY, bad)
+      expect(useSessionValues('test').value).toEqual({})
+    }
   })
 })

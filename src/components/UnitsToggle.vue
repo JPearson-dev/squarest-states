@@ -55,9 +55,7 @@ async function step(e: KeyboardEvent) {
 .units label {
   position: relative;
   display: flex;
-  flex-direction: row;
   padding: 0.15rem 0.65rem;
-  font-weight: normal;
   color: var(--color-text-muted);
   cursor: pointer;
 }

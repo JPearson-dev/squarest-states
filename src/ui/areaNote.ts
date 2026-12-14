@@ -4,13 +4,13 @@
  * map's scale at the equator, so it's larger than the real area, increasingly so further north.
  */
 import {
+  isRotated,
   mapQuantities,
   type MetricResult,
   type ParamValues,
   type ProjectionId,
   type ResultDetails,
 } from '@/lib'
-import { isRotated } from './boxNote'
 
 /** The result's quantities that are map values (see `mapQuantities`). */
 export function mapValuesOf(

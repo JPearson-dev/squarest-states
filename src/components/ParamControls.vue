@@ -61,7 +61,18 @@ function set(key: string, value: boolean | string) {
 </template>
 
 <style scoped>
-/* Matches the sidebar's other hints. */
+/* Match the sidebar's other settings and hints (ControlsPanel). */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+label.inline {
+  flex-direction: row;
+  align-items: center;
+  font-weight: normal;
+}
 .hint {
   margin: -0.25rem 0 0;
   font-size: 0.9em;

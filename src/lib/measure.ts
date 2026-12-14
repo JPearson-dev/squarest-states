@@ -54,8 +54,7 @@ export interface MeasuredBox {
 
 /**
  * Which box to measure. Great-circle types only apply in 3D (flat maps measure the bounding box
- * instead); squares only for bounding boxes and 3D rectangles; widest boxes in 3D are never
- * rotated.
+ * instead); squares only for bounding boxes and 3D rectangles.
  */
 export interface BoxSpec {
   rotated: boolean

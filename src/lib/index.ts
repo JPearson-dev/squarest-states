@@ -35,6 +35,7 @@ export {
   type SideKind,
   type SideTypes,
   type BoxLine,
+  type AngleLabels,
   type GapGeodesic,
   type Graticule,
   type StateDrawing,
@@ -52,5 +53,7 @@ export {
   makeProjection,
   projectionCenter,
   projectShape,
+  albersDistortion,
+  isRotated,
   type PlanarShape,
 } from './geometry'

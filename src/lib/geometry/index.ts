@@ -3,10 +3,18 @@ export {
   makeProjection,
   projectionCenter,
   projectShape,
+  albersDistortion,
   type FlatProjectionId,
   type ProjectionOptions,
 } from './projection'
-export { planarArea, planarPerimeter, exteriorPoints, type Point, type PlanarShape } from './planar'
+export {
+  planarArea,
+  planarPerimeter,
+  isRotated,
+  exteriorPoints,
+  type Point,
+  type PlanarShape,
+} from './planar'
 export {
   convexHull,
   boxAtAngle,
@@ -16,14 +24,7 @@ export {
   squareOf,
   type Box,
 } from './bbox'
-export {
-  sphericalArea,
-  sphericalPerimeter,
-  sphericalExtent,
-  sphericalBounds,
-  latLonBoxRing,
-  type LonLatBounds,
-} from './spherical'
+export { sphericalArea, sphericalPerimeter, sphericalBounds, type LonLatBounds } from './spherical'
 export {
   greatCircleBox,
   sphericalHull,

@@ -24,6 +24,14 @@ function ringLength(ring: readonly Point[]): number {
   return s
 }
 
+/** True when a box's sides aren't along the map axes (a rotated box). `corners` in ring order. */
+export function isRotated(corners: readonly (readonly [number, number])[]): boolean {
+  const [a, b] = corners as [Point, Point]
+  const dx = Math.abs(b[0] - a[0])
+  const dy = Math.abs(b[1] - a[1])
+  return Math.min(dx, dy) > 1e-9 * Math.max(dx, dy)
+}
+
 /** Exterior areas minus hole areas. Independent of ring orientation (projections may flip it). */
 export function planarArea(shape: PlanarShape): number {
   let a = 0

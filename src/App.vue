@@ -78,7 +78,7 @@ watch(
 
 const { ranked, unranked, resultProjection, resultMetric, dataInfo, loading, error, fullOutline } =
   useRanking(metric, projection, projectionParams, params)
-const { outlines } = useOutlines()
+const { outlines, error: outlineError } = useOutlines()
 
 /** Announced politely while the ranking recomputes after a change, and when it's done. */
 const rankingStatus = ref('')
@@ -261,6 +261,9 @@ const resultProjectionInfo = computed(() =>
     <section :aria-busy="loading">
       <!-- For screen readers: the list fades while it updates, which they can't see. -->
       <p class="visually-hidden" role="status">{{ rankingStatus }}</p>
+      <p v-if="outlineError" class="error">
+        Couldn't load the state outlines, so they aren't drawn: {{ outlineError }}
+      </p>
       <p v-if="error" class="error" role="alert">Couldn't compute rankings: {{ error }}</p>
       <p v-else-if="loading && !ranked.length && !unranked.length" class="notice">
         Loading boundary data…

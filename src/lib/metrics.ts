@@ -311,20 +311,24 @@ export const METRICS: readonly Metric[] = [
     name: 'Bounding box perimeter vs. ideal square',
     description:
       'Ranks states by how close their bounding box perimeter is to the perimeter of a flat square with the state’s area. 0 is best.',
-    formula: String.raw`\frac{2 \cdot \text{width} + 2 \cdot \text{height} - 4\sqrt{\text{area}}}{4\sqrt{\text{area}}}`,
+    // On the globe a box's sides aren't all as long as its width and height (a lat/long box's
+    // width is measured along its middle parallel, and the others' sides are great circles), so
+    // its perimeter is measured directly.
+    formula: ({ projection }) =>
+      String.raw`\frac{\lvert ${projection === 'geodesic' ? String.raw`\text{box perimeter}` : String.raw`2 \cdot \text{width} + 2 \cdot \text{height}`} - 4\sqrt{\text{area}} \rvert}{4\sqrt{\text{area}}}`,
     higherIsBetter: false,
     params: [boxTypeParam(false, 'none'), ORIENTATION_PARAM],
   },
 ]
 
-/**
- * Whether a metric's boxes are lat/long boxes free to move their pole (3D, latitude and longitude
- * lines, any angle), which can give surprising shapes.
- */
 /** A param's name where it's shown. */
 export const paramLabel = (p: Param, ctx: ParamContext) =>
   typeof p.label === 'function' ? p.label(ctx) : p.label
 
+/**
+ * Whether a metric's boxes are lat/long boxes free to move their pole (3D, latitude and longitude
+ * lines, any angle), which can give surprising shapes.
+ */
 export function movesPole(metric: Metric, projection: ProjectionId, params: ParamValues): boolean {
   return (
     metric.params.some((p) => p.key === 'boxType') &&

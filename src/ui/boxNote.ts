@@ -5,6 +5,8 @@
  */
 import {
   EARTH_RADIUS_M,
+  albersDistortion,
+  isRotated,
   type GlobeLength,
   type GlobeLengths,
   type MetricResult,
@@ -14,11 +16,6 @@ import {
 import { exactLength, formatLength, type Units } from './format'
 
 const RAD = Math.PI / 180
-
-/** d3's geoAlbers: standard parallels 29.5°N and 45.5°N, central meridian 96°W. */
-const ALBERS_N = (Math.sin(29.5 * RAD) + Math.sin(45.5 * RAD)) / 2
-const ALBERS_C = Math.cos(29.5 * RAD) ** 2 + 2 * ALBERS_N * Math.sin(29.5 * RAD)
-const ALBERS_MERIDIAN = -96
 
 /**
  * A run of note text; `title` is extra detail for a hover tip, which is a value (a number or
@@ -72,14 +69,6 @@ function toParts(note: string): NotePart[] {
 }
 const percent = (factor: number) => `${Math.abs(Math.round((factor - 1) * 100))}%`
 const times = (factor: number) => `${factor.toFixed(1)}×`
-
-/** True when the planar box's sides aren't along the map axes (a rotated box). */
-export function isRotated(corners: readonly [number, number][]): boolean {
-  const [a, b] = corners as [[number, number], [number, number]]
-  const dx = Math.abs(b[0] - a[0])
-  const dy = Math.abs(b[1] - a[1])
-  return Math.min(dx, dy) > 1e-9 * Math.max(dx, dy)
-}
 
 /**
  * Which side of a box a side is on, by compass: the direction from the box's center to the side's
@@ -328,9 +317,7 @@ function boxNoteText(
         `), so a wide or curved state's box can differ from its lat/long span.`
       )
     case 'albers': {
-      // Scale along parallels; scale along meridians is its inverse (equal-area).
-      const k = Math.sqrt(ALBERS_C - 2 * ALBERS_N * Math.sin(φ * RAD)) / Math.cos(φ * RAD)
-      const tilt = Math.abs(ALBERS_N * (λ - ALBERS_MERIDIAN))
+      const { scale: k, tilt } = albersDistortion([λ, φ])
       const scale =
         Math.abs(k - 1) < 0.005
           ? 'nearly true to scale'

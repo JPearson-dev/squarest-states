@@ -74,16 +74,12 @@ const formula = computed(() =>
   flex-direction: column;
   gap: 0.75rem;
 }
-:deep(label) {
+/* A setting's name above its control; ParamControls styles its own the same way. */
+label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   font-weight: 600;
-}
-:deep(label.inline) {
-  flex-direction: row;
-  align-items: center;
-  font-weight: normal;
 }
 .hint {
   margin: -0.25rem 0 0;

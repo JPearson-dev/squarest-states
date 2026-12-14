@@ -30,12 +30,13 @@ const emit = defineEmits<{ select: [code: string] }>()
 const expanded = defineModel<boolean>('expanded', { default: false })
 const listId = useId()
 const toggle = ref<HTMLButtonElement>()
+const list = ref<HTMLOListElement>()
 
 async function onToggle() {
   if (!expanded.value) {
     // Keep the last visible row where it is, so the next one appears below it. Left alone, the
     // browser's scroll anchoring can pin the button or the footer instead and jump to the bottom.
-    const last = document.getElementById(listId)?.children[props.collapsedRows - 1]
+    const last = list.value?.children[props.collapsedRows - 1]
     const before = last?.getBoundingClientRect().top
     expanded.value = true
     await nextTick()
@@ -53,7 +54,7 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
 
 <template>
   <div>
-    <ol :id="listId" class="ranking">
+    <ol :id="listId" ref="list" class="ranking">
       <!-- "until-found": find-in-page still searches hidden rows, and a match shows them all.
            Browsers without it treat it as plain hidden. -->
       <li

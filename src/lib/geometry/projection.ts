@@ -38,6 +38,24 @@ export function projectionCenter(geometry: MultiPolygon): [lon: number, lat: num
   return c
 }
 
+const RAD = Math.PI / 180
+/** d3's `geoAlbers`: standard parallels 29.5°N and 45.5°N, central meridian 96°W. */
+const ALBERS_N = (Math.sin(29.5 * RAD) + Math.sin(45.5 * RAD)) / 2
+const ALBERS_C = Math.cos(29.5 * RAD) ** 2 + 2 * ALBERS_N * Math.sin(29.5 * RAD)
+const ALBERS_MERIDIAN = -96
+
+/**
+ * Distortion of the `albers` map at a point: `scale` along the parallel (along the meridian it's
+ * the inverse, as the map is equal-area), and `tilt`, how far its axes are turned from north
+ * there, in degrees.
+ */
+export function albersDistortion([lon, lat]: [number, number]): { scale: number; tilt: number } {
+  return {
+    scale: Math.sqrt(ALBERS_C - 2 * ALBERS_N * Math.sin(lat * RAD)) / Math.cos(lat * RAD),
+    tilt: Math.abs(ALBERS_N * (lon - ALBERS_MERIDIAN)),
+  }
+}
+
 /**
  * Build the d3 projection for one state, given its `projectionCenter`.
  *
