@@ -4,7 +4,7 @@
  */
 // Import the specific modules, not the `@/lib` barrel: in dev, a change to any module the worker
 // imports makes Vite reload the whole page (workers can't be hot-updated), so going through the
-// barrel would turn every edit to UI-only lib code (e.g. display.ts) into a full reload.
+// barrel would turn every edit to UI-only lib code (e.g. display/) into a full reload.
 import {
   CALCULATION_MAX_SEGMENT_DEGREES,
   countPositions,
