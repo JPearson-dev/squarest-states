@@ -60,7 +60,8 @@ body {
   line-height: 1.5;
 }
 
-#app {
+#app,
+noscript p {
   max-width: 960px;
   margin: 0 auto;
   padding: 2rem 1rem;

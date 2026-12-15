@@ -11,7 +11,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Give credit to libraries and data used
   - [x] Ship the libraries' license notices (MIT/ISC require them; the bundle strips license comments), e.g. a third-party licenses file generated at build time.
 - [x] Dependabot, for npm and GitHub Actions.
-- [ ] A `<noscript>` message: the page is blank without JavaScript.
+- [x] A `<noscript>` message: the page is blank without JavaScript.
 - [ ] Check on real devices (phone, tablet; Safari, Firefox) and run an accessibility check (Lighthouse or axe).
 
 ### Content
@@ -57,6 +57,8 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Modal: Potentially reword the paragraph into topic-based bullet points for easier reference and digestion.
 - [ ] Label the pole in views that allow moved poles. Maybe just in the modal's map of the country, not the modal's main view, and definitely not the ranking list's previews.
 - [ ] Consider showing lines (for relevant metrics like the diagonal test, widest, and widest,tallest) in the modal's minimap.
+- [ ] Make a dedicated Data sources page
+- [ ] Move Data sources and Third-party licenses into a proper footer
 
 ### Pages and Views
 
