@@ -42,7 +42,7 @@
     "eslint-plugin-oxlint": "~1.97.0",
     "eslint-plugin-vue": "~10.13.0",
     "jiti": "^2.7.0",
-    "jsdom": "^30.0.1",
+    "jsdom": "^31.2.0",
     "mapshaper": "^0.8.22",
     "npm-run-all2": "^9.0.3",
     "oxlint": "~1.97.0",
