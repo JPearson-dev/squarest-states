@@ -6,10 +6,10 @@ That Ohio is perfectly square has long amazed me. Length 221 mi. Width 221 mi. B
 
 I added a few ways to measure states, like aspect ratio and bounding box fill. And I added some projections and other options. But Ohio wasn't measuring 221 mi square under any of the combinations. One measurement was 247 mi x 227 mi on a sphere, excluding the Great Lakes. I had to return to the (tertiary) source: Wikipedia. It turns out that the numbers weren't backed by a citation but came from NETSTATE, a state-facts website that reported Ohio is "220 miles long and 220 miles wide at its most distant points" by November 2001. NETSTATE went recently offline, no later than December 2026. It didn't define its approach well: only 8 of its 50 state pages said anything about method, and those just said "at its most distant points". But NETSTATE didn't actually give the 221 mi currently shown on Wikipedia (as of 2026-12-15). So let's follow the game of telephone:
 
-- 2003-02-06: Sfmontyo [added](https://en.wikipedia.org/w/index.php?diff=648008&oldid=prev) an overview table to Ohio's article giving its width and length as 355 km, with no source. Its latitude and longitude ranges match NETSTATE's word for word, and its elevations match too. 220 mi is 354 km, so 355 is NETSTATE's 220 mi converted and rounded [TODO: rounded to the nearest 5 km? Check another state, e.g. Colorado]. The same week, Sfmontyo added tables like it to all 50 state articles.
+- 2003-02-06: Sfmontyo [added](https://en.wikipedia.org/w/index.php?diff=648008&oldid=prev) an overview table to Ohio's article giving its width and length as 355 km, with no source. Its latitude and longitude ranges match NETSTATE's word for word, and its elevations match too. 220 mi is 354.1 km, so 355 is NETSTATE's 220 mi converted and rounded to the nearest 5 km, as in most of the states' tables (35 of 49). The same week, Sfmontyo added tables like it to all 50 state articles.
   - I suspect NETSTATE may have measured distances on a physical map with a ruler and that's why the numbers appear to be rounded: 89 of the 99 figures on its state pages (2005 copies) are multiples of 10 mi. Its figures fit that: its lengths generally match states' full extents along a main direction (variously E-W, N-S, or diagonal), and its widths best match a single line across the middle, not the widest point.
 - 2006-05-05: MJCdetroit [added](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev) miles: 220 × 220, NETSTATE's figure. Converting 355 km would have given 221.
-- [TODO: date]: the infobox began displaying miles converted from the stored kilometers ([`Module:ConvertIB`](https://en.wikipedia.org/wiki/Module:ConvertIB)), so Ohio shows 221 mi even though 220 mi is still stored. [TODO: find when and by whom; not yet traced]
+- 2025-09-25: Hike395 [converted](https://en.wikipedia.org/w/index.php?diff=1313231248&oldid=prev) the code that displays the infobox's width and length to Lua ([`Module:ConvertIB`](https://en.wikipedia.org/wiki/Module:ConvertIB)). The new code shows miles converted from the kilometers whenever both are stored, so Ohio has displayed 221 mi since then, even though 220 mi is still stored.
 
 [Toggle, hidden by default: "Show the full history"]
 
@@ -22,7 +22,9 @@ I hope you enjoy this site and learn something about the ways US states are _(or
 Details from docs/wikipedia.md that don't change Ohio's numbers but show how they came about. Related discussions are grouped with the change they led to.
 
 - **2001 or earlier: NETSTATE.** Its Ohio page gives 220 × 220 mi "at its most distant points", the latitude and longitude ranges, and elevations; the earliest archived copy is from 2001-11-09. [TODO: anything known before 2001?]
-- **2003-02-01 to 2003-02-07: tables for all 50 states.** Sfmontyo added overview tables with width and length to every state article in one week ("Finally done with adding overview tables to all 50 states"), none with a source. Colorado's, on 2003-02-04, is the one later traced in the 2005 discussion.
+- **2003-02-01 to 2003-02-07: tables for all 50 states.** Sfmontyo added overview tables with width and length to every state article in one week ("Finally done with adding overview tables to all 50 states"), none with a source. The first few (California to Idaho) had placeholder text, filled in a day or two later; Hawaii's never was. Colorado's, added on 2003-02-04 and filled in the next day, is the one later traced in the 2005 discussion.
+  - Every value is NETSTATE's miles converted to kilometers, mostly rounded to the nearest 5 km (35 of the 49 states with values; a few to the nearest 1 or 10 km). The longer figure is always the "length".
+  - Oklahoma's table even has NETSTATE's 2003 figures (400 × 220 mi), which NETSTATE later changed to 478 × 231.
   - Around the same time [TODO: confirm date, possibly 2003-02-19], the WikiProject U.S. states structure page, which lists Sfmontyo as a participant, defined the fields as "the greatest width of the state" and "the greatest length of the state". It's not clear whether that was written before or after the tables.
   - Ohio's table doesn't agree with itself: its own latitude range spans about 391 km north–south, not 355.
 - **2004: tables become templates.** Ed g2s converted Ohio's table to the `US state` infobox template on 2004-09-07, keeping 355 km. Other states were converted over the following months (Minnesota by Rick Block on 2004-12-08).
@@ -33,12 +35,15 @@ Details from docs/wikipedia.md that don't change Ohio's numbers but show how the
   - MJCdetroit filled in the discussion's table of widths and lengths from NETSTATE "for lack of a better one" (2006-01-19), and four months later added Ohio's miles (2006-05-05, the main timeline above).
 - **2007-10-07: lat/long sources.** A question about the source of the latitude and longitude ranges got only a guess: "probably come from United States Geological Survey data" (SEWilco).
 - **2019-08-19: renamed fields.** TerraCyprus renamed Ohio's fields to today's `width_mi` / `width_km`; values unchanged.
-- **[TODO: date]: miles shown from kilometers.** See the main timeline. [TODO: was it discussed?]
+- **2025-09-25: miles shown from kilometers.** See the main timeline.
+  - The state infobox has used the general settlement infobox's display code since TerraCyprus made it a wrapper on 2019-08-10. Until 2025, that code showed both stored values as they were: "220 mi (355 km)".
+  - Hike395 rewrote the code in Lua over a few days (area on 2025-09-24, length on 2025-09-25). The new length code takes the kilometers whenever they're given and converts them, ignoring the stored miles.
+  - No discussion of the change in what's displayed was found; it looks like a side effect of the rewrite. Archived copies of Ohio's article show 220 mi on 2025-09-02 and 221 mi on 2025-10-15.
 - **2023-07-28: Iowa loses its values.** Iowa's figures had their labels swapped several times since 2005; Anastasia270 blanked them, with no edit summary, and the empty fields were later removed. Iowa is the one state with no width or length today.
 - **Today, across all states** (captured 2026-12-01):
   - 18 of the 47 states with two plain numbers still match NETSTATE exactly.
   - Only four cite a source: Kansas cites NETSTATE, Texas the Texas Almanac, Michigan the _Michigan in Brief_ booklet, and North Carolina a map tool plotting coordinates from another Wikipedia article.
-  - 26 of the 49 states with values display something different from what's stored, as Ohio does; most by 1–5 mi, a few by more where the stored miles and kilometers disagree (Indiana stores 278 mi but displays 268).
+  - 26 of the 49 states with values display something different from what's stored, as Ohio does; most by 1–5 mi, a few by more where the stored miles and kilometers disagree (Indiana stores 278 mi but displays 268). All of these date from the 2025 change. [TODO maybe a little more detail on the alignment of stored mi, km, and displayed mi, as relevant]
   - Compared with measured north–south and east–west extents, the median difference is 9% [TODO: link to the methodology page, once it exists].
 - **2026: NETSTATE goes offline.** Last archived 2026-05-16; its pages returned errors by 2026-12-01.
 - [TODO: a proposal on Wikipedia, if made (docs/wikipedia.md, "Proposing an Update")]

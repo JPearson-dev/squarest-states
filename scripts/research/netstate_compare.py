@@ -251,9 +251,10 @@ def angle(s: str) -> tuple[float, str | None]:
     return float(m[1]) + float(m[2] or 0) / 60 + float(m[3] or 0) / 3600, m[4]
 
 
-def netstate(code: str) -> dict:
-    url = f"https://web.archive.org/web/2005id_/http://www.netstate.com/states/geography/{code.lower()}_geography.htm"
-    t = plain(fetch(url, f"netstate/{code.lower()}_2005.html"))
+def netstate(code: str, when: str = "2005") -> dict:
+    """NETSTATE's figures from the Wayback capture nearest `when` (a Wayback timestamp prefix)."""
+    url = f"https://web.archive.org/web/{when}id_/http://www.netstate.com/states/geography/{code.lower()}_geography.htm"
+    t = plain(fetch(url, f"netstate/{code.lower()}_{when}.html"))
     out: dict = {}
     m = re.search(r"is (?:only )?(?:about |approximately )?([\d,]+) miles long(, from east to west,)? and (?:about |approximately )?([\d,]+) miles wide", t, re.I)
     m2 = re.search(r"([\d,]+) miles, east to west and ([\d,]+) miles north to south", t)
@@ -269,8 +270,11 @@ def netstate(code: str) -> dict:
     lo = re.search(r"Longitude:\s*(.+?)\s+to\s+(.+?)\s+Latitude", t)
     la = re.search(r"Latitude:\s*(.+?)\s+to\s+(.+?)\s+(?:Greatest )?Length", t)
     if lo and la:
-        (lo1, h1), (lo2, h2) = angle(lo[1]), angle(lo[2])
-        (la1, _), (la2, _) = angle(la[1]), angle(la[2].replace("TD>", ""))
+        try:
+            (lo1, h1), (lo2, h2) = angle(lo[1]), angle(lo[2])
+            (la1, _), (la2, _) = angle(la[1]), angle(la[2].replace("TD>", ""))
+        except TypeError:  # coordinates in a format `angle` doesn't read (some older captures)
+            return out
         x1 = -lo1 if (h1 or "W") == "W" else lo1 - 360
         x2 = -lo2 if (h2 or h1 or "W") == "W" else lo2 - 360
         mid = math.radians((la1 + la2) / 2)

@@ -14,6 +14,7 @@ State counts used below:
 - **[WikiBlame](https://wikipedia.ramselehof.de/wikiblame.php)** and **[XTools Blame](https://xtools.wmcloud.org/blame)** find the revision that added a given piece of text. Both work well when the text was added once and kept.
 - **[scripts/research/wiki_dimension_history.py](../scripts/research/wiki_dimension_history.py)** (this repo) does the same for the infobox fields specifically, handling the parameter renames over the years (`Template:US state` used `Width`/`Length` for km and `WidthUS`/`LengthUS` for miles; today's template uses `width_km`/`width_mi`). The 2003 hand-written tables aren't template parameters, so for those it finds the first template field, not the original edit. It fetches the revision list once, then binary-searches revision contents, so an article with ~6,000 revisions needs about 15 content fetches per question. Run with `python3 scripts/research/wiki_dimension_history.py Ohio Colorado …`.
   - Binary search assumes a value appears once and stays. Vandalism that was reverted can break that assumption in the middle of the history. The script searches for the newest revision where the value differs from today's, so it reliably finds the edit that set the _current_ value; for older history, check the result by hand.
+- **[scripts/research/sfmontyo_2003.py](../scripts/research/sfmontyo_2003.py)** (this repo) produces the table of [Sfmontyo's original values](#sfmontyos-original-values-february-2003): for each state, the first February 2003 revision whose overview table has numbers, compared with NETSTATE's figures from the Wayback capture nearest 2003-02-01. Run with `python3 scripts/research/sfmontyo_2003.py > out.md`.
 - **[scripts/research/netstate_compare.py](../scripts/research/netstate_compare.py)** (this repo) produces the tables below: NETSTATE's figures (from 2005 Wayback captures) vs measured extents, the current infobox values (stored and rendered), and the length/width method experiment. Downloads are cached in `.cache/research/`. Run with `python3 scripts/research/netstate_compare.py > out.md`; add `--detail` to run the method experiment on the 1:500k boundaries (slower).
 
 ## Ohio: full history of 355 km / 220 mi
@@ -24,10 +25,18 @@ State counts used below:
 | 2004-09-07 | [5705358](https://en.wikipedia.org/w/index.php?diff=5705358&oldid=prev) | Ed g2s | Converted the table to `Template:US state`: `Width = 355`, `Length = 355` (km). |
 | 2006-05-05 | [51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev) | MJCdetroit | Added miles: `WidthUS = 220`, `LengthUS = 220`. Summary: "Infobox and conversions per WP:MOSNUM". 220 is NETSTATE's figure; converting 355 km would give 221 (see below). |
 | 2019-08-19 | [911601591](https://en.wikipedia.org/w/index.php?diff=911601591&oldid=prev) | TerraCyprus | Renamed to the standard `width_mi = 220`, `width_km = 355` (and length). Values unchanged. |
+| 2025-09-25 | [Template rev 1313231248](https://en.wikipedia.org/w/index.php?diff=1313231248&oldid=prev) | Hike395 | Not an edit to Ohio: `Template:Infobox settlement/lengthdisp`, which displays the infobox's width and length, was converted to Lua (`Module:ConvertIB`). It shows miles converted from the km value whenever km is given, so Ohio's display changed from 220 mi to 221 mi. See below. |
 
-The article currently _displays_ 221 mi (355 km), but the stored value is still `width_mi = 220`: the infobox passes both values to [`Module:ConvertIB`](https://en.wikipedia.org/wiki/Module:ConvertIB), which shows miles converted from the km value (355 km = 220.6 mi). So 221 is a display effect, not an edit.
+The article currently _displays_ 221 mi (355 km), but the stored value is still `width_mi = 220`: the infobox passes both values to [`Module:ConvertIB`](https://en.wikipedia.org/wiki/Module:ConvertIB), which shows miles converted from the km value (355 km = 220.6 mi). So 221 is a display effect, not an edit to Ohio.
 
-So the number goes back to one unsourced edit in February 2003, and that edit's data matches NETSTATE (below). NETSTATE gives 220 mi; 220 mi is 354 km, which the 2003 edit gives as 355 km (rounded to 5 km). The 2006 miles, 220, match NETSTATE directly rather than a conversion of 355 km, which fits MJCdetroit having used NETSTATE a few months earlier (see the 2005 discussion below). For how 355 km compares with Ohio's measured extents and Wikidata's coordinates, see [Ohio measured extents](#ohio) and [Wikidata](#wikidata).
+**When the display changed: 2025-09-25.** `Template:Infobox U.S. state` has passed its fields to `Template:Infobox settlement` since TerraCyprus made it a wrapper on [2019-08-10](https://en.wikipedia.org/w/index.php?diff=910209621&oldid=prev) (after a 2019 Templates for discussion). Infobox settlement shows width and length through `Template:Infobox settlement/lengthdisp`:
+
+- **Until 2025-09-25** `lengthdisp` was wikitext that showed each stored value as it was and only converted when one was missing: `metv` was the km value if given, else miles × 1.609344; `impv` was the miles value if given, else km ÷ 1.609344 (last wikitext version: [rev 921636470](https://en.wikipedia.org/w/index.php?oldid=921636470), 2019). Ohio showed "220 mi (355 km)".
+- **On 2025-09-25** Hike395 added a `length` function to `Module:ConvertIB` ([rev 1313230072](https://en.wikipedia.org/w/index.php?diff=1313230072&oldid=prev), 01:46 UTC, "implement Template:Infobox settlement/lengthdisp by wrapping Template:Convert") and replaced `lengthdisp` with a call to it ([rev 1313231248](https://en.wikipedia.org/w/index.php?diff=1313231248&oldid=prev), 01:53, "convert to Lua"), the day after doing the same for area. The function passes the first unit it finds, in the order km, mi, m, ft, to `{{convert}}`, so a stored mile value is ignored whenever km is given.
+- **Wayback captures of the Ohio article** confirm it: the 2025-09-02 capture shows "220 mi (355 km)", the 2025-10-15 capture "221 mi (355 km)".
+- No discussion of the change in display was found on Template talk:Infobox settlement (archives 33–35 cover 2024–2026) or Module talk:ConvertIB. It looks like a side effect of moving the templates to Lua, rather than a decision about which value to trust. It changed the display of every infobox that stores both km and mi with values that don't convert exactly, which is why 26 of the 49 states with values now [display something other than what's stored](#stored-vs-rendered).
+
+So the number goes back to one unsourced edit in February 2003, and that edit's data matches NETSTATE (below). NETSTATE gives 220 mi; 220 mi is 354.1 km, which the 2003 edit gives as 355 km: rounded to the nearest 5 km, as in 35 of the 49 states with figures ([Sfmontyo's original values](#sfmontyos-original-values-february-2003)). The 2006 miles, 220, match NETSTATE directly rather than a conversion of 355 km, which fits MJCdetroit having used NETSTATE a few months earlier (see the 2005 discussion below). For how 355 km compares with Ohio's measured extents and Wikidata's coordinates, see [Ohio measured extents](#ohio) and [Wikidata](#wikidata).
 
 ### The 2003 edit
 
@@ -35,6 +44,72 @@ So the number goes back to one unsourced edit in February 2003, and that edit's 
 - The WikiProject U.S. states structure page from early 2003 ([Archive1, "Structure"](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_U.S._states/Archive1#Structure)), which lists Sfmontyo as a participant, defines the fields as **"the greatest width of the state"** and **"the greatest length of the state"**. The archive doesn't show whether that text was written before or after the tables were added.
 - Sfmontyo's Ohio table gives latitude 38°27'N to 41°58'N, which spans 3°31', about **391 km**, so its 355 km "length" doesn't follow from its own coordinates. Its longitude range, 80°32'W to 84°49'W, spans about 365 km at 40°N, also not 355.
 - The source is almost certainly NETSTATE; see the next section.
+
+### Sfmontyo's original values (February 2003)
+
+What each state's overview table first said, from [scripts/research/sfmontyo_2003.py](../scripts/research/sfmontyo_2003.py): the first revision whose table has numbers, compared with NETSTATE's figures in the Wayback capture nearest 2003-02-01. All are Sfmontyo's edits. The first tables, California to Idaho (2003-02-03 to 2003-02-05), were added with placeholder text (`WIDTH`, `LENGTH`, `HIGH ELEV`) and filled in a day or two later; Hawaii's placeholders were never filled in (still there after 500 revisions, in August 2004). Missouri's table, the first (2003-02-01), also gives miles in parentheses. Massachusetts' revision has a modern id because it was imported into the page history later.
+
+| State | First revision with numbers | Width | Length | NETSTATE long × wide (mi, 2003 capture) | NETSTATE × 1.609344 (km) |
+| --- | --- | --- | --- | --- | --- |
+| AL | [2003-02-05 rev 644134](https://en.wikipedia.org/w/index.php?diff=644134&oldid=prev) | 306 km | 531 km | 330 × 190 | 531.1 × 305.8 |
+| AK | [2003-02-05 rev 647944](https://en.wikipedia.org/w/index.php?diff=647944&oldid=prev) | 1,300 km | 2380 km | 1480 × 810 | 2381.8 × 1303.6 |
+| AZ | [2003-02-05 rev 644660](https://en.wikipedia.org/w/index.php?diff=644660&oldid=prev) | 500 km | 645 km | 400 × 310 | 643.7 × 498.9 |
+| AR | [2003-02-05 rev 644578](https://en.wikipedia.org/w/index.php?diff=644578&oldid=prev) | 385 km | 420 km | 260 × 240 | 418.4 × 386.2 |
+| CA | [2003-02-05 rev 644715](https://en.wikipedia.org/w/index.php?diff=644715&oldid=prev) | 402.5 km | 1,240 km | 770 × 250 | 1239.2 × 402.3 |
+| CO | [2003-02-05 rev 644710](https://en.wikipedia.org/w/index.php?diff=644710&oldid=prev) | 451 km | 612 km | 380 × 280 | 611.6 × 450.6 |
+| CT | [2003-02-05 rev 643919](https://en.wikipedia.org/w/index.php?diff=643919&oldid=prev) | 113 km | 177 km | 110 × 70 | 177.0 × 112.7 |
+| DE | [2003-02-05 rev 659385](https://en.wikipedia.org/w/index.php?diff=659385&oldid=prev) | 48 km | 161 km | 100 × 30 | 160.9 × 48.3 |
+| FL | [2003-02-05 rev 644579](https://en.wikipedia.org/w/index.php?diff=644579&oldid=prev) | 260 km | 800 km | 500 × 160 | 804.7 × 257.5 |
+| GA | [2003-02-05 rev 644000](https://en.wikipedia.org/w/index.php?diff=644000&oldid=prev) | 370 km | 480 km | 300 × 230 | 482.8 × 370.1 |
+| HI | placeholders only (WIDTH, LENGTH) |  |  | 1523 × — | — |
+| ID | [2003-02-05 rev 648431](https://en.wikipedia.org/w/index.php?diff=648431&oldid=prev) | 491 km | 771 km | 479 × 305 | 770.9 × 490.8 |
+| IL | [2003-02-05 rev 645274](https://en.wikipedia.org/w/index.php?diff=645274&oldid=prev) | 340 km | 630 km | 390 × 210 | 627.6 × 338.0 |
+| IN | [2003-02-05 rev 647973](https://en.wikipedia.org/w/index.php?diff=647973&oldid=prev) | 225 km | 435 km | 270 × 140 | 434.5 × 225.3 |
+| IA | [2003-02-05 rev 647975](https://en.wikipedia.org/w/index.php?diff=647975&oldid=prev) | 320 km | 500 km | 310 × 200 | 498.9 × 321.9 |
+| KS | [2003-02-05 rev 644849](https://en.wikipedia.org/w/index.php?diff=644849&oldid=prev) | 340 km | 645 km | 400 × 210 | 643.7 × 338.0 |
+| KY | [2003-02-05 rev 647980](https://en.wikipedia.org/w/index.php?diff=647980&oldid=prev) | 225 km | 610 km | 380 × 140 | 611.6 × 225.3 |
+| LA | [2003-02-05 rev 644954](https://en.wikipedia.org/w/index.php?diff=644954&oldid=prev) | 210 km | 610 km | 380 × 130 | 611.6 × 209.2 |
+| ME | [2003-02-05 rev 647984](https://en.wikipedia.org/w/index.php?diff=647984&oldid=prev) | 305 km | 515 km | 320 × 190 | 515.0 × 305.8 |
+| MD | [2003-02-06 rev 647985](https://en.wikipedia.org/w/index.php?diff=647985&oldid=prev) | 145 km | 400 km | 250 × 90 | 402.3 × 144.8 |
+| MA | [2003-02-06 rev 1278870513](https://en.wikipedia.org/w/index.php?diff=1278870513&oldid=prev) | 80 km | 305 km | 190 × 50 | 305.8 × 80.5 |
+| MI | [2003-02-06 rev 647478](https://en.wikipedia.org/w/index.php?diff=647478&oldid=prev) | 385 km | 790 km | 490 × 240 | 788.6 × 386.2 |
+| MN | [2003-02-06 rev 647989](https://en.wikipedia.org/w/index.php?diff=647989&oldid=prev) | 400 km | 645 km | 400 × 250 | 643.7 × 402.3 |
+| MS | [2003-02-06 rev 647991](https://en.wikipedia.org/w/index.php?diff=647991&oldid=prev) | 275 km | 545 km | 340 × 170 | 547.2 × 273.6 |
+| MO | [2003-02-01 rev 636912](https://en.wikipedia.org/w/index.php?diff=636912&oldid=prev) | 385 km (240 miles) | 480 km (300 miles) | 300 × 240 | 482.8 × 386.2 |
+| MT | [2003-02-06 rev 647992](https://en.wikipedia.org/w/index.php?diff=647992&oldid=prev) | 450 km | 1015 km | 630 × 280 | 1013.9 × 450.6 |
+| NE | [2003-02-06 rev 647993](https://en.wikipedia.org/w/index.php?diff=647993&oldid=prev) | 340 km | 690 km | 430 × 210 | 692.0 × 338.0 |
+| NV | [2003-02-06 rev 647994](https://en.wikipedia.org/w/index.php?diff=647994&oldid=prev) | 515 km | 790 km | 490 × 320 | 788.6 × 515.0 |
+| NH | [2003-02-06 rev 647328](https://en.wikipedia.org/w/index.php?diff=647328&oldid=prev) | 110 km | 305 km | 190 × 70 | 305.8 × 112.7 |
+| NJ | [2003-02-06 rev 647998](https://en.wikipedia.org/w/index.php?diff=647998&oldid=prev) | 110 km | 240 km | 150 × 70 | 241.4 × 112.7 |
+| NM | [2003-02-06 rev 648000](https://en.wikipedia.org/w/index.php?diff=648000&oldid=prev) | 550 km | 595 km | 370 × 343 | 595.5 × 552.0 |
+| NY | [2003-02-06 rev 647467](https://en.wikipedia.org/w/index.php?diff=647467&oldid=prev) | 455 km | 530 km | 330 × 283 | 531.1 × 455.4 |
+| NC | [2003-02-06 rev 647372](https://en.wikipedia.org/w/index.php?diff=647372&oldid=prev) | 240 km | 805 km | 500 × 150 | 804.7 × 241.4 |
+| ND | [2003-02-06 rev 648005](https://en.wikipedia.org/w/index.php?diff=648005&oldid=prev) | 340 km | 545 km | 340 × 211 | 547.2 × 339.6 |
+| OH | [2003-02-06 rev 648008](https://en.wikipedia.org/w/index.php?diff=648008&oldid=prev) | 355 km | 355 km | 220 × 220 | 354.1 × 354.1 |
+| OK | [2003-02-06 rev 648010](https://en.wikipedia.org/w/index.php?diff=648010&oldid=prev) | 355 km | 645 km | 400 × 220 | 643.7 × 354.1 |
+| OR | [2003-02-06 rev 647421](https://en.wikipedia.org/w/index.php?diff=647421&oldid=prev) | 420 km | 580 km | 360 × 261 | 579.4 × 420.0 |
+| PA | [2003-02-06 rev 648014](https://en.wikipedia.org/w/index.php?diff=648014&oldid=prev) | 255 km | 455 km | 283 × 160 | 455.4 × 257.5 |
+| RI | [2003-02-06 rev 648015](https://en.wikipedia.org/w/index.php?diff=648015&oldid=prev) | 50 km | 65 km | 40 × 30 | 64.4 × 48.3 |
+| SC | [2003-02-06 rev 648016](https://en.wikipedia.org/w/index.php?diff=648016&oldid=prev) | 320 km | 420 km | 260 × 200 | 418.4 × 321.9 |
+| SD | [2003-02-06 rev 648018](https://en.wikipedia.org/w/index.php?diff=648018&oldid=prev) | 340 km | 610 km | 380 × 210 | 611.6 × 338.0 |
+| TN | [2003-02-06 rev 648020](https://en.wikipedia.org/w/index.php?diff=648020&oldid=prev) | 195 km | 710 km | 440 × 120 | 708.1 × 193.1 |
+| TX | [2003-02-06 rev 648021](https://en.wikipedia.org/w/index.php?diff=648021&oldid=prev) | 1,065 km | 1,270 km | 790 × 660 | 1271.4 × 1062.2 |
+| UT | [2003-02-06 rev 648026](https://en.wikipedia.org/w/index.php?diff=648026&oldid=prev) | 435 km | 565 km | 350 × 270 | 563.3 × 434.5 |
+| VT | [2003-02-06 rev 648027](https://en.wikipedia.org/w/index.php?diff=648027&oldid=prev) | 130 km | 260 km | 160 × 80 | 257.5 × 128.7 |
+| VA | [2003-02-06 rev 648029](https://en.wikipedia.org/w/index.php?diff=648029&oldid=prev) | 320 km | 690 km | 430 × 200 | 692.0 × 321.9 |
+| WA | [2003-02-06 rev 648032](https://en.wikipedia.org/w/index.php?diff=648032&oldid=prev) | 385 km | 580 km | 360 × 240 | 579.4 × 386.2 |
+| WV | [2003-02-07 rev 648033](https://en.wikipedia.org/w/index.php?diff=648033&oldid=prev) | 210 km | 385 km | 240 × 130 | 386.2 × 209.2 |
+| WI | [2003-02-07 rev 648036](https://en.wikipedia.org/w/index.php?diff=648036&oldid=prev) | 420 km | 500 km | 310 × 260 | 498.9 × 418.4 |
+| WY | [2003-02-07 rev 647763](https://en.wikipedia.org/w/index.php?diff=647763&oldid=prev) | 450 km | 580 km | 360 × 280 | 579.4 × 450.6 |
+
+- **Every value is NETSTATE's miles converted to km** (× 1.609344), with the larger figure always as "length". None needs another source.
+- **Rounding was mostly to the nearest 5 km:** both values in 35 of the 49 states with figures, Ohio included (220 mi = 354.1 km → 355). The rest:
+  - **Nearest 1 km in 5 states** filled in on 2003-02-05, the first batch: Alabama (531, 306), Colorado (612, 451), Connecticut (177, 113), Delaware (161, 48) and Idaho (771, 491).
+  - **California:** 1,240 km and 402.5 km (402.3 exactly).
+  - **Florida:** 800 km and 260 km, the nearest 10 km.
+  - **One value a step off the nearest 5 km in 7 states:** Alaska 1,300 (1,303.6), Georgia 480 (482.8), Missouri 480 (482.8), New Hampshire and New Jersey 110 (112.7), Texas 1,065 (1,062.2) and Vermont 260 (257.5). Some fit a factor of 1.6 instead (300 mi × 1.6 = 480; 70 × 1.6 = 112 → 110); Texas and Vermont fit neither.
+- **Oklahoma confirms NETSTATE as the source:** NETSTATE's 2003 page gave 400 × 220 mi, and Sfmontyo's table has 645 × 355 km, those converted. By 2005 NETSTATE had changed Oklahoma to 478 × 231, which is what the comparisons with today's infoboxes below use; today's infobox, 468 × 230, is closer to the later figures.
+- So the km values add their own rounding on top of NETSTATE's 10-mile rounding, and converting them back to miles, as the infobox now does for display, doesn't give NETSTATE's figures back (Ohio: 355 km → 221 mi).
 
 ## The source: NETSTATE
 
@@ -44,7 +119,7 @@ NETSTATE (netstate.com) was a state-facts website. It's offline now: HTTPS doesn
   - "Longitude: 80° 32' W to 84° 49' W" and "Latitude: 38° 27' N to 41° 58' N", word for word as Wikipedia had them.
   - "Ohio is 220 miles long and 220 miles wide at its most distant points" (220 mi = 354 km, given as 355).
   - Elevations: highest 1,549 ft (472 m), mean 850 ft (259 m, Wikipedia's 260), lowest 455 ft (139 m). Wikipedia had 472, 260 and 139 m.
-- **The 2005 WikiProject discussion** ([Archive 2, "units in the infoboxes"](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes)) started from a request to show miles alongside km. Rick Block asked whether NETSTATE was "a good enough source" (2005-04-28). Gene Nygaard replied that whoever added the figures "started out with the figures in miles and feet, and converted them--incorrectly in most cases", and asked what "width" and "length" even mean for Florida, Alaska or Hawaii. Rick Block then traced Colorado's figures to Sfmontyo's 2003 edit ([rev 642007](https://en.wikipedia.org/w/index.php?title=Colorado&diff=642007&oldid=641913)), which added them in km, without finding a source. In January 2006, MJCdetroit filled in the thread's table of width, length and mean elevation from NETSTATE "for lack of a better one", and in May 2006 the same editor added Ohio's miles (`WidthUS = 220`, [51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev)). So both the 2003 km values and the 2006 miles trace to NETSTATE. (A separate, unanswered June 2005 post by Rick Block, "width, length, mean elevation", asks the same question.)
+- **The 2005 WikiProject discussion** ([Archive 2, "units in the infoboxes"](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes)) started from a request to show miles alongside km. Rick Block asked whether NETSTATE was "a good enough source" (2005-04-28). Gene Nygaard replied that whoever added the figures "started out with the figures in miles and feet, and converted them--incorrectly in most cases", and asked what "width" and "length" even mean for Florida, Alaska or Hawaii. Rick Block then traced Colorado's figures to Sfmontyo's 2003 edit ([rev 642007](https://en.wikipedia.org/w/index.php?title=Colorado&diff=642007&oldid=641913)), without finding a source. That edit added the table with placeholders; Sfmontyo filled in the km values the next day ([rev 644710](https://en.wikipedia.org/w/index.php?diff=644710&oldid=prev)). In January 2006, MJCdetroit filled in the thread's table of width, length and mean elevation from NETSTATE "for lack of a better one", and in May 2006 the same editor added Ohio's miles (`WidthUS = 220`, [51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev)). So both the 2003 km values and the 2006 miles trace to NETSTATE. (A separate, unanswered June 2005 post by Rick Block, "width, length, mean elevation", asks the same question.)
 - **NETSTATE's own method is unstated.** Only 8 of its 50 geography pages describe the figures at all, as "at its most distant points" (AL, CA, FL, MA, MI, OH, PA, TX); Oklahoma's heading says "Greatest Length x Width"; the rest just say "long" and "wide", some with "about". Its values are rounded: 89 of the 99 figures in its 2005 pages are multiples of 10 miles. Its "long" is the longer dimension, not a fixed direction (Colorado: "380 miles long and 280 miles wide").
 - **Comparison with today's infoboxes** (stored values; see the state counts above): of the 47 comparable states, 18 still match NETSTATE exactly in either order (AL, AZ, CO, CT, ID, IL, KS, MO, MS, NE, OH, SD, TN, UT, VA, VT, WA, WV). Of the 3 that can't be compared, Minnesota's `length_mi = about 400` and `width_mi = 200–350` agree with NETSTATE's 400 × 250. Some of the rest differ only by a unit round trip: Georgia stores 480 × 370 km, and its 298 × 229 mi are those km converted back (NETSTATE: 300 × 230). Others look like replacements from other sources, not yet traced (Delaware 96 × 30 vs NETSTATE 100 × 30; Pennsylvania 283 × 170 vs 283 × 160; Oklahoma 468 × 230 vs 478 × 231). A few differ a lot (Alaska's width 2,261 mi vs NETSTATE 810; Florida 447 × 361 vs 500 × 160).
 
@@ -279,7 +354,6 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 
 - Which edits replaced NETSTATE's values in the states that no longer match, and what sources did they use? Running `wiki_dimension_history.py` over those states would show this. Delaware, Oklahoma, Pennsylvania and Alaska's 2,261 mi width are good first cases.
 - Where did Minnesota's width range (200–350 mi) come from?
-- Did Sfmontyo round NETSTATE's miles to 5 km in every state, as for Ohio (220 mi → 355 km)? Colorado's 2003 edit (rev 642007) would be a quick check.
 - Where did NETSTATE get its figures? Its pages don't cite sources for dimensions; older almanacs are a likely origin.
 - Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
@@ -292,7 +366,7 @@ Timestamps are UTC from the page histories. "rev" links open the diff for that r
 | --- | --- | --- | --- | --- |
 | 2001-11-09 | NETSTATE Ohio geography | — | Earliest Wayback capture; already "220 miles long and 220 miles wide at its most distant points" | [capture](https://web.archive.org/web/20011109000000/http://www.netstate.com/states/geography/oh_geography.htm) |
 | 2003-02-01 to 2003-02-07 | All 50 state articles | Sfmontyo | Overview tables with width, length, lat/long ranges and elevations added to every state ("Finally done with adding overview tables to all 50 states", Wyoming, 2003-02-07 00:24) | [contributions](https://en.wikipedia.org/wiki/Special:Contributions/Sfmontyo) |
-| 2003-02-04 18:41 | Colorado | Sfmontyo | Colorado's measurements added, in km (traced by Rick Block in the 2005 discussion) | [rev 642007](https://en.wikipedia.org/w/index.php?title=Colorado&diff=642007&oldid=641913) |
+| 2003-02-04 18:41 | Colorado | Sfmontyo | Colorado's table added with placeholder width and length, filled in on 2003-02-05 as 612 × 451 km ([rev 644710](https://en.wikipedia.org/w/index.php?diff=644710&oldid=prev)); the 2005 discussion traced Colorado's figures to this edit | [rev 642007](https://en.wikipedia.org/w/index.php?title=Colorado&diff=642007&oldid=641913) |
 | 2003-02-06 22:03 | Ohio | Sfmontyo | `Width 355 km`, `Length 355 km` added | [rev 648008](https://en.wikipedia.org/w/index.php?diff=648008&oldid=prev) |
 | 2003-02 (around 2003-02-19; not confirmed) | Wikipedia:WikiProject U.S. states | Sfmontyo and others | Structure page defines width/length as "the greatest width/length of the state" | [archive](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_U.S._states/Archive1#Structure) |
 | 2004-09-07 | Ohio | Ed g2s | Table converted to `Template:US state` (`Width = 355`) | [rev 5705358](https://en.wikipedia.org/w/index.php?diff=5705358&oldid=prev) |
@@ -303,5 +377,7 @@ Timestamps are UTC from the page histories. "rev" links open the diff for that r
 | 2006-01-19 19:29 | "units in the infoboxes" thread | MJCdetroit | Filled in Rick Block's width/length/mean-elevation table from NETSTATE "for lack of a better one" | [Archive 2](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes) |
 | 2006-05-05 | Ohio | MJCdetroit | Added miles `WidthUS = 220`, `LengthUS = 220` ("Infobox and conversions per WP:MOSNUM") | [rev 51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev) |
 | 2007-10-07 06:50 | WikiProject talk, "Source for latitude and longitude?" | SEWilco | "probably come from United States Geological Survey data"; no source found | [Archive 1](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive1#Source_for_latitude_and_longitude?) |
+| 2019-08-10 12:53 | Template:Infobox U.S. state | TerraCyprus | Made a wrapper of Infobox settlement, after a Templates for discussion; dimensions now displayed by `Infobox settlement/lengthdisp` | [rev 910209621](https://en.wikipedia.org/w/index.php?diff=910209621&oldid=prev) |
 | 2019-08-19 | Ohio | TerraCyprus | Parameters renamed to `width_mi`/`width_km`; values unchanged | [rev 911601591](https://en.wikipedia.org/w/index.php?diff=911601591&oldid=prev) |
 | 2023-07-28 | Iowa | Anastasia270 | `width_mi` (240) and the other dimension values blanked, no edit summary; the empty fields were removed later (edit not traced) | [rev 1167623428](https://en.wikipedia.org/w/index.php?diff=1167623428&oldid=prev) |
+| 2025-09-25 01:46–01:53 | Module:ConvertIB, Template:Infobox settlement/lengthdisp | Hike395 | `lengthdisp` converted to Lua; displays miles converted from km whenever km is given, so Ohio shows 221 mi instead of the stored 220 | [module rev 1313230072](https://en.wikipedia.org/w/index.php?diff=1313230072&oldid=prev), [template rev 1313231248](https://en.wikipedia.org/w/index.php?diff=1313231248&oldid=prev) |
