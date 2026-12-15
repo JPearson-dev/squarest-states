@@ -9,8 +9,10 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [x] CI (GitHub Actions): `npm ci`, lint, type-check, test, build.
 - [x] Hosting: GitHub Pages. Set Vite `base` to match
 - [ ] Give credit to libraries and data used
-- [ ] Other steps before publishing?
-  - [ ] Dependabot
+  - [ ] Ship the libraries' license notices (MIT/ISC require them; the bundle strips license comments), e.g. a third-party licenses file generated at build time.
+- [ ] Dependabot, for npm and GitHub Actions.
+- [ ] A `<noscript>` message: the page is blank without JavaScript.
+- [ ] Check on real devices (phone, tablet; Safari, Firefox) and run an accessibility check (Lighthouse or axe).
 
 ### Content
 
@@ -18,6 +20,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Home page
 - [ ] Page for each state
   - [ ] Navigate to a state with: map-based picker, state name list, link from ranking list or modal
+  - Pages has no fallback to `index.html`: path URLs need prerendered pages or a `404.html` copy.
   - Exclude: one-line-of-symmetry box type & any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries"); aspect ratio with a widest box turned to any angle, and the diagonal test scored by one crossing part (DECISIONS.md, "Sensitivity check").
 - [ ] A methodology description per metric: the calculation, pros and cons, and why it may differ from other "squarest states" lists.
 
@@ -36,6 +39,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 ### Performance and SEO
 
 - [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
+- [ ] SEO: meta description and social preview tags (`og:title`, `og:description`, an image), so shared links look good.
 - [ ] SEO: canonical pages per configuration
   - [ ] Use pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
 
