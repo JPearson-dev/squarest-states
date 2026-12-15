@@ -11,6 +11,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Give credit to libraries and data used
   - [x] Ship the libraries' license notices (MIT/ISC require them; the bundle strips license comments), e.g. a third-party licenses file generated at build time.
 - [x] Dependabot, for npm and GitHub Actions.
+  - [ ] Remove the ignore rule for TypeScript major updates in `.github/dependabot.yml` once typescript-eslint and vue-tsc (`@volar/typescript`) support TypeScript 7. As of 2026-12-15 their peer ranges are `<6.1.0` and `<7`.
 - [x] A `<noscript>` message: the page is blank without JavaScript.
 - [ ] Check on real devices (phone, tablet; Safari, Firefox) and run an accessibility check (Lighthouse or axe).
 
