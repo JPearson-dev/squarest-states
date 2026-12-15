@@ -2,7 +2,7 @@
 
 ## About
 
-That Ohio is perfectly square has long amazed me. Length 221 mi. Width 221 mi. But no one talks about how square Ohio is. Websites about square states pick a single definition of square and don't justify their approach or offer much beyond their list. So I decided to make a website that can put a little emphasis on how square Ohio is, and also give some of those missing details to.
+That Ohio is perfectly square has long amazed me. Length 221 mi. Width 221 mi. But no one talks about how square Ohio is. Websites about square states pick a single definition of square and don't justify their approach or offer much beyond their list. Some of them reward rectangles over squares. So I decided to make a website that can put a little emphasis on how square Ohio is, and also give some of those missing details to.
 
 I added a few ways to measure states, like aspect ratio and bounding box fill. And I added some projections and other options. But Ohio wasn't measuring 221 mi x 221 mi under any of the combinations. I had to return to the (tertiary) source: Wikipedia. It turns out that the numbers weren't backed by a citation but came from NETSTATE's info boxes in 2001 (TODO verify year or yr range), a website that recently went offline in 2026 (TODO verify approx year & month). It didn't define its approach well, generally just saying that it measured between the most distant points. But that source didn't actually give the current values shown on Wikipedia. So let's follow the game of telephone:
 

@@ -40,6 +40,7 @@ Define two axes as geodesics that meet with a right angle at the centroid. Width
 These metrics that need more theory on what they actually measure, how they do it, and why they matter.
 
 - Number of corners
+  - maybe allow variables for how the corners are defined. E.g. requiring each line to have a minimum length or combining edges when they are "close enough". But this might still leave a question of how the edges are optimized if an edge can be dropped at minimal "cost", do we allow a slightly less accurate drawing? Maybe the input parameters just indicate how relaxed we let it be. Then we allow any choice of vertices that satisfies those parameters. The vertices form a finite cycle, so maybe we just sort of slide the starting vertex around the outside with some degree of granularity for search and pick the best? There might be optimizations to avoid trying too many different places. An input rule may be needed to control what is allowed; we don't want to allow lines to pass straight through the middle. The controls should maybe be allowed to be defined in terms of % of min or max of width and height, or maybe border length, instead of only being in terms of miles.
 - Linear sides
 - Square corners
 - Matching in/out area boxes
@@ -54,3 +55,7 @@ These metrics that need more theory on what they actually measure, how they do i
 ## Boundaries
 
 - Alternate map definition files could potentially be supported, but probably not.
+
+## Misc Notes
+
+Note: The convention for measuring areas is already to use flat sea-level area. The area gain for high-elevation states is very small, with Colorado's distance from the earth's center being 2km added to 6,371km, for around 70 sq mi difference when the calculated area is 104k mi. Slope faces also could create additional surface area and are ignored by convention. This project keeps these conventions.

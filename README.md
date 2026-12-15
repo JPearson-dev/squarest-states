@@ -2,9 +2,9 @@
 
 Explore how square each US state is!
 
-## Metrics
+## Options
 
-**Simple metrics:**
+**Metrics:**
 
 - Closeness to: height = width
   - Maybe min(height, width)/max(height,width) (or vice versa). This avoids tall and squat states from being rated differently.
@@ -24,20 +24,6 @@ Explore how square each US state is!
   - How are height and width measured? on a north/south aligned grid? Or allowed to rotate?
   - Need to consider possibility of circleness interfering
 
-**Metrics that need a better theory of what they mean and how they work:**
-
-- Number of corners/vertices?
-  - maybe allow variables for how the corners are defined. E.g. requiring each line to have a minimum length or combining edges when they are "close enough". But this might still leave a question of how the edges are optimized if an edge can be dropped at minimal "cost", do we allow a slightly less accurate drawing? Maybe the input parameters just indicate how relaxed we let it be. Then we allow any choice of vertices that satisfies those parameters. The vertices form a finite cycle, so maybe we just sort of slide the starting vertex around the outside with some degree of granularity for search and pick the best? There might be optimizations to avoid trying too many different places. An input rule may be needed to control what is allowed; we don't want to allow lines to pass straight through the middle. The controls should maybe be allowed to be defined in terms of % of min or max of width and height, or maybe border length, instead of only being in terms of miles.
-- Linear sides
-  - How would this be measured?
-- Square corners
-  - How would this be measured?
-- Search for other metrics to define "squareness"
-
-Note: The convention for measuring areas is already to use flat sea-level area. The area gain for high-elevation states is very small, with Colorado's distance from the earth's center being 2km added to 6,371km, for around 70 sq mi difference when the calculated area is 104k mi. Slope faces also could create additional surface area and are ignored by convention. This project keeps these conventions.
-
-## Common Variables
-
 **Projection:**
 
 - Sphere
@@ -52,6 +38,8 @@ Note: The convention for measuring areas is already to use flat sea-level area. 
 
 - Use land border
 - Include water territory along the border (lake or ocean)
+
+Note: The convention for measuring areas is already to use flat sea-level area. The area gain for high-elevation states is very small, with Colorado's distance from the earth's center being 2km added to 6,371km, for a gain of 70 sq mi on the calculated area of 104k mi. Slope faces also create additional surface area and are ignored by convention. This project keeps these conventions.
 
 ## UI
 
@@ -68,12 +56,6 @@ Note: The convention for measuring areas is already to use flat sea-level area. 
 - Support comparisons of two rankings side by side
   - For instance, one main one for order with green-up-arrows and red-down-arrows to show how ratings changed relative to a secondary metric's ordering
 - Support a table with many rankings
-
-**Old notes:**
-
-- header to jump between tables, hide descriptions, and change #/table shown
-- write a paragraph describing motivations for site, and description for each table including calculation and pros and cons. I've seen some lists of the squarest states, but they don't explain their methodology. Some of them seem to rank rectangular states higher than square ones.
-  - Ohio's equal width and height is kind of crazy to see when looking at wikipedia
 
 ## Development
 

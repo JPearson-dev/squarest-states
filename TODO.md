@@ -6,15 +6,15 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 
 ### Housekeeping
 
-- [ ] CI (GitHub Actions): `npm ci`, lint, type-check, test, build.
-- [ ] Hosting: GitHub Pages. Set Vite `base` to match
+- [x] CI (GitHub Actions): `npm ci`, lint, type-check, test, build.
+- [x] Hosting: GitHub Pages. Set Vite `base` to match
 - [ ] Give credit to libraries and data used
 - [ ] Other steps before publishing?
   - [ ] Dependabot
 
 ### Content
 
-- [ ] A short intro on the site's motivation (README "Old notes").
+- [ ] An About page on the site's motivation
 - [ ] Home page
 - [ ] Page for each state
   - [ ] Navigate to a state with: map-based picker, state name list, link from ranking list or modal
