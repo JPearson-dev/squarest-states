@@ -1,0 +1,59 @@
+# Checks every push and pull request; deploys main to GitHub Pages once the checks pass.
+# Pages must be set to deploy from GitHub Actions (Settings → Pages → Source).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push cancels a queued (not a running) deploy.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The npm lint scripts pass --fix; CI only reports.
+      - run: npx oxlint .
+      - run: npx eslint .
+      - run: npx prettier --check --experimental-cli src/ "*.md" "docs/**/*.md"
+      - run: npm run type-check
+      - run: npx vitest run
+
+      - name: Configure Pages
+        id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      # base_path is "/<repo>" on a project site and "" with a custom domain.
+      - run: npm run build-only -- --base="${{ steps.pages.outputs.base_path }}/"
+      - if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -7,7 +7,10 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 ### Housekeeping
 
 - [ ] CI (GitHub Actions): `npm ci`, lint, type-check, test, build.
-- [ ] Hosting (undecided): Cloudflare Workers deployed from a GitHub Action, or GitHub Pages. Set Vite `base` to match once chosen.
+- [ ] Hosting: GitHub Pages. Set Vite `base` to match
+- [ ] Give credit to libraries and data used
+- [ ] Other steps before publishing?
+  - [ ] Dependabot
 
 ### Content
 
