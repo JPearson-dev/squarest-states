@@ -75,6 +75,8 @@ For the recommended editor settings (Prettier on save, file nesting), copy `.vsc
 
 Calculation and ranking code lives in `src/lib/` (plain TypeScript, no Vue); UI lives in `src/App.vue` and `src/components/`. See [DECISIONS.md](DECISIONS.md).
 
+Open tasks are in [TODO.md](TODO.md).
+
 ## License
 
 [MIT](LICENSE)

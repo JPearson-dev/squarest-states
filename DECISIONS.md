@@ -223,3 +223,9 @@ From a code review whose other findings were fixed:
   - **The diagonal test scored by one crossing part:** on the long line, Rhode Island goes from 2nd to 37th; on the short line, up to 13 places. Lengths alone moves at most 5.
   - **These options say so in their hints** rather than being removed, like the box types in "Box types kept but left out of summaries"; summary pages should leave them out too. The warning on widest boxes only shows for aspect ratio, turned.
 - **Decision:** keep 1:500k. Smaller files would be faster but change results for reasons that have nothing to do with shape (missing islands), and nothing needs the speed.
+
+## 2026-12-15 — Deployment
+
+- **GitHub Pages, deployed by GitHub Actions** (`.github/workflows/ci.yml`). Every push and pull request runs lint, the Prettier check, type-check, tests and a build; pushes to main then deploy. The linters run directly rather than through `npm run lint`, whose scripts pass `--fix`. The Vite `base` comes from `actions/configure-pages` at build time (`/<repo>/` now, `/` with a custom domain), so the repository name isn't in the code. Every push deploys, including docs-only ones: skipping them with `paths-ignore` would also skip the Markdown format check, for a redeploy that only costs about a minute.
+- **Third-party license notices** are generated at build time (`build/licenses.ts`) as `third-party-licenses.txt`, linked from the footer: the license file of each npm package whose code is in the bundle, the worker's included, found from the bundled modules rather than `package.json`, so it lists what ships and nothing else. The build fails if a bundled package has no license file. Chosen over a plugin dependency as it's short and Vite now bundles with Rolldown, where Rollup plugins aren't guaranteed to work.
+- **Dependabot** checks npm and GitHub Actions weekly, with minor and patch updates grouped into one pull request per ecosystem and major updates separate.

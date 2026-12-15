@@ -9,8 +9,8 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [x] CI (GitHub Actions): `npm ci`, lint, type-check, test, build.
 - [x] Hosting: GitHub Pages. Set Vite `base` to match
 - [ ] Give credit to libraries and data used
-  - [ ] Ship the libraries' license notices (MIT/ISC require them; the bundle strips license comments), e.g. a third-party licenses file generated at build time.
-- [ ] Dependabot, for npm and GitHub Actions.
+  - [x] Ship the libraries' license notices (MIT/ISC require them; the bundle strips license comments), e.g. a third-party licenses file generated at build time.
+- [x] Dependabot, for npm and GitHub Actions.
 - [ ] A `<noscript>` message: the page is blank without JavaScript.
 - [ ] Check on real devices (phone, tablet; Safari, Firefox) and run an accessibility check (Lighthouse or axe).
 

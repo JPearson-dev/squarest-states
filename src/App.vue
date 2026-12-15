@@ -217,6 +217,8 @@ const widestType = computed(() => {
 })
 /** Whether the shown values are measured on the globe (3D). */
 const onGlobe = computed(() => resultProjection.value?.projection === 'geodesic')
+/** Written into the build by build/licenses.ts (not served by the dev server). */
+const licensesUrl = import.meta.env.BASE_URL + 'third-party-licenses.txt'
 /** Sidebar note for the picked projection; the range only once its results are in. */
 const areaSummary = computed(() => {
   if (areaKind(projection.value, projectionParams.value) !== 'map') return undefined
@@ -362,13 +364,14 @@ const resultProjectionInfo = computed(() =>
       {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
       {{ Math.round(dataInfo.loadMs) }} ms.
     </template>
-    <a :href="BOUNDARY_SOURCE.url" target="_blank" rel="noopener">Source</a>. Lengths are shown to
-    whole units or 3 significant figures, whichever is more precise, and areas to 3 significant
-    figures; that's rounding for display, not the data's precision, and calculations use unrounded
-    values. Hover over or tap a value in a state's details to see it with more digits. Not all
-    digits shown are significant. Extra digits are provided to: demonstrate that we aren't rounding
-    between calculations, allow someone to check when similar numbers aren't exactly the same, aid
-    anyone trying to reproduce our calculations, and make the UI look nicer.
+    <a :href="BOUNDARY_SOURCE.url" target="_blank" rel="noopener">Source</a>.
+    <a :href="licensesUrl">Third-party licenses</a>. Lengths are shown to whole units or 3
+    significant figures, whichever is more precise, and areas to 3 significant figures; that's
+    rounding for display, not the data's precision, and calculations use unrounded values. Hover
+    over or tap a value in a state's details to see it with more digits. Not all digits shown are
+    significant. Extra digits are provided to: demonstrate that we aren't rounding between
+    calculations, allow someone to check when similar numbers aren't exactly the same, aid anyone
+    trying to reproduce our calculations, and make the UI look nicer.
   </footer>
 </template>
 
