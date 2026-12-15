@@ -115,6 +115,7 @@ What each state's overview table first said, from [scripts/research/sfmontyo_200
 
 NETSTATE (netstate.com) was a state-facts website. It's offline now: HTTPS doesn't connect and HTTP returns 404 for its pages (checked 2026-12-01). The Wayback Machine has yearly captures of its Ohio geography page from 2001-11-09 to 2026-05-16, e.g. [the 2001 capture](https://web.archive.org/web/20011109000000/http://www.netstate.com/states/geography/oh_geography.htm).
 
+- **No named author.** Page footers credit only the company, "Copyright © 2001–2003 by NSTATE, LLC" (plus a separate "Copyright 1998"), and the pages' author tag says "NSTATE Web Site Design & Development". The only contact given is `webmaster@netstate.com`, probably dead with the domain; the home page links to no About or Contact page. The one personal name, James Bynum, is a photo credit (Colorado, Utah). Checked in the cached state pages and the 2005 home page only, not in outside records.
 - **The 2001 capture predates the 2003 Wikipedia edit and matches every figure in it:**
   - "Longitude: 80° 32' W to 84° 49' W" and "Latitude: 38° 27' N to 41° 58' N", word for word as Wikipedia had them.
   - "Ohio is 220 miles long and 220 miles wide at its most distant points" (220 mi = 354 km, given as 355).
