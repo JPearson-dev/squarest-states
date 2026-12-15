@@ -1,6 +1,6 @@
 /**
  * Vite plugin writing `third-party-licenses.txt` into the build: the license text of every npm
- * package whose code ends up in the bundle (MIT and ISC require their notices to ship with the
+ * package whose code ends up in the bundle, Vite's own helpers included (MIT and ISC require their notices to ship with the
  * code, and minification strips the license comments). Only packages actually bundled are listed,
  * found from the chunks' modules, the compute worker's included.
  *
@@ -8,15 +8,24 @@
  * build transforms its import, so its packages are collected before the main build writes the file.
  */
 import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import type { Plugin } from 'vite'
 
 export const LICENSES_FILE = 'third-party-licenses.txt'
 
 const NODE_MODULES = '/node_modules/'
 
-/** The package directory a bundled module comes from, if it's from node_modules. */
+/**
+ * Code Vite adds to the bundle itself (e.g. its modulepreload polyfill) has ids like
+ * `\0vite/modulepreload-polyfill.js`, outside node_modules; it's Vite's, under Vite's license.
+ */
+const VITE_HELPER = /^\0?vite\//
+const viteDir = () => dirname(createRequire(import.meta.url).resolve('vite/package.json'))
+
+/** The package directory a bundled module comes from, if it's from node_modules or Vite. */
 function packageDir(id: string): string | undefined {
+  if (VITE_HELPER.test(id)) return viteDir()
   const path = id.replace(/^\0/, '').split('?')[0]!.replaceAll('\\', '/')
   const i = path.lastIndexOf(NODE_MODULES)
   if (i < 0) return undefined
@@ -30,7 +39,11 @@ function notice(dir: string): string {
   const file = readdirSync(dir).find((f) => /^(licen[cs]e|copying)(\.|$)/i.test(f))
   // Fail the build rather than ship code without its notice.
   if (!file) throw new Error(`No license file in ${dir} (${pkg.name}, ${pkg.license})`)
-  const text = readFileSync(join(dir, file), 'utf8').trim()
+  // Vite's (and Rollup's) license file goes on to list the dependencies bundled into the tool
+  // itself, none of which reach the site; keep only the package's own license.
+  const text = readFileSync(join(dir, file), 'utf8')
+    .split(/^# Licenses of bundled dependencies/m)[0]!
+    .trim()
   return `${pkg.name} ${pkg.version} (${pkg.license})\n${'-'.repeat(72)}\n${text}\n`
 }
 
