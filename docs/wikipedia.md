@@ -132,67 +132,62 @@ NETSTATE's earliest state pages with dimensions are almanac pages (`states/alma/
 
 - **Every almanac page names a source:** "We've gathered some of this information from 'The World Almanac of the U.S.A.' by Allan Carpenter and Carl Provorse, published by World Almanac Books … Copyright 1996." All 50 say so. It doesn't say which figures came from the book.
 - **The dimensions carried over:** 48 of 50 almanac pages give the same length and width as the geography page in 2003, Oklahoma's 400 × 220 included (NETSTATE changed it by 2005). Idaho's almanac has 570 × 300 mi against 479 × 305 on the geography page, and Hawaii's a length of 1,600 mi against 1,523.
-- **So the likely origin of 220 × 220 is the World Almanac of the U.S.A.** (1996, or an earlier edition), with NETSTATE's "at its most distant points" added later, on 8 of its geography pages. Not confirmed: the book wasn't checked. The Internet Archive has the [1993](https://archive.org/details/worldalmanacofus00alla), [1996](https://archive.org/details/worldalmanacofus00carp_2) and [1998](https://archive.org/details/worldalmanacofus00carp) editions as lending-library items, which need a (free) account to borrow; its search-inside is refused without one.
+- **The figures are the World Almanac's.** _The World Almanac and Book of Facts 1996_ ([Internet Archive](https://archive.org/details/worldalmanacbo1996fami), table "States: Settled, Capitals, Entry Into Union, Area, Rank" [TODO: page number]) gives the same length and width as NETSTATE's almanac pages for all 49 states it lists, Idaho's 570 × 300 included; Hawaii is "…" there. Ohio's areas match too (40,953 land, 3,875 inland water, 44,828 total square miles). It's the publisher's general almanac, not the _World Almanac of the U.S.A._ NETSTATE credits, but both come from World Almanac Books, so the U.S.A. volume most likely reprints the same table. Values transcribed by hand into [scripts/research/netstate_almanac.py](../scripts/research/netstate_almanac.py).
+- **The almanac defines them, loosely:** the columns are headed "Extent in miles", "Long" and "Wide", with "(approx. mean)" under them, so the figures are approximate **mean** length and width, not greatest extents. A footnote on Alaska's 1,480 × 810 says "Aleutian Islands and Alexander Archipelago are not considered in these lengths." That fits [the method experiment](#reproducing-netstates-figures) only in part: widths there matched a single cross-section through the middle best, and the averages tried (area ÷ length, median cross-section) came out narrower than the almanac's (medians 1.15–1.34). A mean taken another way may fit better; see the open questions.
+- **NETSTATE then changed the wording:** its geography pages (2001) present the same numbers as "long" and "wide", 8 of them "at its most distant points", which is the opposite of a mean. Wikipedia's "greatest width/length" (2003) follows NETSTATE's wording, not the almanac's.
 
-| State | Almanac capture | Almanac length × width (mi) | Credits the World Almanac | Geography page, 2003 (mi) | Same |
-| --- | --- | --- | --- | --- | --- |
-| AL | 1999-10-08 | 330 × 190 | yes | 330 × 190 | yes |
-| AK | 1999-10-08 | 1480 × 810 | yes | 1480 × 810 | yes |
-| AZ | 1999-10-08 | 400 × 310 | yes | 400 × 310 | yes |
-| AR | 2000-02-08 | 260 × 240 | yes | 260 × 240 | yes |
-| CA | 1999-10-08 | 770 × 250 | yes | 770 × 250 | yes |
-| CO | 1999-10-08 | 380 × 280 | yes | 380 × 280 | yes |
-| CT | 1999-10-08 | 110 × 70 | yes | 110 × 70 | yes |
-| DE | 1999-10-08 | 100 × 30 | yes | 100 × 30 | yes |
-| FL | 1999-10-08 | 500 × 160 | yes | 500 × 160 | yes |
-| GA | 1999-10-08 | 300 × 230 | yes | 300 × 230 | yes |
-| HI | 1999-10-08 | 1600 × — | yes | 1523 | no |
-| ID | 1999-10-08 | 570 × 300 | yes | 479 × 305 | no |
-| IL | 1999-10-08 | 390 × 210 | yes | 390 × 210 | yes |
-| IN | 1999-10-08 | 270 × 140 | yes | 270 × 140 | yes |
-| IA | 1999-10-08 | 310 × 200 | yes | 310 × 200 | yes |
-| KS | 1999-09-02 | 400 × 210 | yes | 400 × 210 | yes |
-| KY | 1999-10-08 | 380 × 140 | yes | 380 × 140 | yes |
-| LA | 1999-10-08 | 380 × 130 | yes | 380 × 130 | yes |
-| ME | 1999-05-28 | 320 × 190 | yes | 320 × 190 | yes |
-| MD | 1999-10-09 | 250 × 90 | yes | 250 × 90 | yes |
-| MA | 1999-10-08 | 190 × 50 | yes | 190 × 50 | yes |
-| MI | 1999-10-09 | 490 × 240 | yes | 490 × 240 | yes |
-| MN | 1999-10-09 | 400 × 250 | yes | 400 × 250 | yes |
-| MS | 1999-10-09 | 340 × 170 | yes | 340 × 170 | yes |
-| MO | 1999-10-09 | 300 × 240 | yes | 300 × 240 | yes |
-| MT | 1999-10-09 | 630 × 280 | yes | 630 × 280 | yes |
-| NE | 1999-10-09 | 430 × 210 | yes | 430 × 210 | yes |
-| NV | 1999-10-09 | 490 × 320 | yes | 490 × 320 | yes |
-| NH | 1999-10-09 | 190 × 70 | yes | 190 × 70 | yes |
-| NJ | 1999-10-09 | 150 × 70 | yes | 150 × 70 | yes |
-| NM | 1999-10-09 | 370 × 343 | yes | 370 × 343 | yes |
-| NY | 1999-10-09 | 330 × 283 | yes | 330 × 283 | yes |
-| NC | 1999-10-09 | 500 × 150 | yes | 500 × 150 | yes |
-| ND | 1999-10-09 | 340 × 211 | yes | 340 × 211 | yes |
-| OH | 1999-10-09 | 220 × 220 | yes | 220 × 220 | yes |
-| OK | 1999-10-09 | 400 × 220 | yes | 400 × 220 | yes |
-| OR | 1999-10-09 | 360 × 261 | yes | 360 × 261 | yes |
-| PA | 1999-10-09 | 283 × 160 | yes | 283 × 160 | yes |
-| RI | 1999-10-09 | 40 × 30 | yes | 40 × 30 | yes |
-| SC | 1999-10-10 | 260 × 200 | yes | 260 × 200 | yes |
-| SD | 1999-10-10 | 380 × 210 | yes | 380 × 210 | yes |
-| TN | 1999-10-10 | 440 × 120 | yes | 440 × 120 | yes |
-| TX | 1999-10-11 | 790 × 660 | yes | 790 × 660 | yes |
-| UT | 1999-10-11 | 350 × 270 | yes | 350 × 270 | yes |
-| VT | 1999-10-11 | 160 × 80 | yes | 160 × 80 | yes |
-| VA | 1999-11-03 | 430 × 200 | yes | 430 × 200 | yes |
-| WA | 1999-10-12 | 360 × 240 | yes | 360 × 240 | yes |
-| WV | 1999-10-12 | 240 × 130 | yes | 240 × 130 | yes |
-| WI | 1999-10-12 | 310 × 260 | yes | 310 × 260 | yes |
-| WY | 2000-06-01 | 360 × 280 | yes | 360 × 280 | yes |
-
-## World Almanac 1996
-
-- Pg 439: Ohio counties with land area. (There are also several states with Ohio counties)
-- Pg 542: "States: Settled, Capitals, Entry Into Union, Area, Rank". Ohio's area is indeed 220 x 220 mi there.
-  - The columns "Long" and "Wide" share a super-heading "Extent in miles" and a subheading "(approx. mean)".
-  - The "Area" column has a footnote "Rank is based on total area, including inland water." Alaska has a footnote "Aleutian Islands and Alexander Archipelago are not considered in these lengths"
+| State | Almanac capture | Almanac length × width (mi) | Credits the World Almanac | Geography page, 2003 (mi) | Same | World Almanac 1996, long × wide (mi) | Same as the almanac page |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AL | 1999-10-08 | 330 × 190 | yes | 330 × 190 | yes | 330 × 190 | yes |
+| AK | 1999-10-08 | 1480 × 810 | yes | 1480 × 810 | yes | 1480 × 810 | yes |
+| AZ | 1999-10-08 | 400 × 310 | yes | 400 × 310 | yes | 400 × 310 | yes |
+| AR | 2000-02-08 | 260 × 240 | yes | 260 × 240 | yes | 260 × 240 | yes |
+| CA | 1999-10-08 | 770 × 250 | yes | 770 × 250 | yes | 770 × 250 | yes |
+| CO | 1999-10-08 | 380 × 280 | yes | 380 × 280 | yes | 380 × 280 | yes |
+| CT | 1999-10-08 | 110 × 70 | yes | 110 × 70 | yes | 110 × 70 | yes |
+| DE | 1999-10-08 | 100 × 30 | yes | 100 × 30 | yes | 100 × 30 | yes |
+| FL | 1999-10-08 | 500 × 160 | yes | 500 × 160 | yes | 500 × 160 | yes |
+| GA | 1999-10-08 | 300 × 230 | yes | 300 × 230 | yes | 300 × 230 | yes |
+| HI | 1999-10-08 | 1600 × — | yes | 1523 | no | … |  |
+| ID | 1999-10-08 | 570 × 300 | yes | 479 × 305 | no | 570 × 300 | yes |
+| IL | 1999-10-08 | 390 × 210 | yes | 390 × 210 | yes | 390 × 210 | yes |
+| IN | 1999-10-08 | 270 × 140 | yes | 270 × 140 | yes | 270 × 140 | yes |
+| IA | 1999-10-08 | 310 × 200 | yes | 310 × 200 | yes | 310 × 200 | yes |
+| KS | 1999-09-02 | 400 × 210 | yes | 400 × 210 | yes | 400 × 210 | yes |
+| KY | 1999-10-08 | 380 × 140 | yes | 380 × 140 | yes | 380 × 140 | yes |
+| LA | 1999-10-08 | 380 × 130 | yes | 380 × 130 | yes | 380 × 130 | yes |
+| ME | 1999-05-28 | 320 × 190 | yes | 320 × 190 | yes | 320 × 190 | yes |
+| MD | 1999-10-09 | 250 × 90 | yes | 250 × 90 | yes | 250 × 90 | yes |
+| MA | 1999-10-08 | 190 × 50 | yes | 190 × 50 | yes | 190 × 50 | yes |
+| MI | 1999-10-09 | 490 × 240 | yes | 490 × 240 | yes | 490 × 240 | yes |
+| MN | 1999-10-09 | 400 × 250 | yes | 400 × 250 | yes | 400 × 250 | yes |
+| MS | 1999-10-09 | 340 × 170 | yes | 340 × 170 | yes | 340 × 170 | yes |
+| MO | 1999-10-09 | 300 × 240 | yes | 300 × 240 | yes | 300 × 240 | yes |
+| MT | 1999-10-09 | 630 × 280 | yes | 630 × 280 | yes | 630 × 280 | yes |
+| NE | 1999-10-09 | 430 × 210 | yes | 430 × 210 | yes | 430 × 210 | yes |
+| NV | 1999-10-09 | 490 × 320 | yes | 490 × 320 | yes | 490 × 320 | yes |
+| NH | 1999-10-09 | 190 × 70 | yes | 190 × 70 | yes | 190 × 70 | yes |
+| NJ | 1999-10-09 | 150 × 70 | yes | 150 × 70 | yes | 150 × 70 | yes |
+| NM | 1999-10-09 | 370 × 343 | yes | 370 × 343 | yes | 370 × 343 | yes |
+| NY | 1999-10-09 | 330 × 283 | yes | 330 × 283 | yes | 330 × 283 | yes |
+| NC | 1999-10-09 | 500 × 150 | yes | 500 × 150 | yes | 500 × 150 | yes |
+| ND | 1999-10-09 | 340 × 211 | yes | 340 × 211 | yes | 340 × 211 | yes |
+| OH | 1999-10-09 | 220 × 220 | yes | 220 × 220 | yes | 220 × 220 | yes |
+| OK | 1999-10-09 | 400 × 220 | yes | 400 × 220 | yes | 400 × 220 | yes |
+| OR | 1999-10-09 | 360 × 261 | yes | 360 × 261 | yes | 360 × 261 | yes |
+| PA | 1999-10-09 | 283 × 160 | yes | 283 × 160 | yes | 283 × 160 | yes |
+| RI | 1999-10-09 | 40 × 30 | yes | 40 × 30 | yes | 40 × 30 | yes |
+| SC | 1999-10-10 | 260 × 200 | yes | 260 × 200 | yes | 260 × 200 | yes |
+| SD | 1999-10-10 | 380 × 210 | yes | 380 × 210 | yes | 380 × 210 | yes |
+| TN | 1999-10-10 | 440 × 120 | yes | 440 × 120 | yes | 440 × 120 | yes |
+| TX | 1999-10-11 | 790 × 660 | yes | 790 × 660 | yes | 790 × 660 | yes |
+| UT | 1999-10-11 | 350 × 270 | yes | 350 × 270 | yes | 350 × 270 | yes |
+| VT | 1999-10-11 | 160 × 80 | yes | 160 × 80 | yes | 160 × 80 | yes |
+| VA | 1999-11-03 | 430 × 200 | yes | 430 × 200 | yes | 430 × 200 | yes |
+| WA | 1999-10-12 | 360 × 240 | yes | 360 × 240 | yes | 360 × 240 | yes |
+| WV | 1999-10-12 | 240 × 130 | yes | 240 × 130 | yes | 240 × 130 | yes |
+| WI | 1999-10-12 | 310 × 260 | yes | 310 × 260 | yes | 310 × 260 | yes |
+| WY | 2000-06-01 | 360 × 280 | yes | 360 × 280 | yes | 360 × 280 | yes |
 
 ### How NETSTATE's figures relate to measured extents
 
@@ -425,7 +420,8 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 
 - Which edits replaced NETSTATE's values in the states that no longer match, and what sources did they use? Running `wiki_dimension_history.py` over those states would show this. Delaware, Oklahoma, Pennsylvania and Alaska's 2,261 mi width are good first cases.
 - Where did Minnesota's width range (200–350 mi) come from?
-- Does _The World Almanac of the U.S.A._ give Ohio as 220 × 220 mi, and does it define length and width? NETSTATE's 1999 almanac pages credit it for some of their data ([almanac pages](#before-the-geography-pages-netstates-almanac-pages-1999)); borrowing the 1993 or 1996 edition from the Internet Archive would settle it. If it does, where did the book get them?
+- Which edition of the World Almanac first printed these extents, and where did it get them? The table's "approx. mean" suggests measurement on maps; older editions (the Internet Archive has many) would date it.
+- What "approx. mean" length and width reproduce the almanac's figures after rounding to 10 mi? Candidates for a future pass: slices along lines of latitude (for width) and longitude (for length), averaged with each slice weighted by its length, since meridian slices aren't the same width from top to bottom, which is easier by computer than by hand; possibly dropping a small share of outlying slices at the state's edges. Some figures may also have been eyeballed, with the more precise ones (New Mexico's 343, New York's 283, North Dakota's 211, Oregon's 261, Pennsylvania's 283) from another source.
 - Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
 
@@ -435,7 +431,7 @@ Timestamps are UTC from the page histories. "rev" links open the diff for that r
 
 | Date | Page | Who | What | Link |
 | --- | --- | --- | --- | --- |
-| 1996 | _The World Almanac of the U.S.A._ (Carpenter and Provorse) | — | Credited by NETSTATE's almanac pages for some of their data; not checked for the dimensions | [Internet Archive](https://archive.org/details/worldalmanacofus00carp_2) |
+| 1996 | _The World Almanac and Book of Facts 1996_ | — | "Extent in miles, Long / Wide (approx. mean)": Ohio 220 × 220; every listed state matches NETSTATE's almanac pages. (NETSTATE credits the same publisher's _World Almanac of the U.S.A._, 1996.) [TODO: earliest edition with the table] | [Internet Archive](https://archive.org/details/worldalmanacbo1996fami) |
 | 1999-10-09 | NETSTATE Ohio almanac | — | Earliest capture of Ohio's almanac page: "Length 220 miles Width 220 miles" | [capture](https://web.archive.org/web/19991009180955/http://www.netstate.com/states/alma/oh_alma.htm) |
 | 2001-11-09 | NETSTATE Ohio geography | — | Earliest Wayback capture; already "220 miles long and 220 miles wide at its most distant points" | [capture](https://web.archive.org/web/20011109000000/http://www.netstate.com/states/geography/oh_geography.htm) |
 | 2003-02-01 to 2003-02-07 | All 50 state articles | Sfmontyo | Overview tables with width, length, lat/long ranges and elevations added to every state ("Finally done with adding overview tables to all 50 states", Wyoming, 2003-02-07 00:24) | [contributions](https://en.wikipedia.org/wiki/Special:Contributions/Sfmontyo) |
