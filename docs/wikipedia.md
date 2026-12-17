@@ -15,6 +15,7 @@ State counts used below:
 - **[scripts/research/wiki_dimension_history.py](../scripts/research/wiki_dimension_history.py)** (this repo) does the same for the infobox fields specifically, handling the parameter renames over the years (`Template:US state` used `Width`/`Length` for km and `WidthUS`/`LengthUS` for miles; today's template uses `width_km`/`width_mi`). The 2003 hand-written tables aren't template parameters, so for those it finds the first template field, not the original edit. It fetches the revision list once, then binary-searches revision contents, so an article with ~6,000 revisions needs about 15 content fetches per question. Run with `python3 scripts/research/wiki_dimension_history.py Ohio Colorado …`.
   - Binary search assumes a value appears once and stays. Vandalism that was reverted can break that assumption in the middle of the history. The script searches for the newest revision where the value differs from today's, so it reliably finds the edit that set the _current_ value; for older history, check the result by hand.
 - **[scripts/research/sfmontyo_2003.py](../scripts/research/sfmontyo_2003.py)** (this repo) produces the table of [Sfmontyo's original values](#sfmontyos-original-values-february-2003): for each state, the first February 2003 revision whose overview table has numbers, compared with NETSTATE's figures from the Wayback capture nearest 2003-02-01. Run with `python3 scripts/research/sfmontyo_2003.py > out.md`.
+- **[scripts/research/netstate_almanac.py](../scripts/research/netstate_almanac.py)** (this repo) produces the table of [NETSTATE's almanac pages](#before-the-geography-pages-netstates-almanac-pages-1999): each state's earliest captured almanac page, whether it credits the World Almanac of the U.S.A., and whether its length and width match the 2003 geography page. Run with `python3 scripts/research/netstate_almanac.py > out.md`.
 - **[scripts/research/netstate_compare.py](../scripts/research/netstate_compare.py)** (this repo) produces the tables below: NETSTATE's figures (from 2005 Wayback captures) vs measured extents, the current infobox values (stored and rendered), and the length/width method experiment. Downloads are cached in `.cache/research/`. Run with `python3 scripts/research/netstate_compare.py > out.md`; add `--detail` to run the method experiment on the 1:500k boundaries (slower).
 
 ## Ohio: full history of 355 km / 220 mi
@@ -41,7 +42,7 @@ So the number goes back to one unsourced edit in February 2003, and that edit's 
 ### The 2003 edit
 
 - Sfmontyo added overview tables with width and length to **all 50 state articles between 2003-02-01 and 2003-02-07** ("Finally done with adding overview tables to all 50 states", Wyoming, 2003-02-07). No edit summary or talk-page post from that period names a source for width and length. A 2007 thread, ["Source for latitude and longitude?"](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive1#Source_for_latitude_and_longitude?) on the WikiProject talk archive, also went unanswered beyond "The boundary coordinates probably come from United States Geological Survey data" (SEWilco, 7 October 2007).
-- The WikiProject U.S. states structure page from early 2003 ([Archive1, "Structure"](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_U.S._states/Archive1#Structure)), which lists Sfmontyo as a participant, defines the fields as **"the greatest width of the state"** and **"the greatest length of the state"**. The archive doesn't show whether that text was written before or after the tables were added.
+- The WikiProject U.S. states structure page from early 2003 ([Archive1, "Structure"](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_U.S._states/Archive1#Structure)), which lists Sfmontyo as a participant, defines the fields as **"the greatest width of the state"** and **"the greatest length of the state"**. Sfmontyo wrote that text on [2003-02-19](https://en.wikipedia.org/w/index.php?diff=681853&oldid=681849), twelve days after finishing the tables, in the same edit that added the overview table's rows (latitude and longitude, width, length and elevation, in km and meters) to the project's state template. The edit summary, "made changes to template based on talk page discussion", refers to Sfmontyo's questions of 2003-02-18 about county lists and city headings; dimensions weren't discussed. So the definitions describe fields already filled in, rather than guiding how they were filled.
 - Sfmontyo's Ohio table gives latitude 38°27'N to 41°58'N, which spans 3°31', about **391 km**, so its 355 km "length" doesn't follow from its own coordinates. Its longitude range, 80°32'W to 84°49'W, spans about 365 km at 40°N, also not 355.
 - The source is almost certainly NETSTATE; see the next section.
 
@@ -115,6 +116,7 @@ What each state's overview table first said, from [scripts/research/sfmontyo_200
 
 NETSTATE (netstate.com) was a state-facts website. It's offline now: HTTPS doesn't connect and HTTP returns 404 for its pages (checked 2026-12-01). The Wayback Machine has yearly captures of its Ohio geography page from 2001-11-09 to 2026-05-16, e.g. [the 2001 capture](https://web.archive.org/web/20011109000000/http://www.netstate.com/states/geography/oh_geography.htm).
 
+- **The site is older than its geography pages.** The home page was first archived on 1998-12-12, but the first geography pages only in August 2001 (Alaska and Pennsylvania on 2001-08-20; Ohio's on 2001-11-09). Before then, each state's dimensions were on an almanac page; see [the next section](#before-the-geography-pages-netstates-almanac-pages-1999).
 - **No named author.** Page footers credit only the company, "Copyright © 2001–2003 by NSTATE, LLC" (plus a separate "Copyright 1998"), and the pages' author tag says "NSTATE Web Site Design & Development". The only contact given is `webmaster@netstate.com`, probably dead with the domain; the home page links to no About or Contact page. The one personal name, James Bynum, is a photo credit (Colorado, Utah). Checked in the cached state pages and the 2005 home page only, not in outside records.
 - **The 2001 capture predates the 2003 Wikipedia edit and matches every figure in it:**
   - "Longitude: 80° 32' W to 84° 49' W" and "Latitude: 38° 27' N to 41° 58' N", word for word as Wikipedia had them.
@@ -123,6 +125,74 @@ NETSTATE (netstate.com) was a state-facts website. It's offline now: HTTPS doesn
 - **The 2005 WikiProject discussion** ([Archive 2, "units in the infoboxes"](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes)) started from a request to show miles alongside km. Rick Block asked whether NETSTATE was "a good enough source" (2005-04-28). Gene Nygaard replied that whoever added the figures "started out with the figures in miles and feet, and converted them--incorrectly in most cases", and asked what "width" and "length" even mean for Florida, Alaska or Hawaii. Rick Block then traced Colorado's figures to Sfmontyo's 2003 edit ([rev 642007](https://en.wikipedia.org/w/index.php?title=Colorado&diff=642007&oldid=641913)), without finding a source. That edit added the table with placeholders; Sfmontyo filled in the km values the next day ([rev 644710](https://en.wikipedia.org/w/index.php?diff=644710&oldid=prev)). In January 2006, MJCdetroit filled in the thread's table of width, length and mean elevation from NETSTATE "for lack of a better one", and in May 2006 the same editor added Ohio's miles (`WidthUS = 220`, [51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev)). So both the 2003 km values and the 2006 miles trace to NETSTATE. (A separate, unanswered June 2005 post by Rick Block, "width, length, mean elevation", asks the same question.)
 - **NETSTATE's own method is unstated.** Only 8 of its 50 geography pages describe the figures at all, as "at its most distant points" (AL, CA, FL, MA, MI, OH, PA, TX); Oklahoma's heading says "Greatest Length x Width"; the rest just say "long" and "wide", some with "about". Its values are rounded: 89 of the 99 figures in its 2005 pages are multiples of 10 miles. Its "long" is the longer dimension, not a fixed direction (Colorado: "380 miles long and 280 miles wide").
 - **Comparison with today's infoboxes** (stored values; see the state counts above): of the 47 comparable states, 18 still match NETSTATE exactly in either order (AL, AZ, CO, CT, ID, IL, KS, MO, MS, NE, OH, SD, TN, UT, VA, VT, WA, WV). Of the 3 that can't be compared, Minnesota's `length_mi = about 400` and `width_mi = 200–350` agree with NETSTATE's 400 × 250. Some of the rest differ only by a unit round trip: Georgia stores 480 × 370 km, and its 298 × 229 mi are those km converted back (NETSTATE: 300 × 230). Others look like replacements from other sources, not yet traced (Delaware 96 × 30 vs NETSTATE 100 × 30; Pennsylvania 283 × 170 vs 283 × 160; Oklahoma 468 × 230 vs 478 × 231). A few differ a lot (Alaska's width 2,261 mi vs NETSTATE 810; Florida 447 × 361 vs 500 × 160).
+
+### Before the geography pages: NETSTATE's almanac pages (1999)
+
+NETSTATE's earliest state pages with dimensions are almanac pages (`states/alma/oh_alma.htm` and so on), first archived on 1999-10-08 and 1999-10-09. Ohio's [1999 capture](https://web.archive.org/web/19991009180955/http://www.netstate.com/states/alma/oh_alma.htm) already gives "Length 220 miles Width 220 miles", in a list with area, extreme elevations, record temperatures, population (1995) and income (1993–1994).
+
+- **Every almanac page names a source:** "We've gathered some of this information from 'The World Almanac of the U.S.A.' by Allan Carpenter and Carl Provorse, published by World Almanac Books … Copyright 1996." All 50 say so. It doesn't say which figures came from the book.
+- **The dimensions carried over:** 48 of 50 almanac pages give the same length and width as the geography page in 2003, Oklahoma's 400 × 220 included (NETSTATE changed it by 2005). Idaho's almanac has 570 × 300 mi against 479 × 305 on the geography page, and Hawaii's a length of 1,600 mi against 1,523.
+- **So the likely origin of 220 × 220 is the World Almanac of the U.S.A.** (1996, or an earlier edition), with NETSTATE's "at its most distant points" added later, on 8 of its geography pages. Not confirmed: the book wasn't checked. The Internet Archive has the [1993](https://archive.org/details/worldalmanacofus00alla), [1996](https://archive.org/details/worldalmanacofus00carp_2) and [1998](https://archive.org/details/worldalmanacofus00carp) editions as lending-library items, which need a (free) account to borrow; its search-inside is refused without one.
+
+| State | Almanac capture | Almanac length × width (mi) | Credits the World Almanac | Geography page, 2003 (mi) | Same |
+| --- | --- | --- | --- | --- | --- |
+| AL | 1999-10-08 | 330 × 190 | yes | 330 × 190 | yes |
+| AK | 1999-10-08 | 1480 × 810 | yes | 1480 × 810 | yes |
+| AZ | 1999-10-08 | 400 × 310 | yes | 400 × 310 | yes |
+| AR | 2000-02-08 | 260 × 240 | yes | 260 × 240 | yes |
+| CA | 1999-10-08 | 770 × 250 | yes | 770 × 250 | yes |
+| CO | 1999-10-08 | 380 × 280 | yes | 380 × 280 | yes |
+| CT | 1999-10-08 | 110 × 70 | yes | 110 × 70 | yes |
+| DE | 1999-10-08 | 100 × 30 | yes | 100 × 30 | yes |
+| FL | 1999-10-08 | 500 × 160 | yes | 500 × 160 | yes |
+| GA | 1999-10-08 | 300 × 230 | yes | 300 × 230 | yes |
+| HI | 1999-10-08 | 1600 × — | yes | 1523 | no |
+| ID | 1999-10-08 | 570 × 300 | yes | 479 × 305 | no |
+| IL | 1999-10-08 | 390 × 210 | yes | 390 × 210 | yes |
+| IN | 1999-10-08 | 270 × 140 | yes | 270 × 140 | yes |
+| IA | 1999-10-08 | 310 × 200 | yes | 310 × 200 | yes |
+| KS | 1999-09-02 | 400 × 210 | yes | 400 × 210 | yes |
+| KY | 1999-10-08 | 380 × 140 | yes | 380 × 140 | yes |
+| LA | 1999-10-08 | 380 × 130 | yes | 380 × 130 | yes |
+| ME | 1999-05-28 | 320 × 190 | yes | 320 × 190 | yes |
+| MD | 1999-10-09 | 250 × 90 | yes | 250 × 90 | yes |
+| MA | 1999-10-08 | 190 × 50 | yes | 190 × 50 | yes |
+| MI | 1999-10-09 | 490 × 240 | yes | 490 × 240 | yes |
+| MN | 1999-10-09 | 400 × 250 | yes | 400 × 250 | yes |
+| MS | 1999-10-09 | 340 × 170 | yes | 340 × 170 | yes |
+| MO | 1999-10-09 | 300 × 240 | yes | 300 × 240 | yes |
+| MT | 1999-10-09 | 630 × 280 | yes | 630 × 280 | yes |
+| NE | 1999-10-09 | 430 × 210 | yes | 430 × 210 | yes |
+| NV | 1999-10-09 | 490 × 320 | yes | 490 × 320 | yes |
+| NH | 1999-10-09 | 190 × 70 | yes | 190 × 70 | yes |
+| NJ | 1999-10-09 | 150 × 70 | yes | 150 × 70 | yes |
+| NM | 1999-10-09 | 370 × 343 | yes | 370 × 343 | yes |
+| NY | 1999-10-09 | 330 × 283 | yes | 330 × 283 | yes |
+| NC | 1999-10-09 | 500 × 150 | yes | 500 × 150 | yes |
+| ND | 1999-10-09 | 340 × 211 | yes | 340 × 211 | yes |
+| OH | 1999-10-09 | 220 × 220 | yes | 220 × 220 | yes |
+| OK | 1999-10-09 | 400 × 220 | yes | 400 × 220 | yes |
+| OR | 1999-10-09 | 360 × 261 | yes | 360 × 261 | yes |
+| PA | 1999-10-09 | 283 × 160 | yes | 283 × 160 | yes |
+| RI | 1999-10-09 | 40 × 30 | yes | 40 × 30 | yes |
+| SC | 1999-10-10 | 260 × 200 | yes | 260 × 200 | yes |
+| SD | 1999-10-10 | 380 × 210 | yes | 380 × 210 | yes |
+| TN | 1999-10-10 | 440 × 120 | yes | 440 × 120 | yes |
+| TX | 1999-10-11 | 790 × 660 | yes | 790 × 660 | yes |
+| UT | 1999-10-11 | 350 × 270 | yes | 350 × 270 | yes |
+| VT | 1999-10-11 | 160 × 80 | yes | 160 × 80 | yes |
+| VA | 1999-11-03 | 430 × 200 | yes | 430 × 200 | yes |
+| WA | 1999-10-12 | 360 × 240 | yes | 360 × 240 | yes |
+| WV | 1999-10-12 | 240 × 130 | yes | 240 × 130 | yes |
+| WI | 1999-10-12 | 310 × 260 | yes | 310 × 260 | yes |
+| WY | 2000-06-01 | 360 × 280 | yes | 360 × 280 | yes |
+
+## World Almanac 1996
+
+- Pg 439: Ohio counties with land area. (There are also several states with Ohio counties)
+- Pg 542: "States: Settled, Capitals, Entry Into Union, Area, Rank". Ohio's area is indeed 220 x 220 mi there.
+  - The columns "Long" and "Wide" share a super-heading "Extent in miles" and a subheading "(approx. mean)".
+  - The "Area" column has a footnote "Rank is based on total area, including inland water." Alaska has a footnote "Aleutian Islands and Alexander Archipelago are not considered in these lengths"
 
 ### How NETSTATE's figures relate to measured extents
 
@@ -355,7 +425,7 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 
 - Which edits replaced NETSTATE's values in the states that no longer match, and what sources did they use? Running `wiki_dimension_history.py` over those states would show this. Delaware, Oklahoma, Pennsylvania and Alaska's 2,261 mi width are good first cases.
 - Where did Minnesota's width range (200–350 mi) come from?
-- Where did NETSTATE get its figures? Its pages don't cite sources for dimensions; older almanacs are a likely origin.
+- Does _The World Almanac of the U.S.A._ give Ohio as 220 × 220 mi, and does it define length and width? NETSTATE's 1999 almanac pages credit it for some of their data ([almanac pages](#before-the-geography-pages-netstates-almanac-pages-1999)); borrowing the 1993 or 1996 edition from the Internet Archive would settle it. If it does, where did the book get them?
 - Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
 
@@ -365,11 +435,13 @@ Timestamps are UTC from the page histories. "rev" links open the diff for that r
 
 | Date | Page | Who | What | Link |
 | --- | --- | --- | --- | --- |
+| 1996 | _The World Almanac of the U.S.A._ (Carpenter and Provorse) | — | Credited by NETSTATE's almanac pages for some of their data; not checked for the dimensions | [Internet Archive](https://archive.org/details/worldalmanacofus00carp_2) |
+| 1999-10-09 | NETSTATE Ohio almanac | — | Earliest capture of Ohio's almanac page: "Length 220 miles Width 220 miles" | [capture](https://web.archive.org/web/19991009180955/http://www.netstate.com/states/alma/oh_alma.htm) |
 | 2001-11-09 | NETSTATE Ohio geography | — | Earliest Wayback capture; already "220 miles long and 220 miles wide at its most distant points" | [capture](https://web.archive.org/web/20011109000000/http://www.netstate.com/states/geography/oh_geography.htm) |
 | 2003-02-01 to 2003-02-07 | All 50 state articles | Sfmontyo | Overview tables with width, length, lat/long ranges and elevations added to every state ("Finally done with adding overview tables to all 50 states", Wyoming, 2003-02-07 00:24) | [contributions](https://en.wikipedia.org/wiki/Special:Contributions/Sfmontyo) |
 | 2003-02-04 18:41 | Colorado | Sfmontyo | Colorado's table added with placeholder width and length, filled in on 2003-02-05 as 612 × 451 km ([rev 644710](https://en.wikipedia.org/w/index.php?diff=644710&oldid=prev)); the 2005 discussion traced Colorado's figures to this edit | [rev 642007](https://en.wikipedia.org/w/index.php?title=Colorado&diff=642007&oldid=641913) |
 | 2003-02-06 22:03 | Ohio | Sfmontyo | `Width 355 km`, `Length 355 km` added | [rev 648008](https://en.wikipedia.org/w/index.php?diff=648008&oldid=prev) |
-| 2003-02 (around 2003-02-19; not confirmed) | Wikipedia:WikiProject U.S. states | Sfmontyo and others | Structure page defines width/length as "the greatest width/length of the state" | [archive](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_U.S._states/Archive1#Structure) |
+| 2003-02-19 14:44 | Wikipedia:WikiProject U.S. states | Sfmontyo | Project's state template gains the overview rows, with width/length defined as "the greatest width/length of the state", after the tables were added | [rev 681853](https://en.wikipedia.org/w/index.php?diff=681853&oldid=681849) |
 | 2004-09-07 | Ohio | Ed g2s | Table converted to `Template:US state` (`Width = 355`) | [rev 5705358](https://en.wikipedia.org/w/index.php?diff=5705358&oldid=prev) |
 | 2004-12-08 | Minnesota | Rick Block | Minnesota converted to `Template:US state`, giving it template width/length fields (Ohio's conversion, above, was earlier) | [rev 8261161](https://en.wikipedia.org/w/index.php?diff=8261161&oldid=prev) |
 | 2005 to 2023 | Iowa | various | Values present (`Width = 320`, `Length = 500` in 2005; later `LengthUS = 199`, `310`, `width_mi = 200`, then `240`) with labels swapped several times; sampled by year, individual edits not traced | — |
