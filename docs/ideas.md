@@ -59,3 +59,5 @@ These metrics that need more theory on what they actually measure, how they do i
 ## Misc Notes
 
 Note: The convention for measuring areas is already to use flat sea-level area. The area gain for high-elevation states is very small, with Colorado's distance from the earth's center being 2km added to 6,371km, for around 70 sq mi difference when the calculated area is 104k mi. Slope faces also could create additional surface area and are ignored by convention. This project keeps these conventions.
+
+- [USGS cheatsheet for projections](https://pubs.usgs.gov/gip/70047422/report.pdf)
