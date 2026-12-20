@@ -424,7 +424,10 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 - What "approx. mean" length and width reproduce the almanac's figures after rounding to 10 mi? Candidates for a future pass: slices along lines of latitude (for width) and longitude (for length), averaged with each slice weighted by its length, since meridian slices aren't the same width from top to bottom, which is easier by computer than by hand; possibly dropping a small share of outlying slices at the state's edges. Some figures may also have been eyeballed, with the more precise ones (New Mexico's 343, New York's 283, North Dakota's 211, Oregon's 261, Pennsylvania's 283) from another source.
 - Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
-- Check for newer or older World Almanac editions? <1906, >2005.
+- World Almanac
+  - Check for newer or older World Almanac editions? <1906, >2007.
+  - Was there a change in ownership around 1978?
+  - Could the USGS have published length or width historically and later dropped it?
 
 ## Appendix: timeline of relevant edits and discussions
 

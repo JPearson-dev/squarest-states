@@ -74,7 +74,7 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
     - Ohio is 230 x 205. Most values end in 0, but maybe a third end in 5. Even small states like RI, DE, and CT are rounded this way.
 - The World Almanac and Encyclopedia **1906**
   - [Index includes Americn Society of Homeopathy](https://archive.org/details/worldalmanacecyc0000unse/page/2/mode/2up). Also Insanity Statistics. S for State is on pg 9.
-  - [Pg 415](https://archive.org/details/worldalmanacecyc0000unse/page/414/mode/2up): "State and Territorial Statistics". "Extreme Breadth, Miles" and "Extreme Width, Miles". Footnote says "Breadth is from east to west. Length is from north to south." Ohio is 230 x 205 mi.
+  - [Pg 415](https://archive.org/details/worldalmanacecyc0000unse/page/414/mode/2up): "State and Territorial Statistics". "Extreme Breadth, Miles" and "Extreme Length, Miles". Footnote says "Breadth is from east to west. Length is from north to south." Ohio is 230 x 205 mi.
 - Misc info
   - [Listing of old World Almanacs and indices of new ones](https://archive.org/details/pub_world-almanac-and-book-of-facts)
   - [Modern ownership](https://en.wikipedia.org/wiki/The_World_Almanac): The World Almanac was sold by E.W. Scripps to K-III Communications in 1993. K-III Communications (1989-1997) was later renamed PriMedia (1997-2013). It was sold to Ripplewood Holdings in 1999, then on to Infobase in 2009 and to Skyhorse in 2020. It no longer has a website of its own.
