@@ -4,15 +4,19 @@ These are being stored in chronological order, new to old, not order of research
 
 **Grouped by OH dimensions:**
 
-- 220 x 220 (1978-2005, final digit almost always 0, rare 1 or 3)
-- 230 x 205 (1906-1977 + 1983 World Data, final digit usually 0 but 5 appears often)
+- 220 x 220 (1978-2005)
+  - final digit almost always 0, rare 1 or 3
+  - Approx mean. Length & width. Sometimes called long & wide.
+- 230 x 205 (1906-1977 + 1983 World Data)
+  - final digit usually 0 but 5 appears often
+  - Extreme dimensions. Breadth (E-W) & length (N-S). Sometimes called long & wide.
 
 Note: Only OH was actually checked, and many years were skipped. So this summary assumes all numbers are consistent across years. The ending digits were often used as a basic check that the numbers were generally rounded consistent with a set.
 
 **Books checked:**
 
 - 2025: library eBook and physical reference copy available to me
-- The World Almanac and Book of Facts 2017:
+- The World Almanac and Book of Facts **2017**:
   - [Pg 453](https://archive.org/details/worldalmanacbook2017unse/page/452/mode/2up): "States: Capitals, Key Dates, Geographic Data". "Extent (mi)", "Length" / "Width", "(approx. mean)". Ohio is 220 x 220 mi. "Does not include Aleutian Islands or Alexander Archipelago."
   - A source is provided for the table, but that doesn't mean it is the source of all columns. "Source: _Statistical Abstract of the United States_, U.S. Census Bureau, U.S. Dept. of Commerce"
     - Looking at the [2012 Section 6 (Geography)](https://www2.census.gov/library/publications/2011/compendia/statab/131ed/tables/geo.pdf 'Note: the link says 2011, but the file says 2012 and it is linked to from the 2012 section of the site. Data collection for the program was terminated on Oct 1 2011.'), this is just areas, heights, storms, weather, and other things that aren't state height and width.
@@ -64,7 +68,10 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
   - Pg 224-248: Distances.
   - Pg 294-326: The States of the Union.
   - Pg 381-384: more US geography.
-  - [Pg 383](https://archive.org/details/world-almanac-and-book-of-facts_1944/page/382/mode/2up): "States' Entry into the Union, Capitals, Governors' Salaries, Terms."" A lot of things it that title, but it doesn't name the columns we care about. "L'th. M." and "B'th. M." are assumed to be Length and Breadth, while "M." is eather Miles or Median. In the same table, there is "Sq. Miles" on a column with 4 rows of text, while the other columns are only 1 (excluding an asterisk in its own row for one column). The previous page has "(Feet)" spelled out for two columns. Two pages earlier is the land and water table, which spells out "Square Miles" four times. Ohio is 230 x 205. Most values end in 0, but maybe a third end in 5. Even small states like RI, DE, and CT are rounded this way.
+  - [Pg 383](https://archive.org/details/world-almanac-and-book-of-facts_1944/page/382/mode/2up): "States' Entry into the Union, Capitals, Governors' Salaries, Terms.""
+    - A lot of things it that title, but it doesn't name the columns we care about.
+    - "L'th. M." and "B'th. M." are assumed to be Length and Breadth, while "M." is eather Miles or Median. In the same table, there is "Sq. Miles" on a column with 4 rows of text, while the other columns are only 1 (excluding an asterisk in its own row for one column). The previous page has "(Feet)" spelled out for two columns. Two pages earlier is the land and water table, which spells out "Square Miles" four times.
+    - Ohio is 230 x 205. Most values end in 0, but maybe a third end in 5. Even small states like RI, DE, and CT are rounded this way.
 - The World Almanac and Encyclopedia **1906**
   - [Index includes Americn Society of Homeopathy](https://archive.org/details/worldalmanacecyc0000unse/page/2/mode/2up). Also Insanity Statistics. S for State is on pg 9.
   - [Pg 415](https://archive.org/details/worldalmanacecyc0000unse/page/414/mode/2up): "State and Territorial Statistics". "Extreme Breadth, Miles" and "Extreme Width, Miles". Footnote says "Breadth is from east to west. Length is from north to south." Ohio is 230 x 205 mi.
