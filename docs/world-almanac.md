@@ -19,7 +19,7 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
 - The two differences: Alaska went from 800 x 1,100 to 900 x 800, with the footnote excluding the Aleutians and Alexander Archipelago. South Carolina went from 235 x 215 to 285 x 215 (both readings checked on zoomed images; 285 may be a misprint).
 - States missing in 1891 were added by 1977: North Dakota 360 x 210, South Dakota 380 x 245, Oklahoma 585 x 210 (far more than its actual east-west extent of about 480 mi, panhandle included). Hawaii is "..." in every edition checked.
 - 1978 changed every state's pair: none of the 49 is identical to 1977.
-- 2025 keeps the 1978 set except five states (bold in the table): DE 96 x 30, FL 447 x 361, ID 479 x 305, SD 370 x 210, TN 491 x 115. Delaware's 96 x 30 is also in 2017; the other four haven't been checked there yet.
+- 2025 keeps the 1978 set except five states (bold in the table): DE 96 x 30, FL 447 x 361, ID 479 x 305, SD 370 x 210, TN 491 x 115. All five confirmed in 2005 (old values) and 2025, and 2017 matches 2025 for all five.
 
 | State | 1891, E–W × N–S (mi) | 1977, long × wide (mi) | 1977 = 1891 | 1978–2005, long × wide (mi) | 1978 = 1977 | 2025, length × width (mi) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -85,6 +85,14 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
   - [Pg 453](https://archive.org/details/worldalmanacbook2017unse/page/452/mode/2up): "States: Capitals, Key Dates, Geographic Data". "Extent (mi)", "Length" / "Width", "(approx. mean)". Ohio is 220 x 220 mi. "Does not include Aleutian Islands or Alexander Archipelago." DE is 96 x 30. Contains the same 5 changes as are present in 2025.
   - A source is provided for the table, but that doesn't mean it is the source of all columns. "Source: _Statistical Abstract of the United States_, U.S. Census Bureau, U.S. Dept. of Commerce"
     - Looking at the [2012 Section 6 (Geography)](https://www2.census.gov/library/publications/2011/compendia/statab/131ed/tables/geo.pdf 'Note: the link says 2011, but the file says 2012 and it is linked to from the 2012 section of the site. Data collection for the program was terminated on Oct 1 2011.'), this is just areas, heights, storms, weather, and other things that aren't state height and width.
+- The World Almanac and Book of Facts **2015**
+  - [Pg 434](https://archive.org/details/worldalmanacbook0000unse/page/434/mode/2up): DE and FL match 2005 and earlier. ID, SD, and TN match 2017 and 2025.
+- Editions not available to checkout on the Internet Archive: **2013, 2014, 2016**
+- The World Almanac and Book of Facts **2012**
+  - [Pg 430](https://archive.org/details/worldalmanacbook0000unse_y9z2/page/430/mode/2up): The 5 states that changed by 2017 still had 2005 values.
+- The World Almanac and Book of Facts **2009**
+  - [Pg 448](https://archive.org/details/worldalmanacbook0000unse_s4l6/page/448/mode/2up): The 5 states that changed by 2017 still had 2005 values.
+  - Pg 2: "We acknowledge with thanks the many helpful letters and e-mails from readers of THE WORLD ALMANAC. Because of the volume of mail, it is not possible to reply to each one. However, every communication is read by the editors, and all suggestions receive careful attention. THE WORLD ALMANAC's e-mail address is <Walmanac@waegroup.com>."
 - The World Almanac and Book of Facts **2005**
   - [Pg 610](https://archive.org/details/worldalmanacbook2005newy/page/610/mode/2up): "Key Data for the 50 States". "Extent in miles", "Long" / "Wide", "approx. mean". OH is 220 x 220.
 - [The World Almanac and Book of Facts **1996**](https://archive.org/details/worldalmanacbo1996fami)
