@@ -53,6 +53,7 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
   - [Pg 458](https://archive.org/details/isbn_0911818162/page/458/mode/2up): OH is 220 x 220. Same headings as later.
 - The World Almanac and Book of Facts **1978**
   - [Pg 456](https://archive.org/details/worldalmanacboo00newy/page/456/mode/2up): Ohio is 220 x 220.
+  - All 49 extents match 1996 (Hawaii is "..." in both). Areas differ, e.g. Ohio 40,975 land / 247 water / 41,222 total. (Machine verified.)
 - The World Almanac and Book of Facts **1977**
   - [Pg 456](https://archive.org/details/worldalmanacbook0000vari_n0x8/page/456/mode/2up): "Extent in Miles", "Long" / "Wide". Ohio is 230 x 205.
   - Front cover advertises it as "New, Completely Updated"

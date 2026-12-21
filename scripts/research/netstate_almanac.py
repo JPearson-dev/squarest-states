@@ -27,7 +27,8 @@ import netstate_compare as nc  # noqa: E402
 # "Extent in miles, Long / Wide (approx. mean)" from "States: Settled, Capitals, Entry Into Union,
 # Area, Rank" in The World Almanac and Book of Facts 1996 (archive.org item worldalmanacbo1996fami),
 # transcribed by hand. Hawaii and DC are "...". Alaska's footnote: "Aleutian Islands and Alexander
-# Archipelago are not considered in these lengths."
+# Archipelago are not considered in these lengths." The 1978 edition (archive.org item worldalmanacboo00newy, p. 456)
+# has identical extents for all 49 states; only its areas differ.
 WORLD_ALMANAC_1996 = {
     "AL": (330, 190), "AK": (1480, 810), "AZ": (400, 310), "AR": (260, 240), "CA": (770, 250),
     "CO": (380, 280), "CT": (110, 70), "DE": (100, 30), "FL": (500, 160), "GA": (300, 230),
