@@ -391,10 +391,23 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 ## Possible sources
 
 - Could the USGS have published length or width historically and later dropped it? Apparently not. None of its boundary and area series gives state lengths or widths: Gannett's _Boundaries of the United States and of the Several States and Territories_ (Bulletins 171, 1900, and 226, 1904), _The Areas of the United States, the States, and the Territories_ (Bulletin 302, 1906), Douglas's _Boundaries, Areas, Geographic Centers and Altitudes_ (Bulletins 689, 1923, and 817, 1930), Van Zandt's revisions (Bulletin 1212, 1966, and Professional Paper 909, 1976), and the _Elevations and Distances in the United States_ booklet. They give areas, geographic centers, extreme altitudes and extreme points; the only lengths and widths are for islands and outlying areas (Hawaii's islands, Puerto Rico, Guam and so on). Gannett's state gazetteers mention dimensions in passing, for example _A Gazetteer of Colorado_ (Bulletin 291, 1906): "its length from north to south is 4° of latitude or 276 miles … The length of its north boundary is 366 miles, and of its south boundary 387 miles." All on [pubs.usgs.gov](https://pubs.usgs.gov/) as `bul/NNNN/report.pdf` and `pp/0909/report.pdf`.
-- What maps or other resources might they have used in 1977 or earlier when preparing the 1978 edition? Not found. Professional Paper 909 (1976) came out just before the change, but it has no lengths or widths, and its area table (from the 1962 _Statistical Abstract_: Ohio 41,315 total, 41,065 land, 250 water) doesn't match the 1978 almanac's areas (41,222, 40,975, 247) either. Two hints that the figures really are means, which may help the reproduction pass:
+- What USGS maps or other resources might they have used in 1977 or earlier when preparing the 1978 edition? Not found. Professional Paper 909 (1976) came out just before the change, but it has no lengths or widths, and its area table (from the 1962 _Statistical Abstract_: Ohio 41,315 total, 41,065 land, 250 water) doesn't match the 1978 almanac's areas (41,222, 40,975, 247) either. Two hints that the figures really are means, which may help the reproduction pass:
   - Colorado: the almanac's 380 × 280 fits the mean of Gannett's north and south boundaries ((366 + 387) ÷ 2 = 376.5) and the 276 mi north–south span.
   - Oregon: 360 × 261 is far below its greatest extents (about 395 east–west and 295 north–south), as expected if the Columbia River boundary pulls the mean north–south span down.
   - "Long" and "Wide" seem to mean the longer and shorter dimension, not north–south and east–west: Colorado's and Oregon's "long" figures are east–west.
+
+## Other published reference materials
+
+- Worldmark Encyclopedia of the States **1995**
+  - [Pg 468](https://archive.org/details/worldmarkencyclo00hoeh/page/468/mode/2up): Ohio. "The state's total area is 41,330 sq mi (107,044 sq km), of which land comprises 41,004 sq mi (106,201 sq km) and inland water 326 sq mi (823 sq km). Ohio extends about 210 mi (338 km) E-W; its _maximum_ N-S extension is 230 mi (370 km)." N-S matches older World Almanac value.
+  - Pg 487: Oklahoma. "Oklahoma extends 464 mi (747 km) E-W including the panhandle in the NW, which is about 165 mi (266 km) long. The maximum N-S extension is 230 mi (370 km)." No World Almanac values match.
+  - The first edition was published in 1981, which is after The World Almanac had updated their values.
+- [Geography of Ohio](https://ohiomemory.org/digital/collection/p16007coll33/id/115050) (1923). Author: Roderick Peattie. Publisher: Geological Survey of Ohio (a state agency)
+  - "**Nearly square in shape**, of uniform and moderate climate throughout, having no area without a rich natural endowment, its 40,740 square miles support some 5,759,394 people in harmony and prosperity."
+  - No relevent length, width, breadth, or extent was located.
+- Encyclopaedia Britannica (not checked)
+- Rand McNally atlases (not checked)
+- Information Please Almanac (not checked)
 
 ## Territory dimensions for territories other than US states
 
@@ -445,10 +458,10 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 
 - Which edits replaced NETSTATE's values in the states that no longer match, and what sources did they use? Running `wiki_dimension_history.py` over those states would show this. Delaware, Oklahoma, Pennsylvania and Alaska's 2,261 mi width are good first cases.
 - Where did Minnesota's width range (200–350 mi) come from?
-- Where did the World Almanac get these extents? They first appear in the 1978 edition (1977 still has the older 230 × 205 for Ohio), unchanged through at least 2005. The table's "approx. mean" might suggest measurement on maps.
+- Where did the World Almanac get these extents? They first appear in the 1978 edition (1977 still has the older 230 × 205 for Ohio), unchanged through at least 2017. The table's "approx. mean" might suggest measurement on maps.
+  - Check for newer World Almanac editions? >2017.
 - What "approx. mean" length and width reproduce the almanac's figures after rounding to 10 mi? Candidates for a future pass: slices along lines of latitude (for width) and longitude (for length), averaged with each slice weighted by its length, since meridian slices aren't the same width from top to bottom, which is easier by computer than by hand; possibly dropping a small share of outlying slices at the state's edges. Some figures may also have been eyeballed, with the more precise ones (New Mexico's 343, New York's 283, North Dakota's 211, Oregon's 261, Pennsylvania's 283) from another source.
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
-- Check for newer World Almanac editions? >2017.
 
 ## Appendix: timeline of relevant edits and discussions
 
