@@ -14,6 +14,16 @@ Searching from the newest end means older reverts and vandalism don't confuse th
 unreverted change does, and step 2 always finds the edit that set the value as it stands now.
 
 Uses only the standard library. Please keep requests polite: content fetches are spaced out.
+
+Possible speed-up (not done): each search step fetches one revision, so a state takes ~14 serial
+content fetches per field plus the revision list, which makes a 30-state run slow. The API
+returns up to 50 revisions' content per request (`revids=a|b|…`), and Wikimedia's API etiquette
+prefers fewer batched requests made serially over many small ones. A k-ary search fetching 8–16
+evenly spaced revisions per round would narrow ~11,000 revisions in about 4 rounds instead of ~14,
+and all four fields could share the same rounds. Keep batches modest (16 state-article revisions is
+a few MB). Check whether `rvsection=0` works with multiple revids; fetching only the lead section,
+which holds the infobox, would shrink each response a lot.
+
 See docs/wikipedia.md for results and context.
 """
 
