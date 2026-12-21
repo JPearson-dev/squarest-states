@@ -387,6 +387,14 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 - Ohio ([Q1397](https://www.wikidata.org/wiki/Q1397)) has northernmost/southernmost/easternmost/westernmost points (P1332–P1335), all without references: north 42.33°N 80.52°W, in Lake Erie at the Ohio–Pennsylvania–Ontario corner, so these include water; south 38.40°N 82.55°W; east 40.00°N 80.52°W; west 39.11°N 84.82°W. Those give the [436 × 365 km above](#ohio).
 - Its geoshape (P3896) is [Data:Ohio.map](https://commons.wikimedia.org/wiki/Data:Ohio.map): a 55-point outline from Natural Earth Admin 1, also including Lake Erie.
 
+## Possible sources
+
+- Could the USGS have published length or width historically and later dropped it? Apparently not. None of its boundary and area series gives state lengths or widths: Gannett's _Boundaries of the United States and of the Several States and Territories_ (Bulletins 171, 1900, and 226, 1904), _The Areas of the United States, the States, and the Territories_ (Bulletin 302, 1906), Douglas's _Boundaries, Areas, Geographic Centers and Altitudes_ (Bulletins 689, 1923, and 817, 1930), Van Zandt's revisions (Bulletin 1212, 1966, and Professional Paper 909, 1976), and the _Elevations and Distances in the United States_ booklet. They give areas, geographic centers, extreme altitudes and extreme points; the only lengths and widths are for islands and outlying areas (Hawaii's islands, Puerto Rico, Guam and so on). Gannett's state gazetteers mention dimensions in passing, for example _A Gazetteer of Colorado_ (Bulletin 291, 1906): "its length from north to south is 4° of latitude or 276 miles … The length of its north boundary is 366 miles, and of its south boundary 387 miles." All on [pubs.usgs.gov](https://pubs.usgs.gov/) as `bul/NNNN/report.pdf` and `pp/0909/report.pdf`.
+- What maps or other resources might they have used in 1977 or earlier when preparing the 1978 edition? Not found. Professional Paper 909 (1976) came out just before the change, but it has no lengths or widths, and its area table (from the 1962 _Statistical Abstract_: Ohio 41,315 total, 41,065 land, 250 water) doesn't match the 1978 almanac's areas (41,222, 40,975, 247) either. Two hints that the figures really are means, which may help the reproduction pass:
+  - Colorado: the almanac's 380 × 280 fits the mean of Gannett's north and south boundaries ((366 + 387) ÷ 2 = 376.5) and the 276 mi north–south span.
+  - Oregon: 360 × 261 is far below its greatest extents (about 395 east–west and 295 north–south), as expected if the Columbia River boundary pulls the mean north–south span down.
+  - "Long" and "Wide" seem to mean the longer and shorter dimension, not north–south and east–west: Colorado's and Oregon's "long" figures are east–west.
+
 ## Where to ask
 
 - [Template talk:Infobox U.S. state](https://en.wikipedia.org/wiki/Template_talk:Infobox_U.S._state): what the fields mean, and whether they can be sourced or defined.
@@ -424,11 +432,7 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 - What "approx. mean" length and width reproduce the almanac's figures after rounding to 10 mi? Candidates for a future pass: slices along lines of latitude (for width) and longitude (for length), averaged with each slice weighted by its length, since meridian slices aren't the same width from top to bottom, which is easier by computer than by hand; possibly dropping a small share of outlying slices at the state's edges. Some figures may also have been eyeballed, with the more precise ones (New Mexico's 343, New York's 283, North Dakota's 211, Oregon's 261, Pennsylvania's 283) from another source.
 - Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
-- World Almanac
-  - Check for newer or older World Almanac editions? <1906, >2017.
-  - Was there a change in ownership around 1978? No obvious changes listed on the Almanac's Wikipedia page.
-  - Could the USGS have published length or width historically and later dropped it?
-  - What maps or other resources might they have used in 1977 or earlier when preparing the 1978 edition?
+- Check for newer or older World Almanac editions? <1906, >2017.
 
 ## Appendix: timeline of relevant edits and discussions
 

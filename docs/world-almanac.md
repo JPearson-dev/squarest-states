@@ -79,4 +79,5 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
 - Misc info
   - [Listing of old World Almanacs and indices of new ones](https://archive.org/details/pub_world-almanac-and-book-of-facts)
   - [Modern ownership](https://en.wikipedia.org/wiki/The_World_Almanac): The World Almanac was sold by E.W. Scripps to K-III Communications in 1993. K-III Communications (1989-1997) was later renamed PriMedia (1997-2013). It was sold to Ripplewood Holdings in 1999, then on to Infobase in 2009 and to Skyhorse in 2020. It no longer has a website of its own.
+    - Was there a change in ownership around 1978? No obvious changes listed on the Almanac's Wikipedia page.
   - There is a "for kids" series with entries at least from 1997-2010
