@@ -13,6 +13,68 @@ These are being stored in chronological order, new to old, not order of research
 
 Note: Only OH was actually checked, and many years were skipped. So this summary assumes all numbers are consistent across years. The ending digits were often used as a basic check that the numbers were generally rounded consistent with a set.
 
+**Both sets in full** (from [scripts/research/world_almanac_extents.py](../scripts/research/world_almanac_extents.py), transcribed from 1891 p. 248, 1977 p. 456 and 1996 p. 542):
+
+- 1977 is the 1891 set with each pair reordered longer figure first, so "Long" is not always north-south (Ohio's 230 is east-west). Same in 44 of the 46 states listed in both.
+- The two differences: Alaska went from 800 x 1,100 to 900 x 800, with the footnote excluding the Aleutians and Alexander Archipelago. South Carolina went from 235 x 215 to 285 x 215 (both readings checked on zoomed images; 285 may be a misprint).
+- States missing in 1891 were added by 1977: North Dakota 360 x 210, South Dakota 380 x 245, Oklahoma 585 x 210 (far more than its actual east-west extent of about 480 mi, panhandle included). Hawaii is "..." in every edition checked.
+- 1978 changed every state's pair: none of the 49 is identical to 1977.
+
+| State | 1891, E–W × N–S (mi) | 1977, long × wide (mi) | 1977 = 1891 | 1978–2005, long × wide (mi) | 1978 = 1977 |
+| --- | --- | --- | --- | --- | --- |
+| AK | 800 × 1,100 | 900 × 800 | **no** | 1,480 × 810 | no |
+| AL | 200 × 330 | 330 × 200 | yes | 330 × 190 | no |
+| AR | 275 × 240 | 275 × 240 | yes | 260 × 240 | no |
+| AZ | 335 × 390 | 390 × 335 | yes | 400 × 310 | no |
+| CA | 375 × 770 | 770 × 375 | yes | 770 × 250 | no |
+| CO | 390 × 270 | 390 × 270 | yes | 380 × 280 | no |
+| CT | 90 × 75 | 90 × 75 | yes | 110 × 70 | no |
+| DE | 35 × 110 | 110 × 35 | yes | 100 × 30 | no |
+| FL | 400 × 460 | 460 × 400 | yes | 500 × 160 | no |
+| GA | 250 × 315 | 315 × 250 | yes | 300 × 230 | no |
+| HI | … | … | — | … | — |
+| IA | 300 × 210 | 300 × 210 | yes | 310 × 200 | no |
+| ID | 305 × 490 | 490 × 305 | yes | 570 × 300 | no |
+| IL | 205 × 380 | 380 × 205 | yes | 390 × 210 | no |
+| IN | 160 × 265 | 265 × 160 | yes | 270 × 140 | no |
+| KS | 400 × 200 | 400 × 200 | yes | 400 × 210 | no |
+| KY | 350 × 175 | 350 × 175 | yes | 380 × 140 | no |
+| LA | 280 × 275 | 280 × 275 | yes | 380 × 130 | no |
+| MA | 190 × 110 | 190 × 110 | yes | 190 × 50 | no |
+| MD | 200 × 120 | 200 × 120 | yes | 250 × 90 | no |
+| ME | 205 × 235 | 235 × 205 | yes | 320 × 190 | no |
+| MI | 310 × 400 | 400 × 310 | yes | 490 × 240 | no |
+| MN | 350 × 400 | 400 × 350 | yes | 400 × 250 | no |
+| MO | 300 × 280 | 300 × 280 | yes | 300 × 240 | no |
+| MS | 180 × 340 | 340 × 180 | yes | 340 × 170 | no |
+| MT | 580 × 315 | 580 × 315 | yes | 630 × 280 | no |
+| NC | 520 × 200 | 520 × 200 | yes | 500 × 150 | no |
+| ND | … | 360 × 210 | — | 340 × 211 | no |
+| NE | 415 × 205 | 415 × 205 | yes | 430 × 210 | no |
+| NH | 90 × 185 | 185 × 90 | yes | 190 × 70 | no |
+| NJ | 70 × 160 | 160 × 70 | yes | 150 × 70 | no |
+| NM | 350 × 390 | 390 × 350 | yes | 370 × 343 | no |
+| NV | 315 × 485 | 485 × 315 | yes | 490 × 320 | no |
+| NY | 320 × 310 | 320 × 310 | yes | 330 × 283 | no |
+| OH | 230 × 205 | 230 × 205 | yes | 220 × 220 | no |
+| OK | … | 585 × 210 | — | 400 × 220 | no |
+| OR | 375 × 290 | 375 × 290 | yes | 360 × 261 | no |
+| PA | 300 × 180 | 300 × 180 | yes | 283 × 160 | no |
+| RI | 35 × 50 | 50 × 35 | yes | 40 × 30 | no |
+| SC | 235 × 215 | 285 × 215 | **no** | 260 × 200 | no |
+| SD | … | 380 × 245 | — | 380 × 210 | no |
+| TN | 430 × 120 | 430 × 120 | yes | 440 × 120 | no |
+| TX | 760 × 620 | 760 × 620 | yes | 790 × 660 | no |
+| UT | 275 × 345 | 345 × 275 | yes | 350 × 270 | no |
+| VA | 425 × 205 | 425 × 205 | yes | 430 × 200 | no |
+| VT | 90 × 155 | 155 × 90 | yes | 160 × 80 | no |
+| WA | 340 × 230 | 340 × 230 | yes | 360 × 240 | no |
+| WI | 290 × 300 | 300 × 290 | yes | 310 × 260 | no |
+| WV | 200 × 225 | 225 × 200 | yes | 240 × 130 | no |
+| WY | 365 × 275 | 365 × 275 | yes | 360 × 280 | no |
+
+1977 same as 1891 (longer figure first): 44; different: 2. 1978 same as 1977: 0.
+
 **Books checked:**
 
 - 2025: library eBook and physical reference copy available to me
