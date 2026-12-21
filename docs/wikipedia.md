@@ -395,6 +395,22 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
   - Oregon: 360 × 261 is far below its greatest extents (about 395 east–west and 295 north–south), as expected if the Columbia River boundary pulls the mean north–south span down.
   - "Long" and "Wide" seem to mean the longer and shorter dimension, not north–south and east–west: Colorado's and Oregon's "long" figures are east–west.
 
+## Territory dimensions for territories other than US states
+
+- Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated? Mostly not, and rarely with a stated method (checked 2026-12-20):
+  - **On Wikipedia:** `Template:Infobox settlement` has had `length_km`, `width_km`, `length_mi`, `width_mi` and `dimensions_footnotes` since 2012-04-18, added by Jimp at Calliopejen1's request for Maldives islands ([request](https://en.wikipedia.org/wiki/Template_talk:Infobox_settlement/Archive_21#Request:_add_length,_width_in_geography_section), [announcement](https://en.wikipedia.org/wiki/Template_talk:Infobox_settlement/Archive_22#Length_and_width)). A search finds 548 articles that fill them in. Of the 485 fetched: 195 Maldives islands, 49 U.S. states, 21 Indian states and union territories, a cluster of Algerian villages, and scattered islands, Chinese counties, regions and neighbourhoods. Only 14 give `dimensions_footnotes`.
+  - **US counties:** none. `Infobox U.S. county` has no length or width parameter (0 of 2,966 county articles). Lake County, Indiana, which uses `Infobox settlement` instead, gives 36 × 16 mi, sourced to an 1873 county history.
+  - **Countries:** `Infobox country` has no length or width parameter. National extents appear in prose and in official yearbooks instead.
+  - **Indian states:** 21 have values, all unsourced in the infobox, with no consistent orientation: Karnataka 489 × 767 and Odisha 500 × 1,030 put the longer figure in `width`, Kerala 560 × 70 doesn't. Some look wrong (Assam 725 × 30).
+  - **Official statistics with a defined measure:**
+    - Portugal: Statistics Portugal (INE) publishes "Maximum length North/South" and "East/West" (km) for every NUTS region and municipality, from the Directorate-General of Territory's 1:50,000 maps and official administrative map (CAOP). Caldas da Rainha's infobox cites it. The exact computation isn't stated on the pages found.
+    - Poland: the statistical yearbook (_Mały Rocznik Statystyczny_) gives the meridional extent, 5°50′ = 649 km, and the latitudinal extent measured along the 52nd parallel, 10°02′ = 689 km: extents in degrees, converted along a line.
+    - India: the government's [Know India](https://knowindia.india.gov.in/profile/) portal gives the mainland as about 3,214 km north–south and 2,933 km east–west, "between the extreme latitudes" and longitudes.
+    - Canada: Statistics Canada gives the longest east–west distance (5,514 km, Cape Spear to the Yukon–Alaska boundary) and north–south (4,634 km, Cape Columbia to Middle Island) between named points. No per-province figures found.
+    - Brazil: IBGE's yearbook tabulates the extreme points and the distances between them.
+    - China: county gazetteers (县志) customarily give 东西长 / 南北宽 (east–west length, north–south width) in km, sometimes with the extreme points; two Chinese counties' infoboxes cite their government's figures. No standard method found.
+  - **Common pattern:** when a method is stated, it's the distance between extreme points or along one meridian or parallel, a bounding-box measure. None found uses a mean like the World Almanac's.
+
 ## Where to ask
 
 - [Template talk:Infobox U.S. state](https://en.wikipedia.org/wiki/Template_talk:Infobox_U.S._state): what the fields mean, and whether they can be sourced or defined.
@@ -428,11 +444,10 @@ Stored infobox miles vs the measured north–south × east–west extent, for th
 
 - Which edits replaced NETSTATE's values in the states that no longer match, and what sources did they use? Running `wiki_dimension_history.py` over those states would show this. Delaware, Oklahoma, Pennsylvania and Alaska's 2,261 mi width are good first cases.
 - Where did Minnesota's width range (200–350 mi) come from?
-- Where did the World Almanac get these extents? They first appear in the 1978 edition (1977 still has the older 230 × 205 for Ohio), unchanged through at least 2005. The table's "approx. mean" suggests measurement on maps.
+- Where did the World Almanac get these extents? They first appear in the 1978 edition (1977 still has the older 230 × 205 for Ohio), unchanged through at least 2005. The table's "approx. mean" might suggest measurement on maps.
 - What "approx. mean" length and width reproduce the almanac's figures after rounding to 10 mi? Candidates for a future pass: slices along lines of latitude (for width) and longitude (for length), averaged with each slice weighted by its length, since meridian slices aren't the same width from top to bottom, which is easier by computer than by hand; possibly dropping a small share of outlying slices at the state's edges. Some figures may also have been eyeballed, with the more precise ones (New Mexico's 343, New York's 283, North Dakota's 211, Oregon's 261, Pennsylvania's 283) from another source.
-- Are similar properties on info boxes for counties in the US? What about territories in other large countries? If so, how are they calculated?
 - Are there existing, durably accessible secondary sources of good quality and clear methodology?
-- Check for newer or older World Almanac editions? <1906, >2017.
+- Check for newer World Almanac editions? >2017.
 
 ## Appendix: timeline of relevant edits and discussions
 
@@ -456,6 +471,7 @@ Timestamps are UTC from the page histories. "rev" links open the diff for that r
 | 2006-01-19 19:29 | "units in the infoboxes" thread | MJCdetroit | Filled in Rick Block's width/length/mean-elevation table from NETSTATE "for lack of a better one" | [Archive 2](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive_2#units_in_the_infoboxes) |
 | 2006-05-05 | Ohio | MJCdetroit | Added miles `WidthUS = 220`, `LengthUS = 220` ("Infobox and conversions per WP:MOSNUM") | [rev 51697280](https://en.wikipedia.org/w/index.php?diff=51697280&oldid=prev) |
 | 2007-10-07 06:50 | WikiProject talk, "Source for latitude and longitude?" | SEWilco | "probably come from United States Geological Survey data"; no source found | [Archive 1](https://en.wikipedia.org/wiki/Wikipedia_talk:WikiProject_U.S._states/Archive1#Source_for_latitude_and_longitude?) |
+| 2012-04-18 | Template:Infobox settlement | Jimp | Adds `length_km`, `width_km`, `length_mi`, `width_mi` and `dimensions_footnotes`, requested on 2012-03-01 by Calliopejen1 for Maldives islands | [announcement](https://en.wikipedia.org/wiki/Template_talk:Infobox_settlement/Archive_22#Length_and_width) |
 | 2019-08-10 12:53 | Template:Infobox U.S. state | TerraCyprus | Made a wrapper of Infobox settlement, after a Templates for discussion; dimensions now displayed by `Infobox settlement/lengthdisp` | [rev 910209621](https://en.wikipedia.org/w/index.php?diff=910209621&oldid=prev) |
 | 2019-08-19 | Ohio | TerraCyprus | Parameters renamed to `width_mi`/`width_km`; values unchanged | [rev 911601591](https://en.wikipedia.org/w/index.php?diff=911601591&oldid=prev) |
 | 2023-07-28 | Iowa | Anastasia270 | `width_mi` (240) and the other dimension values blanked, no edit summary; the empty fields were removed later (edit not traced) | [rev 1167623428](https://en.wikipedia.org/w/index.php?diff=1167623428&oldid=prev) |

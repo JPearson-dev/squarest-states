@@ -7,7 +7,7 @@ These are being stored in chronological order, new to old, not order of research
 - 220 x 220 (1978-2005)
   - final digit almost always 0, rare 1 or 3
   - Approx mean. Length & width. Sometimes called long & wide.
-- 230 x 205 (1906-1977 + 1983 World Data)
+- 230 x 205 (1891-1977 + 1983 World Data)
   - final digit usually 0 but 5 appears often
   - Extreme dimensions. Breadth (E-W) & length (N-S). Sometimes called long & wide.
 
@@ -76,6 +76,14 @@ Note: Only OH was actually checked, and many years were skipped. So this summary
 - The World Almanac and Encyclopedia **1906**
   - [Index includes Americn Society of Homeopathy](https://archive.org/details/worldalmanacecyc0000unse/page/2/mode/2up). Also Insanity Statistics. S for State is on pg 9.
   - [Pg 415](https://archive.org/details/worldalmanacecyc0000unse/page/414/mode/2up): "State and Territorial Statistics". "Extreme Breadth, Miles" and "Extreme Length, Miles". Footnote says "Breadth is from east to west. Length is from north to south." Ohio is 230 x 205 mi.
+- The World Almanac **1891**
+  - [Pg 248](https://archive.org/details/worldalmanac1891newy/page/248/mode/2up): "State and Territorial Statistics", the earliest edition with the table. "Extreme Breadth, Miles" and "Extreme Length, Miles". Ohio is 230 (breadth) x 205 (length). The Dakotas and Oklahoma are "...". No breadth/length footnote yet; it appears by 1894.
+  - Colorado is 390 x 270, close to its longest (southern) boundary, where 1978 has 380, the mean of the north and south boundaries.
+  - The 1868, 1872, 1876, 1886 and 1890 editions have no such table: a full-text search finds no "Breadth" column. (1887-1889 weren't found in the Archive.) All editions to 1910 are open access, not lending-only.
+- The World Alamanac **1890**
+  - [Pg 94](https://archive.org/details/worldalmanac1890unse/page/n109/mode/2up): areas of surveyed lands and homesteads by state.
+  - Pg 215: States with area and capital cities and some economic numbers
+  - Pg 297: "THE WORLD will be glad to receive any suggestions from the purchasers of this Almanac relative to its contents for the ensuing year. Please write suggestion below, and mail this leaf to The Editor of the World Almanac, 31 Park Row, New York." Maybe someone suggested reporting state dimensions? Or maybe in a reorganization of content, someone decided to add something to fill out a table?
 - Misc info
   - [Listing of old World Almanacs and indices of new ones](https://archive.org/details/pub_world-almanac-and-book-of-facts)
   - [Modern ownership](https://en.wikipedia.org/wiki/The_World_Almanac): The World Almanac was sold by E.W. Scripps to K-III Communications in 1993. K-III Communications (1989-1997) was later renamed PriMedia (1997-2013). It was sold to Ripplewood Holdings in 1999, then on to Infobase in 2009 and to Skyhorse in 2020. It no longer has a website of its own.
