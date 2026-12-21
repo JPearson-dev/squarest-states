@@ -13,73 +13,76 @@ These are being stored in chronological order, new to old, not order of research
 
 Note: Only OH was actually checked, and many years were skipped. So this summary assumes all numbers are consistent across years. The ending digits were often used as a basic check that the numbers were generally rounded consistent with a set.
 
-**Both sets in full** (from [scripts/research/world_almanac_extents.py](../scripts/research/world_almanac_extents.py), transcribed from 1891 p. 248, 1977 p. 456 and 1996 p. 542):
+**Both sets in full** (from [scripts/research/world_almanac_extents.py](../scripts/research/world_almanac_extents.py), transcribed from 1891 p. 248, 1977 p. 456, 1996 p. 542 and 2025 p. 446):
 
 - 1977 is the 1891 set with each pair reordered longer figure first, so "Long" is not always north-south (Ohio's 230 is east-west). Same in 44 of the 46 states listed in both.
 - The two differences: Alaska went from 800 x 1,100 to 900 x 800, with the footnote excluding the Aleutians and Alexander Archipelago. South Carolina went from 235 x 215 to 285 x 215 (both readings checked on zoomed images; 285 may be a misprint).
 - States missing in 1891 were added by 1977: North Dakota 360 x 210, South Dakota 380 x 245, Oklahoma 585 x 210 (far more than its actual east-west extent of about 480 mi, panhandle included). Hawaii is "..." in every edition checked.
 - 1978 changed every state's pair: none of the 49 is identical to 1977.
+- 2025 keeps the 1978 set except five states (bold in the table): DE 96 x 30, FL 447 x 361, ID 479 x 305, SD 370 x 210, TN 491 x 115. Delaware's 96 x 30 is also in 2017; the other four haven't been checked there yet.
 
-| State | 1891, E–W × N–S (mi) | 1977, long × wide (mi) | 1977 = 1891 | 1978–2005, long × wide (mi) | 1978 = 1977 |
-| --- | --- | --- | --- | --- | --- |
-| AK | 800 × 1,100 | 900 × 800 | **no** | 1,480 × 810 | no |
-| AL | 200 × 330 | 330 × 200 | yes | 330 × 190 | no |
-| AR | 275 × 240 | 275 × 240 | yes | 260 × 240 | no |
-| AZ | 335 × 390 | 390 × 335 | yes | 400 × 310 | no |
-| CA | 375 × 770 | 770 × 375 | yes | 770 × 250 | no |
-| CO | 390 × 270 | 390 × 270 | yes | 380 × 280 | no |
-| CT | 90 × 75 | 90 × 75 | yes | 110 × 70 | no |
-| DE | 35 × 110 | 110 × 35 | yes | 100 × 30 | no |
-| FL | 400 × 460 | 460 × 400 | yes | 500 × 160 | no |
-| GA | 250 × 315 | 315 × 250 | yes | 300 × 230 | no |
-| HI | … | … | — | … | — |
-| IA | 300 × 210 | 300 × 210 | yes | 310 × 200 | no |
-| ID | 305 × 490 | 490 × 305 | yes | 570 × 300 | no |
-| IL | 205 × 380 | 380 × 205 | yes | 390 × 210 | no |
-| IN | 160 × 265 | 265 × 160 | yes | 270 × 140 | no |
-| KS | 400 × 200 | 400 × 200 | yes | 400 × 210 | no |
-| KY | 350 × 175 | 350 × 175 | yes | 380 × 140 | no |
-| LA | 280 × 275 | 280 × 275 | yes | 380 × 130 | no |
-| MA | 190 × 110 | 190 × 110 | yes | 190 × 50 | no |
-| MD | 200 × 120 | 200 × 120 | yes | 250 × 90 | no |
-| ME | 205 × 235 | 235 × 205 | yes | 320 × 190 | no |
-| MI | 310 × 400 | 400 × 310 | yes | 490 × 240 | no |
-| MN | 350 × 400 | 400 × 350 | yes | 400 × 250 | no |
-| MO | 300 × 280 | 300 × 280 | yes | 300 × 240 | no |
-| MS | 180 × 340 | 340 × 180 | yes | 340 × 170 | no |
-| MT | 580 × 315 | 580 × 315 | yes | 630 × 280 | no |
-| NC | 520 × 200 | 520 × 200 | yes | 500 × 150 | no |
-| ND | … | 360 × 210 | — | 340 × 211 | no |
-| NE | 415 × 205 | 415 × 205 | yes | 430 × 210 | no |
-| NH | 90 × 185 | 185 × 90 | yes | 190 × 70 | no |
-| NJ | 70 × 160 | 160 × 70 | yes | 150 × 70 | no |
-| NM | 350 × 390 | 390 × 350 | yes | 370 × 343 | no |
-| NV | 315 × 485 | 485 × 315 | yes | 490 × 320 | no |
-| NY | 320 × 310 | 320 × 310 | yes | 330 × 283 | no |
-| OH | 230 × 205 | 230 × 205 | yes | 220 × 220 | no |
-| OK | … | 585 × 210 | — | 400 × 220 | no |
-| OR | 375 × 290 | 375 × 290 | yes | 360 × 261 | no |
-| PA | 300 × 180 | 300 × 180 | yes | 283 × 160 | no |
-| RI | 35 × 50 | 50 × 35 | yes | 40 × 30 | no |
-| SC | 235 × 215 | 285 × 215 | **no** | 260 × 200 | no |
-| SD | … | 380 × 245 | — | 380 × 210 | no |
-| TN | 430 × 120 | 430 × 120 | yes | 440 × 120 | no |
-| TX | 760 × 620 | 760 × 620 | yes | 790 × 660 | no |
-| UT | 275 × 345 | 345 × 275 | yes | 350 × 270 | no |
-| VA | 425 × 205 | 425 × 205 | yes | 430 × 200 | no |
-| VT | 90 × 155 | 155 × 90 | yes | 160 × 80 | no |
-| WA | 340 × 230 | 340 × 230 | yes | 360 × 240 | no |
-| WI | 290 × 300 | 300 × 290 | yes | 310 × 260 | no |
-| WV | 200 × 225 | 225 × 200 | yes | 240 × 130 | no |
-| WY | 365 × 275 | 365 × 275 | yes | 360 × 280 | no |
+| State | 1891, E–W × N–S (mi) | 1977, long × wide (mi) | 1977 = 1891 | 1978–2005, long × wide (mi) | 1978 = 1977 | 2025, length × width (mi) |
+| --- | --- | --- | --- | --- | --- | --- |
+| AK | 800 × 1,100 | 900 × 800 | **no** | 1,480 × 810 | no | 1,480 × 810 |
+| AL | 200 × 330 | 330 × 200 | yes | 330 × 190 | no | 330 × 190 |
+| AR | 275 × 240 | 275 × 240 | yes | 260 × 240 | no | 260 × 240 |
+| AZ | 335 × 390 | 390 × 335 | yes | 400 × 310 | no | 400 × 310 |
+| CA | 375 × 770 | 770 × 375 | yes | 770 × 250 | no | 770 × 250 |
+| CO | 390 × 270 | 390 × 270 | yes | 380 × 280 | no | 380 × 280 |
+| CT | 90 × 75 | 90 × 75 | yes | 110 × 70 | no | 110 × 70 |
+| DE | 35 × 110 | 110 × 35 | yes | 100 × 30 | no | **96 × 30** |
+| FL | 400 × 460 | 460 × 400 | yes | 500 × 160 | no | **447 × 361** |
+| GA | 250 × 315 | 315 × 250 | yes | 300 × 230 | no | 300 × 230 |
+| HI | … | … | — | … | — | … |
+| IA | 300 × 210 | 300 × 210 | yes | 310 × 200 | no | 310 × 200 |
+| ID | 305 × 490 | 490 × 305 | yes | 570 × 300 | no | **479 × 305** |
+| IL | 205 × 380 | 380 × 205 | yes | 390 × 210 | no | 390 × 210 |
+| IN | 160 × 265 | 265 × 160 | yes | 270 × 140 | no | 270 × 140 |
+| KS | 400 × 200 | 400 × 200 | yes | 400 × 210 | no | 400 × 210 |
+| KY | 350 × 175 | 350 × 175 | yes | 380 × 140 | no | 380 × 140 |
+| LA | 280 × 275 | 280 × 275 | yes | 380 × 130 | no | 380 × 130 |
+| MA | 190 × 110 | 190 × 110 | yes | 190 × 50 | no | 190 × 50 |
+| MD | 200 × 120 | 200 × 120 | yes | 250 × 90 | no | 250 × 90 |
+| ME | 205 × 235 | 235 × 205 | yes | 320 × 190 | no | 320 × 190 |
+| MI | 310 × 400 | 400 × 310 | yes | 490 × 240 | no | 490 × 240 |
+| MN | 350 × 400 | 400 × 350 | yes | 400 × 250 | no | 400 × 250 |
+| MO | 300 × 280 | 300 × 280 | yes | 300 × 240 | no | 300 × 240 |
+| MS | 180 × 340 | 340 × 180 | yes | 340 × 170 | no | 340 × 170 |
+| MT | 580 × 315 | 580 × 315 | yes | 630 × 280 | no | 630 × 280 |
+| NC | 520 × 200 | 520 × 200 | yes | 500 × 150 | no | 500 × 150 |
+| ND | … | 360 × 210 | — | 340 × 211 | no | 340 × 211 |
+| NE | 415 × 205 | 415 × 205 | yes | 430 × 210 | no | 430 × 210 |
+| NH | 90 × 185 | 185 × 90 | yes | 190 × 70 | no | 190 × 70 |
+| NJ | 70 × 160 | 160 × 70 | yes | 150 × 70 | no | 150 × 70 |
+| NM | 350 × 390 | 390 × 350 | yes | 370 × 343 | no | 370 × 343 |
+| NV | 315 × 485 | 485 × 315 | yes | 490 × 320 | no | 490 × 320 |
+| NY | 320 × 310 | 320 × 310 | yes | 330 × 283 | no | 330 × 283 |
+| OH | 230 × 205 | 230 × 205 | yes | 220 × 220 | no | 220 × 220 |
+| OK | … | 585 × 210 | — | 400 × 220 | no | 400 × 220 |
+| OR | 375 × 290 | 375 × 290 | yes | 360 × 261 | no | 360 × 261 |
+| PA | 300 × 180 | 300 × 180 | yes | 283 × 160 | no | 283 × 160 |
+| RI | 35 × 50 | 50 × 35 | yes | 40 × 30 | no | 40 × 30 |
+| SC | 235 × 215 | 285 × 215 | **no** | 260 × 200 | no | 260 × 200 |
+| SD | … | 380 × 245 | — | 380 × 210 | no | **370 × 210** |
+| TN | 430 × 120 | 430 × 120 | yes | 440 × 120 | no | **491 × 115** |
+| TX | 760 × 620 | 760 × 620 | yes | 790 × 660 | no | 790 × 660 |
+| UT | 275 × 345 | 345 × 275 | yes | 350 × 270 | no | 350 × 270 |
+| VA | 425 × 205 | 425 × 205 | yes | 430 × 200 | no | 430 × 200 |
+| VT | 90 × 155 | 155 × 90 | yes | 160 × 80 | no | 160 × 80 |
+| WA | 340 × 230 | 340 × 230 | yes | 360 × 240 | no | 360 × 240 |
+| WI | 290 × 300 | 300 × 290 | yes | 310 × 260 | no | 310 × 260 |
+| WV | 200 × 225 | 225 × 200 | yes | 240 × 130 | no | 240 × 130 |
+| WY | 365 × 275 | 365 × 275 | yes | 360 × 280 | no | 360 × 280 |
 
-1977 same as 1891 (longer figure first): 44; different: 2. 1978 same as 1977: 0.
+1977 same as 1891 (longer figure first): 44; different: 2. 1978 same as 1977: 0. 2025 different from 1978–2005 (bold): 5.
 
 **Books checked:**
 
-- 2025: library eBook and physical reference copy available to me
-- The World Almanac and Book of Facts **2017**:
-  - [Pg 453](https://archive.org/details/worldalmanacbook2017unse/page/452/mode/2up): "States: Capitals, Key Dates, Geographic Data". "Extent (mi)", "Length" / "Width", "(approx. mean)". Ohio is 220 x 220 mi. "Does not include Aleutian Islands or Alexander Archipelago."
+- The World Almanac and Book of Facts **2025**
+  - Paperback copy reviewed in-person. ISBN-13 9781510780866 / ISBN-10 1510780866.
+  - Pg 446: Headings "Extent (mi)", "Length" / "Width", "(approx. mean)"; Hawaii and DC are "NA". Ohio 220 x 220. Five states differ from 1978-2005 (also in the table above): DE 96 x 30. FL 447 x 361. ID 479 x 305. SD 370 x 210. TN 491 x 115.
+- The World Almanac and Book of Facts **2017**
+  - [Pg 453](https://archive.org/details/worldalmanacbook2017unse/page/452/mode/2up): "States: Capitals, Key Dates, Geographic Data". "Extent (mi)", "Length" / "Width", "(approx. mean)". Ohio is 220 x 220 mi. "Does not include Aleutian Islands or Alexander Archipelago." DE is 96 x 30. Contains the same 5 changes as are present in 2025.
   - A source is provided for the table, but that doesn't mean it is the source of all columns. "Source: _Statistical Abstract of the United States_, U.S. Census Bureau, U.S. Dept. of Commerce"
     - Looking at the [2012 Section 6 (Geography)](https://www2.census.gov/library/publications/2011/compendia/statab/131ed/tables/geo.pdf 'Note: the link says 2011, but the file says 2012 and it is linked to from the 2012 section of the site. Data collection for the program was terminated on Oct 1 2011.'), this is just areas, heights, storms, weather, and other things that aren't state height and width.
 - The World Almanac and Book of Facts **2005**

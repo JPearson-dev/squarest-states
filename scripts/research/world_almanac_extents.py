@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 The World Almanac's two sets of state extents, compared: the older "extreme" figures (1891 to
-1977) and the "approx. mean" figures that replaced them in 1978.
+1977) and the "approx. mean" figures that replaced them in 1978, plus the 2025 edition's revisions.
 
 Usage:
     python3 scripts/research/world_almanac_extents.py > out.md
@@ -31,15 +31,20 @@ WORLD_ALMANAC_1891 = {"AL": (200, 330), "AK": (800, 1100), "AZ": (335, 390), "AR
 # considered in these lengths."
 WORLD_ALMANAC_1977 = {"AL": (330, 200), "AK": (900, 800), "AZ": (390, 335), "AR": (275, 240), "CA": (770, 375), "CO": (390, 270), "CT": (90, 75), "DE": (110, 35), "FL": (460, 400), "GA": (315, 250), "HI": None, "ID": (490, 305), "IL": (380, 205), "IN": (265, 160), "IA": (300, 210), "KS": (400, 200), "KY": (350, 175), "LA": (280, 275), "ME": (235, 205), "MD": (200, 120), "MA": (190, 110), "MI": (400, 310), "MN": (400, 350), "MS": (340, 180), "MO": (300, 280), "MT": (580, 315), "NE": (415, 205), "NV": (485, 315), "NH": (185, 90), "NJ": (160, 70), "NM": (390, 350), "NY": (320, 310), "NC": (520, 200), "ND": (360, 210), "OH": (230, 205), "OK": (585, 210), "OR": (375, 290), "PA": (300, 180), "RI": (50, 35), "SC": (285, 215), "SD": (380, 245), "TN": (430, 120), "TX": (760, 620), "UT": (345, 275), "VT": (155, 90), "VA": (425, 205), "WA": (340, 230), "WV": (225, 200), "WI": (300, 290), "WY": (365, 275)}
 
+# "Extent (mi), Length / Width (approx. mean)", The World Almanac and Book of Facts 2025, p. 446
+# (paperback, from a photo). Hawaii and DC are "NA". Alaska's footnote (2): "Does not include
+# Aleutian Islands or Alexander Archipelago." Same as 1978-2005 except DE, FL, ID, SD and TN.
+WORLD_ALMANAC_2025 = {**WORLD_ALMANAC_1996, "DE": (96, 30), "FL": (447, 361), "ID": (479, 305), "SD": (370, 210), "TN": (491, 115)}
+
 
 def fmt(pair: tuple[int, int] | None) -> str:
     return "…" if pair is None else f"{pair[0]:,} × {pair[1]:,}"
 
 
 def main() -> None:
-    print("| State | 1891, E–W × N–S (mi) | 1977, long × wide (mi) | 1977 = 1891 | 1978–2005, long × wide (mi) | 1978 = 1977 |")
-    print("| --- | --- | --- | --- | --- | --- |")
-    same_old = changed_old = same_new = 0
+    print("| State | 1891, E–W × N–S (mi) | 1977, long × wide (mi) | 1977 = 1891 | 1978–2005, long × wide (mi) | 1978 = 1977 | 2025, length × width (mi) |")
+    print("| --- | --- | --- | --- | --- | --- | --- |")
+    same_old = changed_old = same_new = changed_2025 = 0
     for code in sorted(WORLD_ALMANAC_1977):
         a, b, c = WORLD_ALMANAC_1891[code], WORLD_ALMANAC_1977[code], WORLD_ALMANAC_1996[code]
         if a and b:
@@ -51,10 +56,14 @@ def main() -> None:
             old = "—"
         new = ("yes" if b == c else "no") if b and c else "—"
         same_new += new == "yes"
-        print(f"| {code} | {fmt(a)} | {fmt(b)} | {old} | {fmt(c)} | {new} |")
+        d = WORLD_ALMANAC_2025[code]
+        # Bold where 2025 differs from 1978-2005.
+        late = fmt(d) if d == c else f"**{fmt(d)}**"
+        changed_2025 += d != c
+        print(f"| {code} | {fmt(a)} | {fmt(b)} | {old} | {fmt(c)} | {new} | {late} |")
     print()
     print(f"1977 same as 1891 (longer figure first): {same_old}; different: {changed_old}.")
-    print(f"1978 same as 1977: {same_new}.")
+    print(f"1978 same as 1977: {same_new}. 2025 different from 1978–2005 (bold): {changed_2025}.")
 
 
 if __name__ == "__main__":
