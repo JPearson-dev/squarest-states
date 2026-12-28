@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { readState, writeState } from '../urlState'
-import { exactArea, exactLength, formatArea, formatBox, formatLength, summarize } from '../format'
+import {
+  exactArea,
+  exactLength,
+  formatArea,
+  formatBox,
+  formatLength,
+  formatScore,
+  summarize,
+} from '../format'
+import { METRICS } from '@/lib'
 
 describe('URL state', () => {
   it('uses defaults for an empty query, and writes nothing for defaults', () => {
@@ -58,5 +67,21 @@ describe('formatting', () => {
     expect(summarize({ perimeter: 2_000_000, area: 1e11 }, 'metric')).toBe(
       'border 2,000 km · 100,000 km²',
     )
+  })
+})
+
+describe('formatScore', () => {
+  it('shows ratios to 3 decimals, or 4 in details', () => {
+    expect(formatScore(0.91944, {})).toBe('0.919')
+    expect(formatScore(0.91944, {}, 'detail')).toBe('0.9194')
+  })
+
+  it('shows shares as percents with as many digits after the point, less two', () => {
+    expect(formatScore(0.73519, { percent: true })).toBe('73.5%')
+    expect(formatScore(0.73519, { percent: true }, 'detail')).toBe('73.52%')
+  })
+
+  it('uses a percent for fill only', () => {
+    expect(METRICS.filter((m) => m.percent).map((m) => m.id)).toEqual(['bbox-fill'])
   })
 })

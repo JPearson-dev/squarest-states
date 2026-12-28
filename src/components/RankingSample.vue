@@ -7,11 +7,11 @@
  */
 import { computed, ref } from 'vue'
 import type { MultiPolygon } from 'geojson'
-import { drawState, type RankedResult, type State, type StateDrawing } from '@/lib'
+import { drawState, getMetric, type RankedResult, type State, type StateDrawing } from '@/lib'
 import { followLink, hrefOf } from '@/composables/useRoute'
 import type { KeyRankingResults } from '@/composables/useKeyRankings'
 import { rankingQuery, sampleRows, type KeyRanking } from '@/ui/keyMetrics'
-import { summaryParts, type Units } from '@/ui/format'
+import { formatScore, summaryParts, type Units } from '@/ui/format'
 import StateOutline from './StateOutline.vue'
 
 const props = defineProps<{
@@ -54,6 +54,7 @@ const ownResult = computed(() =>
   own.value === undefined || own.value < 0 ? undefined : props.results!.ranked[own.value],
 )
 const ownDrawing = computed(() => ownResult.value && draw(ownResult.value))
+const metric = computed(() => getMetric(props.ranking.metricId))
 const fullRanking = computed(() => hrefOf({ page: 'rankings' }, rankingQuery(props.ranking)))
 /** A state's details in the full ranking. */
 const detailsHref = (code: string) =>
@@ -118,14 +119,14 @@ const hotHandlers = {
               <span class="rank">{{ r.rank }}</span>
               <span class="thumb"><StateOutline v-if="thumb" :drawing="thumb" compact /></span>
               <span class="name">{{ r.state.name }}</span>
-              <span class="score">{{ r.score.toFixed(3) }}</span>
+              <span class="score">{{ formatScore(r.score, metric) }}</span>
               <span class="chevron" aria-hidden="true">›</span>
             </a>
             <a v-else class="row" :href="detailsHref(r.state.code)" @click="followLink">
               <span class="rank">{{ r.rank }}</span>
               <span class="thumb"><StateOutline v-if="thumb" :drawing="thumb" compact /></span>
               <span class="name">{{ r.state.name }}</span>
-              <span class="score">{{ r.score.toFixed(3) }}</span>
+              <span class="score">{{ formatScore(r.score, metric) }}</span>
               <span class="chevron" aria-hidden="true">›</span>
             </a>
           </li>

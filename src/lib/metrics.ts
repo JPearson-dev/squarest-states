@@ -291,9 +291,10 @@ export const METRICS: readonly Metric[] = [
     id: 'bbox-fill',
     name: 'Bounding box fill',
     description:
-      'Ranks states by how well they fill their bounding boxes. 1 means a state fills its box exactly.',
+      'Ranks states by how well they fill their bounding boxes. 100% means a state fills its box exactly.',
     formula: String.raw`\frac{\text{state area}}{\text{bounding box area}}`,
     higherIsBetter: true,
+    percent: true,
     params: [BOX_TYPE_FILL, BOX_SHAPE_PARAM, ORIENTATION_PARAM],
   },
   {

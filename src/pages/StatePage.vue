@@ -4,12 +4,13 @@
  * ranking drawn with a few of the states around it.
  */
 import { computed } from 'vue'
-import { drawNationalMap, type State } from '@/lib'
+import { drawNationalMap, getMetric, type State } from '@/lib'
 import { followLink, hrefOf } from '@/composables/useRoute'
 import { useOutlines } from '@/composables/useOutlines'
 import { useKeyRankings } from '@/composables/useKeyRankings'
 import { KEY_RANKINGS, rankingQuery } from '@/ui/keyMetrics'
 import { useStoredChoice } from '@/ui/storedFlag'
+import { formatScore } from '@/ui/format'
 import UsMap from '@/components/UsMap.vue'
 import RankingSample from '@/components/RankingSample.vue'
 
@@ -32,7 +33,7 @@ const rows = computed(() =>
       loading: !res,
       rank: r?.rank,
       of: res?.ranked.length,
-      score: r?.score,
+      score: r && formatScore(r.score, getMetric(k.metricId)),
       reason: res?.unranked.find((x) => x.state.code === props.state.code)?.unavailable,
     }
   }),
@@ -83,7 +84,7 @@ const loading = computed(() => rows.value.some((r) => r.loading && !r.error))
                 <td class="num">
                   {{ row.rank }} <span class="muted">of {{ row.of }}</span>
                 </td>
-                <td class="num">{{ row.score!.toFixed(3) }}</td>
+                <td class="num">{{ row.score }}</td>
               </template>
               <td v-else colspan="2" class="muted">Not ranked: {{ row.reason }}</td>
             </tr>

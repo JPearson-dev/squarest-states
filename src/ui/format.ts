@@ -1,5 +1,5 @@
 /** Display formatting for measured quantities. */
-import type { GlobeLengths, ResultDetails } from '@/lib'
+import type { GlobeLengths, Metric, ResultDetails } from '@/lib'
 import { texNumber } from './math'
 
 export type Units = 'metric' | 'us'
@@ -46,6 +46,20 @@ export function formatBox(width: number, height: number, units: Units): string {
 }
 
 const NONE: ReadonlySet<keyof ResultDetails> = new Set()
+
+/**
+ * A metric's score for display: three decimals in lists (0.919), or one for a percent (73.5%), and
+ * one more in a state's details (0.9194, 73.52%). Percent for metrics that are a share, like fill
+ * (`Metric.percent`).
+ */
+export function formatScore(
+  score: number,
+  metric: Pick<Metric, 'percent'>,
+  digits: 'list' | 'detail' = 'list',
+): string {
+  const decimals = digits === 'list' ? 3 : 4
+  return metric.percent ? `${(score * 100).toFixed(decimals - 2)}%` : score.toFixed(decimals)
+}
 
 /**
  * Summary for a ranking row: box size and area, or border and area. `map` marks map values (see

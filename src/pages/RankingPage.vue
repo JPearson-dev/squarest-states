@@ -308,6 +308,7 @@ const resultProjectionInfo = computed(() =>
           v-if="ranked.length"
           v-model:expanded="showAll"
           :results="ranked"
+          :metric="resultMetric?.metric ?? metric"
           :collapsed-rows="COLLAPSED_ROWS"
           :drawings="drawings"
           :units="units"

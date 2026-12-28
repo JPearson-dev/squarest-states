@@ -209,7 +209,7 @@ function onClose() {
       />
       <p class="state-page">
         <a :href="hrefOf({ page: 'state', state: result.state })" @click="followLink"
-          >Where {{ result.state.name }} ranks in the key rankings →</a
+          >Explore rankings for {{ result.state.name }} →</a
         >
       </p>
     </div>

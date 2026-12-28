@@ -20,7 +20,7 @@ import {
 } from '@/lib'
 import { areaNote, mapValuesOf } from '@/ui/areaNote'
 import { bandLineTips, boxNote } from '@/ui/boxNote'
-import { detailRows, type Units } from '@/ui/format'
+import { detailRows, formatScore, type Units } from '@/ui/format'
 import { sideLegend } from '@/ui/sideLegend'
 import ContextMap from './ContextMap.vue'
 import HoverTip from './HoverTip.vue'
@@ -95,7 +95,9 @@ const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.pr
   <div class="state-view">
     <p class="score">
       {{ metric.name }}:
-      <strong>{{ result.score === null ? 'not ranked' : result.score.toFixed(4) }}</strong>
+      <strong>{{
+        result.score === null ? 'not ranked' : formatScore(result.score, metric, 'detail')
+      }}</strong>
       <template v-if="result.unavailable"> — {{ result.unavailable }}</template>
     </p>
     <div class="figure">

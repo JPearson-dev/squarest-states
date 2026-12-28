@@ -86,6 +86,8 @@ export interface Metric {
   formula?: string | ((ctx: ParamContext) => string | undefined)
   /** Whether a higher score means "more square". */
   higherIsBetter: boolean
+  /** Shown as a percent (a share of something, like fill) rather than a 0–1 ratio. */
+  percent?: boolean
   params: Param[]
 }
 

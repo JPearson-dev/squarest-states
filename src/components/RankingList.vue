@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { nextTick, ref, useId } from 'vue'
-import type { MetricResult, RankedResult, ResultDetails, StateDrawing } from '@/lib'
-import { summaryParts, type Units } from '@/ui/format'
+import type { Metric, MetricResult, RankedResult, ResultDetails, StateDrawing } from '@/lib'
+import { formatScore, summaryParts, type Units } from '@/ui/format'
 import MapMark from './MapMark.vue'
 import StateOutline from './StateOutline.vue'
 
 const props = withDefaults(
   defineProps<{
     results: RankedResult[]
+    /** How scores are shown (as a percent or not); see `formatScore`. */
+    metric?: Pick<Metric, 'percent'>
     /**
      * Rows shown while collapsed; the rest are hidden but still rendered, so the whole ranking is
      * in the page (for search engines and find-in-page). Omit to always show every row.
@@ -20,6 +22,7 @@ const props = withDefaults(
   }>(),
   {
     collapsedRows: Infinity,
+    metric: () => ({}),
     drawings: () => new Map(),
     units: 'metric',
     mapValues: () => new Set<keyof ResultDetails>(),
@@ -79,7 +82,7 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
                 ><template v-if="i"> · </template>{{ p.text }}<MapMark v-if="p.map" /></template
             ></small>
           </span>
-          <span class="score">{{ r.score.toFixed(3) }}</span>
+          <span class="score">{{ formatScore(r.score, metric) }}</span>
         </button>
       </li>
     </ol>
