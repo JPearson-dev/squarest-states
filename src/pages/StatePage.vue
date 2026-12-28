@@ -3,7 +3,8 @@
  * A state's page: where it ranks in the key rankings (`KEY_RANKINGS`), as a table, then each
  * ranking drawn with a few of the states around it.
  */
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
+import type { MultiPolygon } from 'geojson'
 import { drawNationalMap, getMetric, type State } from '@/lib'
 import { followLink, hrefOf } from '@/composables/useRoute'
 import { useOutlines } from '@/composables/useOutlines'
@@ -13,6 +14,7 @@ import { useStoredChoice } from '@/ui/storedFlag'
 import { formatScore } from '@/ui/format'
 import UsMap from '@/components/UsMap.vue'
 import RankingSample from '@/components/RankingSample.vue'
+import { sharedComputeClient } from '@/worker/client'
 
 const props = defineProps<{ state: State }>()
 
@@ -20,6 +22,18 @@ const units = useStoredChoice('units', ['us', 'metric'] as const, 'us')
 const { outlines, error: outlineError } = useOutlines()
 const { results, errors } = useKeyRankings()
 const map = computed(() => (outlines.value.size ? drawNationalMap(outlines.value) : undefined))
+/**
+ * The state's full-resolution boundary, for the samples' large drawings: the simplified outlines
+ * lose too much of small states (Rhode Island, Delaware) at that size. Until it arrives, or if it
+ * fails, they use the simplified one. The page is keyed by state, so this runs once per state.
+ */
+const fullOutline = shallowRef<MultiPolygon>()
+sharedComputeClient()
+  .outline(props.state.code)
+  .then(
+    (geometry) => (fullOutline.value = geometry),
+    () => {}, // keep the simplified outline
+  )
 
 /** The table's rows: the state's rank and score in each key ranking, once computed. */
 const rows = computed(() =>
@@ -110,6 +124,7 @@ const loading = computed(() => rows.value.some((r) => r.loading && !r.error))
         :results="results.get(k.key)"
         :error="errors.get(k.key)"
         :outlines="outlines"
+        :full-outline="fullOutline"
         :units="units"
       />
     </div>

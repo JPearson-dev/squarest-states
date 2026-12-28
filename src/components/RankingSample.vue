@@ -21,6 +21,8 @@ const props = defineProps<{
   results?: KeyRankingResults
   error?: string
   outlines: ReadonlyMap<string, MultiPolygon>
+  /** The state's full-resolution boundary, for its large drawing, once loaded. */
+  fullOutline?: MultiPolygon
   units: Units
 }>()
 
@@ -44,8 +46,18 @@ const rows = computed(() => {
   }))
 })
 
-function draw(r: RankedResult, detail?: number): StateDrawing | undefined {
-  const outline = props.outlines.get(r.state.code)
+/**
+ * Points closer than this fraction of the drawing are merged when drawing the full-resolution
+ * outline: about half a device pixel at 2× for the 10rem drawing (see DETAIL_RESOLUTION in the
+ * ranking page's modal).
+ */
+const LARGE_RESOLUTION = 700
+
+function draw(
+  r: RankedResult,
+  detail?: number,
+  outline = props.outlines.get(r.state.code),
+): StateDrawing | undefined {
   return (
     outline &&
     drawState(outline, r, props.ranking.projection, props.ranking.projectionParams, { detail })
@@ -54,7 +66,11 @@ function draw(r: RankedResult, detail?: number): StateDrawing | undefined {
 const ownResult = computed(() =>
   own.value === undefined || own.value < 0 ? undefined : props.results!.ranked[own.value],
 )
-const ownDrawing = computed(() => ownResult.value && draw(ownResult.value))
+const ownDrawing = computed(() => {
+  const r = ownResult.value
+  if (!r) return undefined
+  return props.fullOutline ? draw(r, LARGE_RESOLUTION, props.fullOutline) : draw(r)
+})
 const metric = computed(() => getMetric(props.ranking.metricId))
 const fullRanking = computed(() => hrefOf({ page: 'rankings' }, rankingQuery(props.ranking)))
 /** A state's details in the full ranking. */
