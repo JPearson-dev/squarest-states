@@ -92,3 +92,18 @@ select:hover {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Links: the text's own color with a soft, slightly heavy underline in the accent color, which
+   turns solid on hover, so they read as links without the classic blue underline. */
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.15s;
+}
+a:hover,
+a:focus-visible {
+  text-decoration-color: var(--color-accent);
+}

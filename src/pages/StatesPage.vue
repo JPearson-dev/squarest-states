@@ -1,22 +1,14 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed } from 'vue'
 import { STATES, drawNationalMap } from '@/lib'
 import { followLink, hrefOf } from '@/composables/useRoute'
 import { useOutlines } from '@/composables/useOutlines'
-import { useStoredFlag } from '@/ui/storedFlag'
 import UsMap from '@/components/UsMap.vue'
 
 const { outlines, error } = useOutlines()
 const map = computed(() => (outlines.value.size ? drawNationalMap(outlines.value) : undefined))
 const byCode = new Map(STATES.map((s) => [s.code, s]))
 const stateHref = (code: string) => hrefOf({ page: 'state', state: byCode.get(code)! })
-
-/**
- * Whether the list of names is shown. Hidden, it's still in the page (`hidden="until-found"`), so
- * find-in-page reaches it and a match opens it.
- */
-const listOpen = useStoredFlag('stateListOpen')
-const listId = useId()
 </script>
 
 <template>
@@ -29,23 +21,8 @@ const listId = useId()
     <UsMap v-if="map" :map="map" :href-of="stateHref" class="map" />
     <div v-else-if="!error" class="map placeholder" aria-hidden="true"></div>
 
-    <button
-      type="button"
-      class="toggle"
-      :aria-expanded="listOpen"
-      :aria-controls="listId"
-      @click="listOpen = !listOpen"
-    >
-      {{ listOpen ? 'Hide the list' : 'List all 50 states' }}
-      <span aria-hidden="true">{{ listOpen ? '▴' : '▾' }}</span>
-    </button>
-    <!-- "until-found": browsers without it treat it as plain hidden. -->
-    <ul
-      :id="listId"
-      class="names"
-      :hidden.attr="listOpen ? undefined : 'until-found'"
-      @beforematch="listOpen = true"
-    >
+    <h3 class="names-heading">All states</h3>
+    <ul class="names">
       <li v-for="s in STATES" :key="s.code">
         <a :href="hrefOf({ page: 'state', state: s })" @click="followLink">{{ s.name }}</a>
       </li>
@@ -72,23 +49,14 @@ h2 {
 .placeholder {
   aspect-ratio: 960 / 560;
 }
-.toggle {
-  margin-top: 1rem;
-  padding: 0.3rem 0.8rem;
-  border: 0;
-  border-radius: 6px;
-  background: var(--color-control);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.toggle:hover {
-  background: var(--color-control-hover);
+.names-heading {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
 }
 .names {
   columns: 10rem;
   column-gap: 1.5rem;
-  margin: 0.75rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -96,7 +64,8 @@ h2 {
   padding: 0.1rem 0;
   break-inside: avoid;
 }
-a {
-  color: inherit;
+/* A whole list of underlined names is heavy; on a picker, they read as links without it. */
+.names a:not(:hover, :focus-visible) {
+  text-decoration-color: transparent;
 }
 </style>

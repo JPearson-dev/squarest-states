@@ -99,7 +99,7 @@ const loading = computed(() => rows.value.some((r) => r.loading && !r.error))
       />
     </div>
 
-    <h3 class="samples-heading">Among the other states</h3>
+    <h3 class="samples-heading">Metrics visualized</h3>
     <div class="samples">
       <RankingSample
         v-for="k in KEY_RANKINGS"
@@ -119,9 +119,6 @@ const loading = computed(() => rows.value.some((r) => r.loading && !r.error))
 .crumbs {
   font-size: 0.9em;
   color: var(--color-text-muted);
-}
-.crumbs a {
-  color: inherit;
 }
 .top {
   display: grid;
@@ -157,9 +154,6 @@ h2 {
 }
 .key-table tbody th {
   font-weight: normal;
-}
-.key-table tbody th a {
-  color: inherit;
 }
 .key-table small {
   display: block;

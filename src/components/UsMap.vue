@@ -2,7 +2,8 @@
 /**
  * The country with every state its own shape (see `drawNationalMap`). With `hrefOf`, each state is
  * a link, named for screen readers, and the state under the pointer or focus is named below the
- * map. Without it, it's a picture with `highlight` filled in.
+ * map; clicks just off a state, or between its islands, count for it too (`hits`). Without
+ * `hrefOf`, it's a picture with `highlight` filled in.
  */
 import { computed, ref } from 'vue'
 import { STATES, type NationalMap } from '@/lib'
@@ -21,7 +22,9 @@ defineProps<{
 const names = new Map(STATES.map((s) => [s.code, s.name]))
 /** The state under the pointer or focus, named below the map. */
 const pointed = ref<string>()
-/** Kept until the next state is pointed at, so the caption doesn't flicker between states. */
+function leave(code: string) {
+  if (pointed.value === code) pointed.value = undefined
+}
 const caption = computed(() => (pointed.value ? names.get(pointed.value) : undefined))
 </script>
 
@@ -34,6 +37,21 @@ const caption = computed(() => (pointed.value ? names.get(pointed.value) : undef
       role="group"
       @pointerleave="pointed = undefined"
     >
+      <!-- Out of tab order and hidden from screen readers: the links below are the same. -->
+      <g class="hits">
+        <a
+          v-for="h in map.hits"
+          :key="h.code"
+          :href="hrefOf(h.code)"
+          tabindex="-1"
+          aria-hidden="true"
+          @click="followLink"
+          @pointerenter="pointed = h.code"
+          @pointerleave="leave(h.code)"
+        >
+          <path :d="h.d" :style="{ strokeWidth: map.hitMargin }" />
+        </a>
+      </g>
       <a
         v-for="s in map.states"
         :key="s.code"
@@ -41,10 +59,11 @@ const caption = computed(() => (pointed.value ? names.get(pointed.value) : undef
         :aria-label="names.get(s.code)"
         @click="followLink"
         @pointerenter="pointed = s.code"
+        @pointerleave="leave(s.code)"
         @focus="pointed = s.code"
-        @blur="pointed = undefined"
+        @blur="leave(s.code)"
       >
-        <path :d="s.d" :class="{ active: s.code === highlight }" />
+        <path :d="s.d" :class="{ active: s.code === highlight, pointed: s.code === pointed }" />
       </a>
     </svg>
     <svg v-else :viewBox="map.viewBox" role="img" :aria-label="label">
@@ -88,14 +107,21 @@ path.active {
   stroke-opacity: 1;
   cursor: pointer;
 }
-.picker a:hover path,
-.picker a:focus-visible path {
+.picker path.pointed {
   fill: var(--color-accent);
   fill-opacity: 0.35;
   stroke: var(--color-accent);
 }
 .picker a:focus {
   outline: none;
+}
+/* Invisible, but they still catch the pointer: see NationalMap.hits. */
+.hits path {
+  fill: transparent;
+  stroke: transparent;
+  stroke-linejoin: round;
+  vector-effect: none;
+  cursor: pointer;
 }
 figcaption {
   text-align: center;

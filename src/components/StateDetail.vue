@@ -276,9 +276,6 @@ h2 {
   margin: 1rem 0 0;
   font-size: 0.9em;
 }
-.state-page a {
-  color: inherit;
-}
 .rank {
   color: var(--color-text-muted);
 }
