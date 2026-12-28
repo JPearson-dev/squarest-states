@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref, useId } from 'vue'
 import type { Metric, MetricResult, RankedResult, ResultDetails, StateDrawing } from '@/lib'
-import { formatScore, summaryParts, type Units } from '@/ui/format'
+import { summaryParts, type Units } from '@/ui/format'
 import MapMark from './MapMark.vue'
+import ScoreValue from './ScoreValue.vue'
 import StateOutline from './StateOutline.vue'
 
 const props = withDefaults(
@@ -53,6 +54,9 @@ async function onToggle() {
   toggle.value?.scrollIntoView({ block: 'nearest' })
 }
 const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
+/** The row under the pointer or focused, which shows its score with more digits. */
+const hot = ref<string>()
+const cool = (code: string) => hot.value === code && (hot.value = undefined)
 </script>
 
 <template>
@@ -66,7 +70,15 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
         :hidden.attr="hiddenRow(i) ? 'until-found' : undefined"
         @beforematch="expanded = true"
       >
-        <button type="button" class="row" @click="emit('select', r.state.code)">
+        <button
+          type="button"
+          class="row"
+          @click="emit('select', r.state.code)"
+          @pointerenter="hot = r.state.code"
+          @pointerleave="cool(r.state.code)"
+          @focus="hot = r.state.code"
+          @blur="cool(r.state.code)"
+        >
           <span class="rank">{{ r.rank }}</span>
           <span class="thumb">
             <StateOutline
@@ -82,7 +94,12 @@ const hiddenRow = (i: number) => !expanded.value && i >= props.collapsedRows
                 ><template v-if="i"> · </template>{{ p.text }}<MapMark v-if="p.map" /></template
             ></small>
           </span>
-          <span class="score">{{ formatScore(r.score, metric) }}</span>
+          <ScoreValue
+            class="score"
+            :score="r.score"
+            :metric="metric"
+            :expanded="hot === r.state.code"
+          />
         </button>
       </li>
     </ol>

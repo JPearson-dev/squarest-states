@@ -11,7 +11,8 @@ import { drawState, getMetric, type RankedResult, type State, type StateDrawing 
 import { followLink, hrefOf } from '@/composables/useRoute'
 import type { KeyRankingResults } from '@/composables/useKeyRankings'
 import { rankingQuery, sampleRows, type KeyRanking } from '@/ui/keyMetrics'
-import { formatScore, summaryParts, type Units } from '@/ui/format'
+import { summaryParts, type Units } from '@/ui/format'
+import ScoreValue from './ScoreValue.vue'
 import StateOutline from './StateOutline.vue'
 
 const props = defineProps<{
@@ -60,16 +61,17 @@ const fullRanking = computed(() => hrefOf({ page: 'rankings' }, rankingQuery(pro
 const detailsHref = (code: string) =>
   hrefOf({ page: 'rankings' }, rankingQuery(props.ranking, code))
 /**
- * Whether the drawing or the state's own row is under the pointer or focused: both link to the
- * same place, so both show it.
+ * The state whose row is under the pointer or focused, which shows its score with more digits. The
+ * drawing counts as the state's own row: both link to the same place, so both highlight.
  */
-const ownHot = ref(false)
-const hotHandlers = {
-  pointerenter: () => (ownHot.value = true),
-  pointerleave: () => (ownHot.value = false),
-  focus: () => (ownHot.value = true),
-  blur: () => (ownHot.value = false),
-}
+const hot = ref<string>()
+const ownHot = computed(() => hot.value === props.state.code)
+const hotHandlers = (code: string) => ({
+  pointerenter: () => (hot.value = code),
+  pointerleave: () => hot.value === code && (hot.value = undefined),
+  focus: () => (hot.value = code),
+  blur: () => hot.value === code && (hot.value = undefined),
+})
 </script>
 
 <template>
@@ -87,7 +89,7 @@ const hotHandlers = {
         :class="{ hot: ownHot }"
         :href="detailsHref(state.code)"
         @click="followLink"
-        v-on="hotHandlers"
+        v-on="hotHandlers(state.code)"
       >
         <span class="drawing">
           <StateOutline
@@ -114,19 +116,35 @@ const hotHandlers = {
               :href="detailsHref(r.state.code)"
               aria-current="true"
               @click="followLink"
-              v-on="hotHandlers"
+              v-on="hotHandlers(state.code)"
             >
               <span class="rank">{{ r.rank }}</span>
               <span class="thumb"><StateOutline v-if="thumb" :drawing="thumb" compact /></span>
               <span class="name">{{ r.state.name }}</span>
-              <span class="score">{{ formatScore(r.score, metric) }}</span>
+              <ScoreValue
+                class="score"
+                :score="r.score"
+                :metric="metric"
+                :expanded="hot === r.state.code"
+              />
               <span class="chevron" aria-hidden="true">›</span>
             </a>
-            <a v-else class="row" :href="detailsHref(r.state.code)" @click="followLink">
+            <a
+              v-else
+              class="row"
+              :href="detailsHref(r.state.code)"
+              @click="followLink"
+              v-on="hotHandlers(r.state.code)"
+            >
               <span class="rank">{{ r.rank }}</span>
               <span class="thumb"><StateOutline v-if="thumb" :drawing="thumb" compact /></span>
               <span class="name">{{ r.state.name }}</span>
-              <span class="score">{{ formatScore(r.score, metric) }}</span>
+              <ScoreValue
+                class="score"
+                :score="r.score"
+                :metric="metric"
+                :expanded="hot === r.state.code"
+              />
               <span class="chevron" aria-hidden="true">›</span>
             </a>
           </li>
