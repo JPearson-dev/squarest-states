@@ -453,8 +453,17 @@ Traced 2026-12-20 with [wiki_dimension_history.py](../scripts/research/wiki_dime
   - Encyclopaedia Britannica 1973, Vol 4
     - [Pg 641](https://archive.org/details/encyclopaediabri0004unse_q8m4/page/n691/mode/2up): "the principal figures are summarized annually in the States Statistical Supplement of the Britannica Book of the Year."
     - Pg 631: "the state extends from latitude 32°30 to 42° N. Extreme longitudinal limits are approximately 114° and 124°29 W. Length of its north-south medial line is 770 mi. (1,239 km.) and its breadth varies from 150 to a maximum of 589 mi. (241 to 948 km.) in an east-west direction." 770 mi matches all versions of the World Almanac, while World Almanac had an extreme of 375 mi and now an average of 250 mi.
-  - Britannica Book Of The Year 2009
-    - [Pg 726](https://archive.org/details/2009britannicabookoftheyearbyencyclopediabritannicaeditorial/page/725/mode/2up): United States. Has tables of state area (sq km and sq mi) and population. No state dimensions located.
+  - Britannica Book of the Year 2009
+    - [Pg 726](https://archive.org/details/2009britannicabookoftheyearbyencyclopediabritannicaeditorial/page/725/mode/2up): United States in the World Data section. Has tables of state area (sq km and sq mi) and population. No state dimensions located.
+  - The New Encyclopaedia Britannica, 2007, Vol 29 Macropaedia
+    - US Geography has a map with approximate midpoint coordinates for states and cities on the map. No relevant table for the whole US located.
+    - States are grouped by region of the US. Checked Delaware and Washington (pg 448) states. The Physical and Human Geography sections contain descriptions of state regions, including beach lengths, altitude of various planes, valleys, basins, and mountains, and things like that, but not overall state dimensions. State area is mentioned in the intro.
+  - Encyclopaedia Britannica Almanac 2005
+    - [Pg 770](https://archive.org/details/encyclopaediabri00ency/page/770/mode/2up): States and Other Areas of the United States. The Natural Features section for each state does not have dimensions and only has highest point, not lowest point. No relevant tables found.
+    - Apparently condominium, croissant, luge, and catamaran have been winning national spelling bee words.
+  - [Encyclopædia Britannica: Discover America](https://archive.org/details/encyclopdiabrita0035unse/mode/2up) (2005)
+    - Area is mentioned, but dimensions are not. Overall light on numbers because it is for kids.
+  - The Micropaedia (not checked)
 - Rand McNally atlases (not checked)
 - Information Please Almanac (not checked)
 
