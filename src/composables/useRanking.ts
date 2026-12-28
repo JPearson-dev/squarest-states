@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { ref, shallowRef, watch, type Ref } from 'vue'
 import {
   rank,
   unavailable,
@@ -7,7 +7,7 @@ import {
   type ProjectionId,
   type RankedResult,
 } from '@/lib'
-import { ComputeClient, type DataInfo } from '@/worker/client'
+import { sharedComputeClient, type DataInfo } from '@/worker/client'
 
 /**
  * Computes and ranks the selected metric in the compute worker whenever the inputs change.
@@ -19,8 +19,7 @@ export function useRanking(
   projectionParams: Ref<ParamValues>,
   params: Ref<ParamValues>,
 ) {
-  const client = new ComputeClient()
-  onScopeDispose(() => client.terminate())
+  const client = sharedComputeClient()
 
   const ranked = shallowRef<RankedResult[]>([])
   const unranked = shallowRef<ReturnType<typeof unavailable>>([])

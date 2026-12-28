@@ -52,3 +52,9 @@ export const STATES: readonly State[] = [
   { code: 'WI', name: 'Wisconsin' },
   { code: 'WY', name: 'Wyoming' },
 ]
+
+/** A state's name as a URL path segment: lowercase, words joined by hyphens ("new-hampshire"). */
+export const stateSlug = (s: State) => s.name.toLowerCase().replace(/ /g, '-')
+
+/** The state with this URL path segment (see `stateSlug`), if any. */
+export const stateBySlug = (slug: string) => STATES.find((s) => stateSlug(s) === slug.toLowerCase())

@@ -1,5 +1,5 @@
 export * from './types'
-export { STATES } from './states'
+export { STATES, stateSlug, stateBySlug } from './states'
 export {
   PROJECTIONS,
   getProjection,
@@ -29,6 +29,8 @@ export { MeasureCache, type Measured, type MeasuredBox } from './measure'
 export {
   drawState,
   drawContext,
+  drawNationalMap,
+  type NationalMap,
   displayProjection,
   isGeodesic,
   type DrawOptions,

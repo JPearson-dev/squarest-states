@@ -96,6 +96,18 @@ export class ComputeClient {
       })
   }
 
+  /**
+   * Results for a metric, never superseded: for a page that needs several rankings at once (a
+   * state's page), not one that replaces its ranking as options change (see `compute`). Runs after
+   * any compute already in the worker.
+   */
+  async computeEach(metricId: MetricId, ctx: ComputeContext): Promise<Computed> {
+    await this.ready
+    const r = await this.send({ type: 'compute', id: 0, metricId, ctx })
+    if (r.type !== 'results') throw new Error(`Unexpected reply: ${r.type}`)
+    return { results: r.results, computeMs: r.computeMs }
+  }
+
   /** A state's full-resolution boundary, as used for calculations. */
   async outline(code: string): Promise<MultiPolygon> {
     await this.ready
@@ -117,3 +129,10 @@ export class ComputeClient {
     })
   }
 }
+
+let shared: ComputeClient | undefined
+/**
+ * The page's compute worker, started on first use and kept for the life of the page, so moving
+ * between pages doesn't reload the boundary data or drop the worker's cache.
+ */
+export const sharedComputeClient = () => (shared ??= new ComputeClient())

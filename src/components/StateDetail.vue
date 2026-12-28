@@ -9,6 +9,7 @@ import type {
   StateDrawing,
 } from '@/lib'
 import type { Units } from '@/ui/format'
+import { followLink, hrefOf } from '@/composables/useRoute'
 import StateView from './StateView.vue'
 import UnitsToggle from './UnitsToggle.vue'
 
@@ -206,6 +207,11 @@ function onClose() {
         :projection-params="projectionParams"
         :units="units"
       />
+      <p class="state-page">
+        <a :href="hrefOf({ page: 'state', state: result.state })" @click="followLink"
+          >Where {{ result.state.name }} ranks in the key rankings →</a
+        >
+      </p>
     </div>
   </dialog>
 </template>
@@ -265,6 +271,13 @@ header {
 }
 h2 {
   margin: 0;
+}
+.state-page {
+  margin: 1rem 0 0;
+  font-size: 0.9em;
+}
+.state-page a {
+  color: inherit;
 }
 .rank {
   color: var(--color-text-muted);

@@ -4,12 +4,13 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { licenseNotices } from './build/licenses.ts'
+import { pageCopies } from './build/pages.ts'
 
 const licenses = licenseNotices()
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), vueDevTools(), licenses.main],
+  plugins: [vue(), vueDevTools(), licenses.main, pageCopies()],
   worker: {
     plugins: () => [licenses.worker],
   },
