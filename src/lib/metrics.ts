@@ -111,7 +111,7 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
       {
         value: 'rectangle',
         label: 'Great circles, four equal angles',
-        hint: 'A spherical rectangle: all four angles equal, a little over 90°, and two lines of symmetry.',
+        hint: 'A spherical rectangle: four equal angles that are slightly over 90°, and two lines of symmetry.',
         available: is3D,
       },
       {
@@ -129,7 +129,7 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
       {
         value: 'saccheri',
         label: 'Great circles, two right angles',
-        hint: 'A Saccheri quadrilateral: right angles along its base, two equal angles over 90° opposite.',
+        hint: 'A Saccheri quadrilateral: right angles along its base, and two equal angles over 90° opposite it.',
         available: is3D,
       },
       ...(widest === 'none'

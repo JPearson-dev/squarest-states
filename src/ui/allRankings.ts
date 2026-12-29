@@ -77,18 +77,42 @@ export function inSummaries(metricId: MetricId, projection: ProjectionId, params
   return !(metricId === 'diagonal-test' && String(params.diagonalScore).endsWith('Crossing'))
 }
 
-/** The names of the options shown for a ranking, e.g. ["Bounding box", "Square", "Aligned to the map"]. */
-function optionNames(metric: Metric, projection: ProjectionId, params: ParamValues): string[] {
+/**
+ * A hint shortened for the table's preview: its first sentences, about a line's worth, and apart
+ * from them any warning that the option is sensitive to outline detail (see the hints in
+ * `metrics.ts`), so warnings can go last.
+ */
+export function briefHint(hint: string): { brief: string; warnings: string[] } {
+  const isWarning = (s: string) => s.includes('sensitive to outline detail')
+  const sentences = hint.split(/(?<=[.!?])\s+/)
+  const kept: string[] = []
+  for (const s of sentences.filter((s) => !isWarning(s)))
+    if (kept.join(' ').length < 60) kept.push(s)
+  return { brief: kept.join(' '), warnings: sentences.filter(isWarning) }
+}
+
+/**
+ * What a ranking's options mean, briefly: each shown option's hint shortened (see `briefHint`),
+ * with any warnings last.
+ */
+function aboutOptions(metric: Metric, projection: ProjectionId, params: ParamValues) {
   const ctx = { projection, values: params }
+  const hints = shownOptions(metric, ctx).flatMap(({ o }) => {
+    const hint = typeof o.hint === 'function' ? o.hint(ctx) : o.hint
+    return hint ? [briefHint(hint)] : []
+  })
+  const sentences = [...hints.map((h) => h.brief), ...new Set(hints.flatMap((h) => h.warnings))]
+  return sentences.filter(Boolean).join(' ') || undefined
+}
+
+/** The options shown for a ranking, with the choice made for each. */
+function shownOptions(metric: Metric, ctx: { projection: ProjectionId; values: ParamValues }) {
   return metric.params
     .filter((p): p is Extract<Param, { kind: 'choice' }> => p.kind === 'choice')
     .filter((p) => !p.visible || p.visible(ctx))
     .map((p) => {
       const v = choiceValue(p, ctx)
-      return optionLabel(
-        p.options.find((o) => o.value === v)!,
-        ctx,
-      )
+      return { p, o: p.options.find((o) => o.value === v)! }
     })
 }
 
@@ -110,8 +134,8 @@ export interface TableGroup {
 /**
  * The table's rankings for a view, grouped by metric in the usual order, then by the first option
  * (usually the box type) where there are more. Each ranking's key is its ranking page query, so it
- * matches a key ranking with the same settings. Its `label` is the metric's name and `detail` all
- * its options (empty for a metric without any).
+ * matches a key ranking with the same settings. Its `label` is the metric's name, `detail` all
+ * its options (empty for a metric without any), and `about` what they mean, briefly.
  */
 export function tableGroups(view: TableView): TableGroup[] {
   const projectionParams = {
@@ -122,11 +146,13 @@ export function tableGroups(view: TableView): TableGroup[] {
     const subgroups: TableSubgroup[] = []
     for (const params of paramCombinations(metric.params, view.projection)) {
       if (!inFullTable(metric.id, view.projection, params)) continue
-      const names = optionNames(metric, view.projection, params)
+      const ctx = { projection: view.projection, values: params }
+      const names = shownOptions(metric, ctx).map(({ o }) => optionLabel(o, ctx))
       const ranking: KeyRanking = {
         key: '',
         label: metric.name,
         detail: names.join(' · '),
+        about: aboutOptions(metric, view.projection, params),
         metricId: metric.id,
         projection: view.projection,
         params,

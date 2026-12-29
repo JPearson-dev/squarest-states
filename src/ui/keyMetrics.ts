@@ -21,6 +21,8 @@ export interface KeyRanking {
   label: string
   /** What sets it apart from the others with the same metric. */
   detail: string
+  /** A sentence or two on what `detail` means, where it's shown (the full table's preview). */
+  about?: string
   metricId: MetricId
   projection: ProjectionId
   /** Every option of the metric and projection, defaults filled in. */

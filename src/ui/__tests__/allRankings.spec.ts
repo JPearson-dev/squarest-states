@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { KEY_RANKINGS, rankingQuery } from '../keyMetrics'
-import { TABLE_VIEWS, inFullTable, inSummaries, tableGroups, tableRankings } from '../allRankings'
+import {
+  TABLE_VIEWS,
+  briefHint,
+  inFullTable,
+  inSummaries,
+  tableGroups,
+  tableRankings,
+} from '../allRankings'
 import { readState } from '../urlState'
 
 const view = (id: string) => TABLE_VIEWS.find((v) => v.id === id)!
@@ -106,5 +113,37 @@ describe('tableGroups', () => {
     const a = all('equirectangular').map((k) => k.key)
     const b = all('equirectangular-centroid').map((k) => k.key)
     expect(a.some((k) => b.includes(k))).toBe(false)
+  })
+})
+
+describe('briefHint', () => {
+  it('keeps about a line, and warnings apart', () => {
+    expect(
+      briefHint(
+        'Four right angles. Two sides are meridians; the other two curve along parallels. A third.',
+      ),
+    ).toEqual({
+      brief: 'Four right angles. Two sides are meridians; the other two curve along parallels.',
+      warnings: [],
+    })
+    expect(
+      briefHint(
+        'Width is the widest distance along one parallel, long enough to fill a line. More. Turned, this is sensitive to outline detail: a lot.',
+      ),
+    ).toEqual({
+      brief: 'Width is the widest distance along one parallel, long enough to fill a line.',
+      warnings: ['Turned, this is sensitive to outline detail: a lot.'],
+    })
+  })
+
+  it('puts warnings after every option’s description in the preview', () => {
+    const k = all('local').find(
+      (k) =>
+        k.detail === 'Widest at one latitude · Any angle (smallest area)' &&
+        k.metricId === 'aspect-ratio',
+    )!
+    expect(k.about).toMatch(
+      /smallest area on this map\. Turned to any angle, this ranking is sensitive/,
+    )
   })
 })

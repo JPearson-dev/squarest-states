@@ -96,6 +96,7 @@ const hotHandlers = (code: string) => ({
       <a :href="fullRanking" @click="followLink">{{ ranking.label }}</a>
       <small>{{ ranking.detail }}</small>
     </h3>
+    <p v-if="ranking.about" class="about">{{ ranking.about }}</p>
     <p v-if="error" class="error">Couldn't compute this ranking: {{ error }}</p>
     <p v-else-if="!results" class="notice">Computing…</p>
     <template v-else>
@@ -183,6 +184,11 @@ h3 {
   flex-direction: column;
   margin: 0 0 0.5rem;
   font-size: 1rem;
+}
+.about {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8em;
 }
 h3 small {
   color: var(--color-text-muted);

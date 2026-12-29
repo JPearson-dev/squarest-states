@@ -69,9 +69,11 @@ const loading = computed(() =>
 /** The previewed row's key; the first row until another is pointed at or focused. */
 const active = ref<string>()
 watch(viewId, () => (active.value = undefined))
-const preview = computed(
-  () => rankings.value.find((k) => k.key === active.value) ?? rankings.value[0],
-)
+/** The previewed ranking, with the projection added to its options, as the card doesn't say. */
+const preview = computed(() => {
+  const k = rankings.value.find((k) => k.key === active.value) ?? rankings.value[0]
+  return k && { ...k, detail: [k.detail, view.value.label].filter(Boolean).join(' · ') }
+})
 </script>
 
 <template>
