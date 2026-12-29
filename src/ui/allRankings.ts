@@ -20,7 +20,7 @@ import {
   type ParamValues,
   type ProjectionId,
 } from '@/lib'
-import { rankingQuery, type KeyRanking } from './keyMetrics'
+import { rankingHref, type KeyRanking } from './keyMetrics'
 
 /** A projection and its options, as the table's picker offers them. */
 export interface TableView {
@@ -133,7 +133,7 @@ export interface TableGroup {
 
 /**
  * The table's rankings for a view, grouped by metric in the usual order, then by the first option
- * (usually the box type) where there are more. Each ranking's key is its ranking page query, so it
+ * (usually the box type) where there are more. Each ranking's key is its ranking page URL, so it
  * matches a key ranking with the same settings. Its `label` is the metric's name, `detail` all
  * its options (empty for a metric without any), and `about` what they mean, briefly.
  */
@@ -158,7 +158,7 @@ export function tableGroups(view: TableView): TableGroup[] {
         params,
         projectionParams,
       }
-      ranking.key = rankingQuery(ranking)
+      ranking.key = rankingHref(ranking)
       const heading = names.length > 1 ? names[0] : undefined
       const label = (names.length > 1 ? names.slice(1) : names).join(' · ') || metric.name
       const last = subgroups[subgroups.length - 1]

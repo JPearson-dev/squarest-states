@@ -8,9 +8,9 @@
 import { computed, ref } from 'vue'
 import type { MultiPolygon } from 'geojson'
 import { drawState, getMetric, type RankedResult, type State, type StateDrawing } from '@/lib'
-import { followLink, hrefOf } from '@/composables/useRoute'
+import { followLink } from '@/composables/useRoute'
 import type { KeyRankingResults } from '@/composables/useKeyRankings'
-import { rankingQuery, sampleRows, type KeyRanking } from '@/ui/keyMetrics'
+import { rankingHref, sampleRows, type KeyRanking } from '@/ui/keyMetrics'
 import { summaryParts, type Units } from '@/ui/format'
 import ScoreValue from './ScoreValue.vue'
 import StateOutline from './StateOutline.vue'
@@ -72,10 +72,9 @@ const ownDrawing = computed(() => {
   return props.fullOutline ? draw(r, LARGE_RESOLUTION, props.fullOutline) : draw(r)
 })
 const metric = computed(() => getMetric(props.ranking.metricId))
-const fullRanking = computed(() => hrefOf({ page: 'rankings' }, rankingQuery(props.ranking)))
+const fullRanking = computed(() => rankingHref(props.ranking))
 /** A state's details in the full ranking. */
-const detailsHref = (code: string) =>
-  hrefOf({ page: 'rankings' }, rankingQuery(props.ranking, code))
+const detailsHref = (code: string) => rankingHref(props.ranking, code)
 /**
  * The state whose row is under the pointer or focused, which shows its score with more digits. The
  * drawing counts as the state's own row: both link to the same place, so both highlight.

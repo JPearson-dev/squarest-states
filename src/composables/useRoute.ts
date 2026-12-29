@@ -3,6 +3,12 @@ import { parseRoute, routePath, type Route } from '@/ui/routes'
 
 const base = import.meta.env.BASE_URL
 const current = shallowRef<Route>(parseRoute(location.pathname, base))
+/**
+ * Counts visits: links followed and Back or Forward, but not `replaceUrl`. A page that reads its
+ * URL only when it starts (the ranking page) is keyed by it, so a link to the page it's on (the
+ * Rankings tab) starts it afresh.
+ */
+const visits = shallowRef(0)
 let listening = false
 
 /**
@@ -12,7 +18,10 @@ let listening = false
 export function useRoute() {
   if (!listening) {
     listening = true
-    addEventListener('popstate', () => (current.value = parseRoute(location.pathname, base)))
+    addEventListener('popstate', () => {
+      current.value = parseRoute(location.pathname, base)
+      visits.value++
+    })
   }
   return readonly(current)
 }
@@ -26,7 +35,21 @@ export function navigate(href: string) {
   }
   history.pushState(null, '', url.pathname + url.search + url.hash)
   current.value = parseRoute(url.pathname, base)
+  visits.value++
   scrollTo(0, 0)
+}
+
+/** The visit count (see `visits`), for keying a page by it. */
+export const useVisits = () => readonly(visits)
+
+/**
+ * Change the address bar to a URL of the same page (path and query) without a new history entry,
+ * as the ranking page does when its options change; the route, and so the title, follow.
+ */
+export function replaceUrl(href: string) {
+  const url = new URL(href, location.href)
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+  current.value = parseRoute(url.pathname, base)
 }
 
 /**

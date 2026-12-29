@@ -19,11 +19,11 @@ describe('URL state', () => {
     expect(writeState(s).toString()).toBe('')
   })
 
-  it('round-trips metric, projection and their options', () => {
+  it('round-trips options by their public names, with metric and projection from the path', () => {
     const q = new URLSearchParams(
-      'metric=bbox-fill&orientation=rotated&boxShape=square&projection=equirectangular&standardParallel=centroid&state=ut',
+      'orientation=any-angle&shape=square&standard-parallel=state-centroid&state=ut',
     )
-    const s = readState(q)
+    const s = readState(q, { metricId: 'bbox-fill', projection: 'equirectangular' })
     expect(s).toMatchObject({
       metricId: 'bbox-fill',
       projection: 'equirectangular',
@@ -31,22 +31,45 @@ describe('URL state', () => {
       projectionParams: { standardParallel: 'centroid' },
       selected: 'UT',
     })
-    expect(readState(writeState(s))).toEqual(s)
+    expect(writeState(s).toString()).toBe(
+      'shape=square&orientation=any-angle&standard-parallel=state-centroid&state=UT',
+    )
+    expect(
+      readState(writeState(s), { metricId: 'bbox-fill', projection: 'equirectangular' }),
+    ).toEqual(s)
+  })
+
+  it('reads only public names: not the code’s keys, renamed values, or metric in the query', () => {
+    const s = readState(
+      new URLSearchParams('metric=bbox-fill&boxShape=square&orientation=rotated&box=widest-both'),
+    )
+    expect(s).toEqual(readState(new URLSearchParams()))
   })
 
   it('leaves out options not in effect: 3D-only box types on flat maps, hidden options', () => {
-    const s = readState(new URLSearchParams('metric=bbox-fill&boxType=trapezoid&boxShape=square'))
+    const s = readState(new URLSearchParams('box=trapezoid&shape=square'), {
+      metricId: 'bbox-fill',
+    })
     // In 3D the trapezoid applies, and the box shape (square or rectangle) is hidden for it.
-    expect(writeState(s).get('boxType')).toBe('trapezoid')
-    expect(writeState(s).has('boxShape')).toBe(false)
+    expect(writeState(s).get('box')).toBe('trapezoid')
+    expect(writeState(s).has('shape')).toBe(false)
     // On a flat map the trapezoid counts as the bounding box, the default, and the shape is shown.
     const flat = writeState({ ...s, projection: 'local' })
-    expect(flat.has('boxType')).toBe(false)
-    expect(flat.get('boxShape')).toBe('square')
+    expect(flat.has('box')).toBe(false)
+    expect(flat.get('shape')).toBe('square')
+  })
+
+  it('writes renamed values by their public names', () => {
+    const s = readState(new URLSearchParams('box=widest-tallest&score=long-crossing'))
+    expect(s.params.boxType).toBe('widest-both')
+    expect(writeState(s).get('box')).toBe('widest-tallest')
+    const d = readState(new URLSearchParams('score=long-crossing'), { metricId: 'diagonal-test' })
+    expect(d.params.diagonalScore).toBe('longCrossing')
+    expect(writeState(d).toString()).toBe('score=long-crossing')
   })
 
   it('ignores unknown and invalid values', () => {
-    const s = readState(new URLSearchParams('metric=nope&projection=bad&boxShape=circle&state=ZZ'))
+    const s = readState(new URLSearchParams('metric=nope&projection=bad&shape=circle&state=ZZ'))
     expect(s).toEqual(readState(new URLSearchParams()))
   })
 })

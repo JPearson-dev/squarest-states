@@ -46,9 +46,9 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 ### Performance and SEO
 
 - [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
+  - [ ] Use pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
 - [ ] SEO: meta description and social preview tags (`og:title`, `og:description`, an image), so shared links look good.
 - [ ] SEO: canonical pages per configuration
-  - [ ] Use pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
 
 ## Post Launch
 
@@ -78,7 +78,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 ### Metrics and Options
 
 - [ ] Group boundaries, metrics, and projections into separate option groups
-- [ ] Maybe move more of the ranking page's settings from the query string into the path (`/aspect-ratio/geodesic/`), like the state pages.
+- [x] Move the ranking page's metric and projection from the query string into the path (`/rankings/aspect-ratio/sphere/`), with public names (DECISIONS.md, "Pages and state pages").
 - [ ] Add metric: Widest and tallest using only geodesics
 - [ ] Add projection: State Plane Coordinate System
 - [ ] Add metric: inner bounding box

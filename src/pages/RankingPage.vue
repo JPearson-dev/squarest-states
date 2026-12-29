@@ -19,6 +19,7 @@ import {
 } from '@/lib'
 import { useOutlines } from '@/composables/useOutlines'
 import { useRanking } from '@/composables/useRanking'
+import { hrefOf, replaceUrl, useRoute } from '@/composables/useRoute'
 import { readState, writeState } from '@/ui/urlState'
 import { useSessionValues, useStoredChoice, useStoredFlag } from '@/ui/storedFlag'
 import { mapAreaSummary, mapValuesBanner, mapValuesOf } from '@/ui/areaNote'
@@ -27,8 +28,12 @@ import ControlsPanel from '@/components/ControlsPanel.vue'
 import RankingList from '@/components/RankingList.vue'
 import StateDetail from '@/components/StateDetail.vue'
 
-// Picker state starts from the URL, so rankings can be linked.
-const initial = readState(new URLSearchParams(location.search))
+// Picker state starts from the URL (metric and projection in the path), so rankings can be linked.
+const route = useRoute().value
+const initial = readState(
+  new URLSearchParams(location.search),
+  route.page === 'rankings' ? route : {},
+)
 const metricId = ref(initial.metricId)
 const projection = ref(initial.projection)
 /** Display preferences: stored per browser, not in the URL (see `storedFlag.ts`). */
@@ -70,9 +75,12 @@ watch(
       projectionParams: projectionParams.value,
       selected: selectedCode.value,
     }).toString()
-    history.replaceState(history.state, '', q ? `?${q}` : location.pathname)
+    replaceUrl(
+      hrefOf({ page: 'rankings', metricId: metricId.value, projection: projection.value }, q),
+    )
   },
-  { deep: true },
+  // Immediately too, so the site's root and partial paths move to the full path.
+  { deep: true, immediate: true },
 )
 
 const { ranked, unranked, resultProjection, resultMetric, loading, error, fullOutline } =

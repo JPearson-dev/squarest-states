@@ -12,6 +12,7 @@ import {
   type ParamValues,
   type ProjectionId,
 } from '@/lib'
+import { routePath } from './routes'
 import { writeState } from './urlState'
 
 export interface KeyRanking {
@@ -92,15 +93,22 @@ export const KEY_RANKINGS: readonly KeyRanking[] = [
   ),
 ]
 
-/** The ranking page's query string for a key ranking, with `state`'s details open if given. */
-export const rankingQuery = (k: KeyRanking, state?: string) =>
-  writeState({
-    metricId: k.metricId,
-    projection: k.projection,
-    params: k.params,
-    projectionParams: k.projectionParams,
-    selected: state,
-  }).toString()
+/**
+ * The ranking page's URL for a ranking (under the site's base), with `state`'s details open if
+ * given. Also identifies the ranking's settings, e.g. to cache its results.
+ */
+export const rankingHref = (k: KeyRanking, state?: string) =>
+  routePath(
+    { page: 'rankings', metricId: k.metricId, projection: k.projection },
+    import.meta.env.BASE_URL,
+    writeState({
+      metricId: k.metricId,
+      projection: k.projection,
+      params: k.params,
+      projectionParams: k.projectionParams,
+      selected: state,
+    }).toString(),
+  )
 
 /**
  * Which rows of a ranking to show beside a state: the top two, the state, and the rows just above

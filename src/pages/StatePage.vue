@@ -9,7 +9,7 @@ import { drawNationalMap, getMetric, type State } from '@/lib'
 import { followLink, hrefOf } from '@/composables/useRoute'
 import { useOutlines } from '@/composables/useOutlines'
 import { useKeyRankings } from '@/composables/useKeyRankings'
-import { KEY_RANKINGS, rankingQuery } from '@/ui/keyMetrics'
+import { KEY_RANKINGS, rankingHref } from '@/ui/keyMetrics'
 import { useStoredChoice } from '@/ui/storedFlag'
 import { formatScore } from '@/ui/format'
 import UsMap from '@/components/UsMap.vue'
@@ -43,7 +43,7 @@ const rows = computed(() =>
     const r = res?.ranked.find((x) => x.state.code === props.state.code)
     return {
       k,
-      href: hrefOf({ page: 'rankings' }, rankingQuery(k, props.state.code)),
+      href: rankingHref(k, props.state.code),
       error: errors.value.get(k.key),
       loading: !res,
       rank: r?.rank,

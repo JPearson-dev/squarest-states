@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getMetric, paramLabel } from '@/lib'
-import { KEY_RANKINGS, rankingQuery, sampleRows } from '../keyMetrics'
-import { readState } from '../urlState'
+import { KEY_RANKINGS, rankingHref, sampleRows } from '../keyMetrics'
+import { readHref } from './readHref'
 
 describe('sampleRows', () => {
   it('picks the top two and the rows around the state', () => {
@@ -35,7 +35,7 @@ describe('KEY_RANKINGS', () => {
 
   it('link to the ranking page with the same metric, projection and options', () => {
     for (const k of KEY_RANKINGS) {
-      const s = readState(new URLSearchParams(rankingQuery(k, 'OH')))
+      const s = readHref(rankingHref(k, 'OH'))
       expect(s).toMatchObject({
         metricId: k.metricId,
         projection: k.projection,

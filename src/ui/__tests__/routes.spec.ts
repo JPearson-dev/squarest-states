@@ -21,7 +21,8 @@ describe('state slugs', () => {
 describe.each(['/', '/square-states/'])('routes under base %s', (base) => {
   it('round-trips every page through its path', () => {
     for (const route of [
-      { page: 'rankings' } as const,
+      { page: 'rankings', metricId: 'bbox-fill', projection: 'albers' } as const,
+      { page: 'rankings', metricId: 'aspect-ratio', projection: 'geodesic' } as const,
       { page: 'states' } as const,
       ...STATES.map((state) => ({ page: 'state', state }) as const),
     ])
@@ -35,12 +36,41 @@ describe.each(['/', '/square-states/'])('routes under base %s', (base) => {
   })
 
   it('finds no page for unknown paths', () => {
-    for (const path of ['states/atlantis/', 'states/ohio/more/', 'about/', 'states/OH/x'])
+    for (const path of [
+      'states/atlantis/',
+      'states/ohio/more/',
+      'about/',
+      'states/OH/x',
+      'rankings/squareness/',
+      'rankings/box-fill/globe/',
+      'rankings/box-fill/sphere/more/',
+      'rankings/bbox-fill/geodesic/',
+    ])
       expect(parseRoute(base + path, base)).toEqual({ page: 'not-found' })
   })
 
   it('adds a query string when given', () => {
-    expect(routePath({ page: 'rankings' }, base, 'state=OH')).toBe(`${base}?state=OH`)
+    expect(routePath({ page: 'rankings' }, base, 'state=OH')).toBe(
+      `${base}rankings/aspect-ratio/sphere/?state=OH`,
+    )
+  })
+
+  it('puts the ranking page’s metric and projection in its path by public names', () => {
+    expect(
+      routePath({ page: 'rankings', metricId: 'border-vs-square', projection: 'geodesic' }, base),
+    ).toBe(`${base}rankings/border-length/sphere/`)
+    // Defaults fill in.
+    expect(routePath({ page: 'rankings', metricId: 'bbox-fill' }, base)).toBe(
+      `${base}rankings/box-fill/sphere/`,
+    )
+  })
+
+  it('reads ranking paths with some or none of their parts', () => {
+    expect(parseRoute(`${base}rankings/`, base)).toEqual({ page: 'rankings' })
+    expect(parseRoute(`${base}rankings/box-fill`, base)).toEqual({
+      page: 'rankings',
+      metricId: 'bbox-fill',
+    })
   })
 })
 
@@ -53,5 +83,8 @@ describe('routes', () => {
   it('give each page a title', () => {
     expect(routeTitle({ page: 'rankings' })).toBe('Squarest States')
     expect(routeTitle({ page: 'state', state: ohio })).toBe('Ohio · Squarest States')
+    expect(routeTitle({ page: 'rankings', metricId: 'bbox-fill', projection: 'albers' })).toBe(
+      'Bounding box fill · Albers (US map) · Squarest States',
+    )
   })
 })

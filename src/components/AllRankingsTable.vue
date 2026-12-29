@@ -10,7 +10,7 @@
 import { computed, ref, watch } from 'vue'
 import type { MultiPolygon } from 'geojson'
 import type { Metric, State } from '@/lib'
-import { followLink, hrefOf } from '@/composables/useRoute'
+import { followLink } from '@/composables/useRoute'
 import { useRankingResults } from '@/composables/useKeyRankings'
 import {
   TABLE_VIEWS,
@@ -19,7 +19,7 @@ import {
   tableRankings,
   type TableRow,
 } from '@/ui/allRankings'
-import { rankingQuery } from '@/ui/keyMetrics'
+import { rankingHref } from '@/ui/keyMetrics'
 import { useStoredChoice } from '@/ui/storedFlag'
 import { formatScore, type Units } from '@/ui/format'
 import RankingSample from './RankingSample.vue'
@@ -44,7 +44,7 @@ const rowOf = (row: TableRow, metric: Metric) => {
   return {
     k,
     label: row.label,
-    href: hrefOf({ page: 'rankings' }, rankingQuery(k, props.state.code)),
+    href: rankingHref(k, props.state.code),
     error: errors.value.get(k.key),
     loading: !res,
     rank: r?.rank,

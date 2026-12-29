@@ -3,7 +3,7 @@
 import logoUrl from '@/assets/logo.svg'
 import { shallowRef, watchEffect } from 'vue'
 import { BOUNDARY_SOURCE } from '@/lib'
-import { followLink, hrefOf, useRoute } from './composables/useRoute'
+import { followLink, hrefOf, useRoute, useVisits } from './composables/useRoute'
 import { routeTitle } from './ui/routes'
 import { sharedComputeClient, type DataInfo } from './worker/client'
 import RankingPage from './pages/RankingPage.vue'
@@ -11,6 +11,7 @@ import StatesPage from './pages/StatesPage.vue'
 import StatePage from './pages/StatePage.vue'
 
 const route = useRoute()
+const visits = useVisits()
 watchEffect(() => (document.title = routeTitle(route.value)))
 
 /** Every page measures in the worker or soon links to one that does, so it starts here. */
@@ -47,7 +48,7 @@ const licensesUrl = import.meta.env.BASE_URL + 'third-party-licenses.txt'
   </header>
 
   <main>
-    <RankingPage v-if="route.page === 'rankings'" />
+    <RankingPage v-if="route.page === 'rankings'" :key="visits" />
     <StatesPage v-else-if="route.page === 'states'" />
     <StatePage v-else-if="route.page === 'state'" :key="route.state.code" :state="route.state" />
     <template v-else>

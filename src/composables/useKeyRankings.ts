@@ -1,6 +1,6 @@
 import { onScopeDispose, shallowRef, watch } from 'vue'
 import { getMetric, rank, unavailable, type RankedResult } from '@/lib'
-import { KEY_RANKINGS, rankingQuery, type KeyRanking } from '@/ui/keyMetrics'
+import { KEY_RANKINGS, rankingHref, type KeyRanking } from '@/ui/keyMetrics'
 import { sharedComputeClient } from '@/worker/client'
 
 export interface KeyRankingResults {
@@ -10,11 +10,11 @@ export interface KeyRankingResults {
 
 /**
  * Each ranking's results, computed once per page load and shared by every state's page. Keyed by
- * the ranking page query, so a key ranking and a table row with the same settings share one.
+ * the ranking page URL, so a key ranking and a table row with the same settings share one.
  */
 const computed = new Map<string, Promise<KeyRankingResults>>()
 function load(k: KeyRanking): Promise<KeyRankingResults> {
-  const id = rankingQuery(k)
+  const id = rankingHref(k)
   let p = computed.get(id)
   if (!p) {
     p = sharedComputeClient()

@@ -1,12 +1,11 @@
 /**
- * Picker state <-> URL query string, so rankings can be linked. Unknown or invalid values fall
- * back to defaults; defaults, and options not in effect, are left out of the URL to keep links
- * short and accurate. Display preferences (units, list length) aren't in the URL: they're stored
- * per browser (see `storedFlag.ts`).
+ * Picker state <-> URL, so rankings can be linked: metric and projection in the path (see
+ * `routes.ts`), options and the open state in the query string, all by their public names
+ * (`publicNames.ts`). Unknown or invalid values fall back to defaults; defaults, and options not in
+ * effect, are left out of the query to keep links short and accurate. Display preferences (units,
+ * list length) aren't in the URL: they're stored per browser (see `storedFlag.ts`).
  */
 import {
-  METRICS,
-  PROJECTIONS,
   STATES,
   choiceValue,
   defaultParams,
@@ -19,6 +18,7 @@ import {
   type ParamValues,
   type ProjectionId,
 } from '@/lib'
+import { internalValue, publicKey, publicValue } from './publicNames'
 
 export interface PickerState {
   metricId: MetricId
@@ -37,8 +37,9 @@ export const DEFAULT_STATE: Omit<PickerState, 'params' | 'projectionParams'> = {
 function readParams(defs: Param[], defaults: ParamValues, q: URLSearchParams): ParamValues {
   const out = { ...defaults }
   for (const p of defs) {
-    const v = q.get(p.key)
-    if (v === null) continue
+    const raw = q.get(publicKey(p.key))
+    if (raw === null) continue
+    const v = internalValue(p.key, raw)
     if (p.kind === 'boolean' && (v === '1' || v === '0')) out[p.key] = v === '1'
     if (p.kind === 'choice' && p.options.some((o) => o.value === v)) out[p.key] = v
   }
@@ -54,17 +55,17 @@ function writeParams(defs: Param[], ctx: ParamContext, q: URLSearchParams) {
     if (p.visible && !p.visible(ctx)) continue
     const v = p.kind === 'choice' ? choiceValue(p, ctx) : ctx.values[p.key]
     if (v === undefined || v === p.default) continue
-    q.set(p.key, typeof v === 'boolean' ? (v ? '1' : '0') : v)
+    q.set(publicKey(p.key), typeof v === 'boolean' ? (v ? '1' : '0') : publicValue(p.key, v))
   }
 }
 
-export function readState(q: URLSearchParams): PickerState {
-  const m = q.get('metric')
-  const metricId = METRICS.some((x) => x.id === m) ? (m as MetricId) : DEFAULT_STATE.metricId
-  const p = q.get('projection')
-  const projection = PROJECTIONS.some((x) => x.id === p)
-    ? (p as ProjectionId)
-    : DEFAULT_STATE.projection
+/** The picker state from a ranking page's URL: its query, and the metric and projection from its path. */
+export function readState(
+  q: URLSearchParams,
+  path: { metricId?: MetricId; projection?: ProjectionId } = {},
+): PickerState {
+  const metricId = path.metricId ?? DEFAULT_STATE.metricId
+  const projection = path.projection ?? DEFAULT_STATE.projection
   const metric = getMetric(metricId)
   const proj = getProjection(projection)
   return {
@@ -76,11 +77,10 @@ export function readState(q: URLSearchParams): PickerState {
   }
 }
 
+/** The query string for the picker state; the metric and projection go in the path. */
 export function writeState(s: PickerState): URLSearchParams {
   const q = new URLSearchParams()
-  if (s.metricId !== DEFAULT_STATE.metricId) q.set('metric', s.metricId)
   writeParams(getMetric(s.metricId).params, { projection: s.projection, values: s.params }, q)
-  if (s.projection !== DEFAULT_STATE.projection) q.set('projection', s.projection)
   writeParams(
     getProjection(s.projection).params,
     { projection: s.projection, values: s.projectionParams },

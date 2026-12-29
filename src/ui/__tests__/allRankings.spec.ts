@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KEY_RANKINGS, rankingQuery } from '../keyMetrics'
+import { KEY_RANKINGS, rankingHref } from '../keyMetrics'
 import {
   TABLE_VIEWS,
   briefHint,
@@ -8,7 +8,7 @@ import {
   tableGroups,
   tableRankings,
 } from '../allRankings'
-import { readState } from '../urlState'
+import { readHref } from './readHref'
 
 const view = (id: string) => TABLE_VIEWS.find((v) => v.id === id)!
 const all = (id: string) => tableRankings(tableGroups(view(id)))
@@ -61,13 +61,13 @@ describe('inSummaries', () => {
 })
 
 describe('tableGroups', () => {
-  it('has unique keys that are each ranking’s own query', () => {
+  it('has unique keys that are each ranking’s own URL', () => {
     for (const v of TABLE_VIEWS) {
       const rankings = all(v.id)
       expect(new Set(rankings.map((k) => k.key)).size).toBe(rankings.length)
       for (const k of rankings) {
-        expect(k.key).toBe(rankingQuery(k))
-        const s = readState(new URLSearchParams(k.key))
+        expect(k.key).toBe(rankingHref(k))
+        const s = readHref(k.key)
         expect([s.metricId, s.projection]).toEqual([k.metricId, k.projection])
         expect(s.projectionParams).toEqual(k.projectionParams)
       }
@@ -76,7 +76,7 @@ describe('tableGroups', () => {
 
   it('includes every key ranking on the sphere', () => {
     const keys = new Set(all('geodesic').map((k) => k.key))
-    for (const k of KEY_RANKINGS) expect(keys.has(rankingQuery(k))).toBe(true)
+    for (const k of KEY_RANKINGS) expect(keys.has(rankingHref(k))).toBe(true)
   })
 
   it('heads rows by the first option where there are more, and names a lone row by its metric', () => {
