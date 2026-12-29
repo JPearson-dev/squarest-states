@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MultiPolygon } from 'geojson'
 import { computeMetric } from '../metrics'
-import { drawContext, drawState, formatAngle, gapLobes, thin } from '../display'
+import { drawContext, drawState, formatAngle, gapLobes, locatorView, thin } from '../display'
+import type { NationalMap } from '../display'
 import { geoArea } from 'd3-geo'
 import { rewindForD3 } from '../boundaries/normalize'
 import type { ProjectionId, StateBoundary } from '../types'
@@ -597,5 +598,40 @@ describe('drawContext with a box', () => {
     const [x, y, w, h] = c.viewBox.split(' ').map(Number) as [number, number, number, number]
     const v = numbers(c.box!)
     expect(v.every((n, i) => (i % 2 ? n >= y && n <= y + h : n >= x && n <= x + w))).toBe(true)
+  })
+})
+
+describe('locatorView', () => {
+  const map: NationalMap = {
+    viewBox: '0 0 1000 600',
+    extent: [0, 0, 1000, 600],
+    states: [
+      { code: 'BIG', d: '', bounds: [100, 100, 300, 250] },
+      { code: 'SMALL', d: '', bounds: [500, 300, 510, 310] },
+      { code: 'EDGE', d: '', bounds: [990, 590, 1000, 600] },
+    ],
+    hits: [],
+    hitMargin: 0,
+  }
+  const box = (v: string) => v.split(' ').map(Number)
+
+  it('shows the whole map for a state big enough to see', () => {
+    expect(locatorView(map, 'BIG')).toEqual({ viewBox: '0 0 1000 600', zoomed: false })
+  })
+
+  it('zooms in around a small state, keeping the map’s proportions', () => {
+    const v = locatorView(map, 'SMALL')
+    expect(v.zoomed).toBe(true)
+    const [x, y, w, h] = box(v.viewBox) as [number, number, number, number]
+    expect(w / h).toBeCloseTo(1000 / 600, 2)
+    expect(w).toBeCloseTo(1000 / 9, 0) // the 10-unit state drawn as if 90
+    expect(x + w / 2).toBeCloseTo(505, 0)
+    expect(y + h / 2).toBeCloseTo(305, 0)
+  })
+
+  it('stays within the map’s edges', () => {
+    const [x, y, w, h] = box(locatorView(map, 'EDGE').viewBox) as [number, number, number, number]
+    expect(x + w).toBeCloseTo(1000, 0)
+    expect(y + h).toBeCloseTo(600, 0)
   })
 })

@@ -28,6 +28,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
   - [x] Draw small states (Rhode Island, Delaware) from the full-resolution outline in the samples, as the modal does.
   - Exclude: one-line-of-symmetry box type & any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries"); aspect ratio with a widest box turned to any angle, and the diagonal test scored by one crossing part (DECISIONS.md, "Sensitivity check").
 - [ ] A methodology description per metric: the calculation, pros and cons, and why it may differ from other "squarest states" lists.
+  - This is more detailed than the relevant entries in the Glossary
 - [ ] Simplify footer, especially for map picker page and about page. Maybe do something to hide some of the details on other pages, while still keeping it accessible?
 
 ### Projections, Metrics, and Boundaries
@@ -69,7 +70,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 
 ### Pages and Views
 
-- [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
+- [ ] Side-by-side ranking comparison: a handful of metrics, each shown relative to one reference metric (up/down arrows for how far each state moves from its reference rank). Rather than a full metric × state table, which would be very large and of unclear value.
 - [ ] List states by how many metrics they are ranked "well" by. Sort of like a medal table. But with columns like "1st", "Top 5", "Top 10", "Top 25", and "Bottom 10" containing counts. This would effectively be a "sensitivity to definition" summary, but some definitions themselves have sensitivity to small adjustments including search quality.
 - [ ] Additional curated analyses.
   - Same exclusions as the per-state view.

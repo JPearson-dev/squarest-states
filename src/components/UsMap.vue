@@ -3,13 +3,13 @@
  * The country with every state its own shape (see `drawNationalMap`). With `hrefOf`, each state is
  * a link, named for screen readers, and the state under the pointer or focus is named below the
  * map; clicks just off a state, or between its islands, count for it too (`hits`). Without
- * `hrefOf`, it's a picture with `highlight` filled in.
+ * `hrefOf`, it's a picture with `highlight` filled in, zoomed in if it's small (`locatorView`).
  */
 import { computed, ref } from 'vue'
-import { STATES, type NationalMap } from '@/lib'
+import { STATES, locatorView, type NationalMap } from '@/lib'
 import { followLink } from '@/composables/useRoute'
 
-defineProps<{
+const props = defineProps<{
   map: NationalMap
   /** A state to fill in. */
   highlight?: string
@@ -25,6 +25,12 @@ const pointed = ref<string>()
 function leave(code: string) {
   if (pointed.value === code) pointed.value = undefined
 }
+/** The picture's view: the whole map, or closer around a small highlighted state. */
+const view = computed(() =>
+  props.highlight
+    ? locatorView(props.map, props.highlight)
+    : { viewBox: props.map.viewBox, zoomed: false },
+)
 const caption = computed(() => (pointed.value ? names.get(pointed.value) : undefined))
 </script>
 
@@ -66,7 +72,12 @@ const caption = computed(() => (pointed.value ? names.get(pointed.value) : undef
         <path :d="s.d" :class="{ active: s.code === highlight, pointed: s.code === pointed }" />
       </a>
     </svg>
-    <svg v-else :viewBox="map.viewBox" role="img" :aria-label="label">
+    <svg
+      v-else
+      :viewBox="view.viewBox"
+      role="img"
+      :aria-label="view.zoomed && label ? `${label}, zoomed in` : label"
+    >
       <path
         v-for="s in map.states"
         :key="s.code"

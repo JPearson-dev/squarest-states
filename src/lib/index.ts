@@ -31,6 +31,7 @@ export {
   drawState,
   drawContext,
   drawNationalMap,
+  locatorView,
   type NationalMap,
   displayProjection,
   isGeodesic,
