@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Every ranking a summary may show for one projection (see `tableGroups`), with the state's rank
+ * Every ranking for one projection (see `tableGroups`), under headings for the metric and, where
+ * there's more than one option, the first, with the state's rank
  * and score in each. Each row links to the state's details in that ranking. Beside the table, on
  * screens wide enough and with hover, the row under the pointer or focused is previewed like a
  * "Metrics visualized" card; it stays on the last row so the pointer can move into it. Touch
@@ -8,10 +9,16 @@
  */
 import { computed, ref, watch } from 'vue'
 import type { MultiPolygon } from 'geojson'
-import type { State } from '@/lib'
+import type { Metric, State } from '@/lib'
 import { followLink, hrefOf } from '@/composables/useRoute'
 import { useRankingResults } from '@/composables/useKeyRankings'
-import { TABLE_VIEWS, TABLE_VIEW_IDS, tableGroups } from '@/ui/allRankings'
+import {
+  TABLE_VIEWS,
+  TABLE_VIEW_IDS,
+  tableGroups,
+  tableRankings,
+  type TableRow,
+} from '@/ui/allRankings'
 import { rankingQuery } from '@/ui/keyMetrics'
 import { useStoredChoice } from '@/ui/storedFlag'
 import { formatScore, type Units } from '@/ui/format'
@@ -27,31 +34,37 @@ const props = defineProps<{
 const viewId = useStoredChoice('state-table-projection', TABLE_VIEW_IDS, 'geodesic')
 const view = computed(() => TABLE_VIEWS.find((v) => v.id === viewId.value) ?? TABLE_VIEWS[0]!)
 const groups = computed(() => tableGroups(view.value))
-const rankings = computed(() => groups.value.flatMap((g) => g.rankings))
+const rankings = computed(() => tableRankings(groups.value))
 const { results, errors } = useRankingResults(() => rankings.value)
 
-const rows = computed(() =>
+const rowOf = (row: TableRow, metric: Metric) => {
+  const k = row.ranking
+  const res = results.value.get(k.key)
+  const r = res?.ranked.find((x) => x.state.code === props.state.code)
+  return {
+    k,
+    label: row.label,
+    href: hrefOf({ page: 'rankings' }, rankingQuery(k, props.state.code)),
+    error: errors.value.get(k.key),
+    loading: !res,
+    rank: r?.rank,
+    of: res?.ranked.length,
+    score: r && formatScore(r.score, metric),
+    reason: res?.unranked.find((x) => x.state.code === props.state.code)?.unavailable,
+  }
+}
+const shown = computed(() =>
   groups.value.map((g) => ({
     metric: g.metric,
-    /** A metric without options has one row, named for the metric, and no heading row. */
-    heading: g.rankings.some((k) => k.detail),
-    rows: g.rankings.map((k) => {
-      const res = results.value.get(k.key)
-      const r = res?.ranked.find((x) => x.state.code === props.state.code)
-      return {
-        k,
-        href: hrefOf({ page: 'rankings' }, rankingQuery(k, props.state.code)),
-        error: errors.value.get(k.key),
-        loading: !res,
-        rank: r?.rank,
-        of: res?.ranked.length,
-        score: r && formatScore(r.score, g.metric),
-        reason: res?.unranked.find((x) => x.state.code === props.state.code)?.unavailable,
-      }
-    }),
+    subgroups: g.subgroups.map((s) => ({
+      heading: s.heading,
+      rows: s.rows.map((row) => rowOf(row, g.metric)),
+    })),
   })),
 )
-const loading = computed(() => rows.value.some((g) => g.rows.some((r) => r.loading && !r.error)))
+const loading = computed(() =>
+  shown.value.some((g) => g.subgroups.some((s) => s.rows.some((r) => r.loading && !r.error))),
+)
 
 /** The previewed row's key; the first row until another is pointed at or focused. */
 const active = ref<string>()
@@ -63,63 +76,75 @@ const preview = computed(
 
 <template>
   <section class="all" :aria-busy="loading">
-    <div class="head">
-      <h3>All rankings</h3>
-      <label>
-        Projection
-        <select v-model="viewId">
-          <option v-for="v in TABLE_VIEWS" :key="v.id" :value="v.id">{{ v.label }}</option>
-        </select>
-      </label>
-    </div>
     <div class="layout">
-      <table>
-        <caption class="visually-hidden">
-          {{
-            state.name
-          }}'s place in every ranking, measured with
-          {{
-            view.label
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Ranking</th>
-            <th scope="col" class="num">Rank</th>
-            <th scope="col" class="num">Score</th>
-          </tr>
-        </thead>
-        <tbody v-for="g in rows" :key="g.metric.id">
-          <tr v-if="g.heading" class="group">
-            <th colspan="3" scope="rowgroup">{{ g.metric.name }}</th>
-          </tr>
-          <tr
-            v-for="row in g.rows"
-            :key="row.k.key"
-            class="row"
-            :class="{ hot: preview?.key === row.k.key, sub: g.heading }"
-            @pointerenter="active = row.k.key"
-          >
-            <th scope="row">
-              <a :href="row.href" @click="followLink" @focus="active = row.k.key">{{
-                row.k.detail || g.metric.name
-              }}</a>
-            </th>
-            <td v-if="row.error" colspan="2" class="error">Couldn't compute: {{ row.error }}</td>
-            <template v-else-if="row.loading">
-              <td class="num muted">…</td>
-              <td class="num muted">…</td>
+      <div class="main">
+        <div class="head">
+          <h3>All rankings</h3>
+          <label>
+            Projection
+            <select v-model="viewId">
+              <option v-for="v in TABLE_VIEWS" :key="v.id" :value="v.id">{{ v.label }}</option>
+            </select>
+          </label>
+        </div>
+        <table>
+          <caption class="visually-hidden">
+            {{
+              state.name
+            }}'s place in every ranking, measured with
+            {{
+              view.label
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Ranking</th>
+              <th scope="col" class="num">Rank</th>
+              <th scope="col" class="num">Score</th>
+            </tr>
+          </thead>
+          <tbody v-for="g in shown" :key="g.metric.id">
+            <tr class="group">
+              <th colspan="3" scope="rowgroup">{{ g.metric.name }}</th>
+            </tr>
+            <template v-for="(sub, i) in g.subgroups" :key="i">
+              <tr v-if="sub.heading" class="subgroup">
+                <th colspan="3">{{ sub.heading }}</th>
+              </tr>
+              <tr
+                v-for="row in sub.rows"
+                :key="row.k.key"
+                class="row"
+                :class="{ hot: preview?.key === row.k.key, deep: sub.heading }"
+                @pointerenter="active = row.k.key"
+              >
+                <th scope="row">
+                  <a :href="row.href" @click="followLink" @focus="active = row.k.key"
+                    ><span v-if="sub.heading" class="visually-hidden">{{ sub.heading }}, </span
+                    >{{ row.label }}</a
+                  >
+                </th>
+                <td v-if="row.error" colspan="2" class="error">
+                  Couldn't compute: {{ row.error }}
+                </td>
+                <template v-else-if="row.loading">
+                  <td class="num muted">…</td>
+                  <td class="num muted">…</td>
+                </template>
+                <template v-else-if="row.rank !== undefined">
+                  <td class="num">
+                    {{ row.rank }} <span class="muted">of {{ row.of }}</span>
+                  </td>
+                  <td class="num">
+                    {{ row.score }}<span class="chevron" aria-hidden="true">›</span>
+                  </td>
+                </template>
+                <td v-else colspan="2" class="muted">Not ranked: {{ row.reason }}</td>
+              </tr>
             </template>
-            <template v-else-if="row.rank !== undefined">
-              <td class="num">
-                {{ row.rank }} <span class="muted">of {{ row.of }}</span>
-              </td>
-              <td class="num">{{ row.score }}<span class="chevron" aria-hidden="true">›</span></td>
-            </template>
-            <td v-else colspan="2" class="muted">Not ranked: {{ row.reason }}</td>
-          </tr>
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       <aside v-if="preview" class="preview" aria-label="Preview of the highlighted ranking">
         <RankingSample
           :key="preview.key"
@@ -137,13 +162,16 @@ const preview = computed(
 </template>
 
 <style scoped>
+.all {
+  margin-top: 2rem;
+}
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  margin: 2rem 0 0.75rem;
+  margin-bottom: 0.75rem;
 }
 h3 {
   margin: 0;
@@ -199,8 +227,17 @@ tbody th {
   padding-top: 0.9rem;
   font-weight: 600;
 }
-.row.sub th {
+.subgroup th {
   padding-left: 1.25rem;
+  padding-top: 0.6rem;
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+}
+.row th {
+  padding-left: 1.25rem;
+}
+.row.deep th {
+  padding-left: 2.25rem;
 }
 /* The whole row is the link: its link's hit area is stretched over the row. */
 .row {

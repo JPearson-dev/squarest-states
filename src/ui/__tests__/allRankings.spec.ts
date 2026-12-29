@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { KEY_RANKINGS, rankingQuery } from '../keyMetrics'
-import { TABLE_VIEWS, inSummaries, tableGroups } from '../allRankings'
+import { TABLE_VIEWS, inFullTable, inSummaries, tableGroups, tableRankings } from '../allRankings'
 import { readState } from '../urlState'
 
 const view = (id: string) => TABLE_VIEWS.find((v) => v.id === id)!
-const all = (id: string) => tableGroups(view(id)).flatMap((g) => g.rankings)
+const all = (id: string) => tableRankings(tableGroups(view(id)))
+
+describe('inFullTable', () => {
+  it('keeps the fragile options but not the surprising box types', () => {
+    expect(inFullTable('diagonal-test', 'local', { diagonalScore: 'longCrossing' })).toBe(true)
+    expect(
+      inFullTable('aspect-ratio', 'albers', { boxType: 'widest', orientation: 'rotated' }),
+    ).toBe(true)
+    expect(
+      inFullTable('aspect-ratio', 'geodesic', { boxType: 'bounds', orientation: 'rotated' }),
+    ).toBe(false)
+    expect(
+      inFullTable('bbox-fill', 'geodesic', { boxType: 'trapezoid', orientation: 'aligned' }),
+    ).toBe(false)
+  })
+})
 
 describe('inSummaries', () => {
   it('leaves out what DECISIONS.md keeps out of summaries', () => {
@@ -57,14 +72,34 @@ describe('tableGroups', () => {
     for (const k of KEY_RANKINGS) expect(keys.has(rankingQuery(k))).toBe(true)
   })
 
-  it('names each ranking by its options, and a metric without any by nothing', () => {
+  it('heads rows by the first option where there are more, and names a lone row by its metric', () => {
     const groups = tableGroups(view('albers'))
     const border = groups.find((g) => g.metric.id === 'border-vs-square')!
-    expect(border.rankings.map((k) => k.detail)).toEqual([''])
+    expect(border.subgroups).toEqual([
+      { heading: undefined, rows: [expect.objectContaining({ label: border.metric.name })] },
+    ])
     const fill = groups.find((g) => g.metric.id === 'bbox-fill')!
-    expect(fill.rankings.map((k) => k.detail)).toContain(
-      'Bounding box · Square · Aligned to the map',
-    )
+    expect(fill.subgroups.map((s) => s.heading)).toEqual(['Bounding box', 'Widest at one latitude'])
+    const box = fill.subgroups[0]!.rows
+    expect(box.map((r) => r.label)).toContain('Square · Aligned to the map')
+    expect(box.map((r) => r.ranking.detail)).toContain('Bounding box · Square · Aligned to the map')
+    // Only one option shown: no subheading.
+    const perimeter = groups.find((g) => g.metric.id === 'bbox-border-vs-square')!
+    expect(perimeter.subgroups.map((s) => s.heading)).toEqual([undefined])
+  })
+
+  it('shows the diagonal test’s parts but not the surprising box types', () => {
+    const geo = all('geodesic')
+    expect(geo.filter((k) => k.metricId === 'diagonal-test')).toHaveLength(4)
+    expect(geo.some((k) => k.params.boxType === 'trapezoid')).toBe(false)
+    expect(
+      geo.some(
+        (k) =>
+          k.params.boxType === 'bounds' &&
+          k.params.orientation === 'rotated' &&
+          k.metricId !== 'bbox-fill',
+      ),
+    ).toBe(false)
   })
 
   it('tells the two equirectangular views apart', () => {
