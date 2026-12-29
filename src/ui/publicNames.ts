@@ -1,12 +1,12 @@
 /**
  * The names the ranking page's URLs use for metrics, projections and options, mapped from the
  * code's ids, so the code can rename things without breaking links and links can read well.
- * Metric and projection go in the path (`/rankings/box-fill/albers/`), options in the query
+ * Metric, projection and boundaries go in the path (`/rankings/box-fill/albers/land/`), options in the query
  * (`?shape=square&orientation=any-angle`). Ids and values not listed here are public as they are.
  *
  * Imports only types, with a relative path, so the build (`build/pages.ts`) can use it.
  */
-import type { MetricId, ProjectionId } from '../lib/types'
+import type { BoundaryId, MetricId, ProjectionId } from '../lib/types'
 
 export const METRIC_SLUGS: Record<MetricId, string> = {
   'aspect-ratio': 'aspect-ratio',
@@ -22,6 +22,13 @@ export const PROJECTION_SLUGS: Record<ProjectionId, string> = {
   albers: 'albers',
   mercator: 'mercator',
   equirectangular: 'equirectangular',
+}
+
+export const BOUNDARY_SLUGS: Record<BoundaryId, string> = {
+  water: 'state-waters',
+  lakes: 'great-lakes',
+  land: 'land',
+  mainland: 'mainland',
 }
 
 /** Option keys in the query, by the code's key. */
@@ -47,6 +54,9 @@ const bySlug = <T extends string>(slugs: Record<T, string>, slug: string): T | u
 export const metricBySlug = (slug: string) => bySlug(METRIC_SLUGS, slug)
 /** The projection for a public name. */
 export const projectionBySlug = (slug: string) => bySlug(PROJECTION_SLUGS, slug)
+
+/** The boundary set for a public name. */
+export const boundaryBySlug = (slug: string) => bySlug(BOUNDARY_SLUGS, slug)
 
 /** An option's key in the query. */
 export const publicKey = (key: string) => PARAM_KEYS[key] ?? key

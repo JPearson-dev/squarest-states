@@ -13,6 +13,7 @@ import {
   paramLabel,
   type ContextDrawing,
   type Metric,
+  type BoundaryId,
   type MetricResult,
   type ParamValues,
   type Projection,
@@ -28,6 +29,8 @@ import MapMark from './MapMark.vue'
 import StateOutline from './StateOutline.vue'
 
 const props = defineProps<{
+  /** The boundaries the result was measured with: land borders if not given. */
+  boundary?: BoundaryId
   result: MetricResult
   drawing?: StateDrawing
   /** The state on a national map, beside its quantities. */
@@ -86,7 +89,7 @@ const legend = computed(() => (props.drawing?.sides ? sideLegend(props.drawing.s
 const note = computed(() =>
   boxNote(props.result, props.projectionInfo.id, props.projectionParams, props.units),
 )
-const areaText = computed(() => areaNote(props.result, area.value.kind))
+const areaText = computed(() => areaNote(props.result, area.value.kind, props.boundary))
 const drawn = computed(() => drawnOver(props.result))
 const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.projectionParams))
 </script>
@@ -156,7 +159,11 @@ const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.pr
       </template>
       <template v-if="drawn">The outline and {{ drawn }} both come from</template
       ><template v-else>The outline comes from</template> the 1:500k data<template
-        v-if="projectionInfo.id === 'geodesic'"
+        v-if="boundary === 'water' || boundary === 'lakes'"
+      >
+        with TIGER/Line water boundaries</template
+      ><template v-if="boundary === 'mainland'">, mainland only</template
+      ><template v-if="projectionInfo.id === 'geodesic'"
         >; 3D has no flat map, so {{ drawn ? "they're" : "it's" }} drawn in the local
         projection</template
       >.<template v-if="drawing?.markers.length">

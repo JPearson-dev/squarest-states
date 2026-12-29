@@ -4,8 +4,10 @@
  * map's scale at the equator, so it's larger than the real area, increasingly so further north.
  */
 import {
+  DEFAULT_BOUNDARY,
   isRotated,
   mapQuantities,
+  type BoundaryId,
   type MetricResult,
   type ParamValues,
   type ProjectionId,
@@ -81,10 +83,28 @@ export function mapAreaSummary(results: readonly MetricResult[], projection: Pro
   )
 }
 
-/** Detail view sentences about the state's area. */
+/** How the calculated area compares with the Census figures, by boundary set. */
+const OFFICIAL_COMPARISON: Record<BoundaryId, string> = {
+  land:
+    'includes inland lakes but mostly not coastal or Great Lakes water, so it is usually between ' +
+    'the Census land area and land-plus-water area (both are in its tooltip)',
+  lakes:
+    "includes inland lakes and the state's part of the Great Lakes but mostly not coastal water, " +
+    'so it is usually between the Census land area and land-plus-water area (both are in its ' +
+    'tooltip)',
+  water:
+    "includes the state's water out to its boundary at sea and in the Great Lakes, so it is close " +
+    'to the Census land-plus-water area (both Census figures are in its tooltip)',
+  mainland:
+    "is only the state's mainland, with its inland lakes, so without islands it can be below the " +
+    'Census land area (both Census figures are in its tooltip)',
+}
+
+/** Detail view sentences about the state's area, measured with `boundary`. */
 export function areaNote(
   r: Pick<MetricResult, 'details' | 'groundArea' | 'officialArea'>,
   kind: 'ground' | 'near-ground' | 'map',
+  boundary: BoundaryId = DEFAULT_BOUNDARY,
 ): string {
   if (r.details.area === undefined) return ''
   const f = mapAreaFactor(r)
@@ -95,9 +115,8 @@ export function areaNote(
         (f ? `: it's ${f.toFixed(2)}× the area on the globe. ` : '. ')
       : ''
   const official = r.officialArea
-    ? `The calculated area${kind === 'map' ? ' on the globe' : ''} includes inland lakes but ` +
-      'mostly not coastal or Great Lakes water, so it is usually between the Census land area and ' +
-      'land-plus-water area (both are in its tooltip).'
+    ? `The calculated area${kind === 'map' ? ' on the globe' : ''} ` +
+      `${OFFICIAL_COMPARISON[boundary]}.`
     : ''
   return map + official
 }

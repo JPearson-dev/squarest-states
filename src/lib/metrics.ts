@@ -1,4 +1,5 @@
 import { diagonalParts } from './geometry'
+import { METRIC_NAMES } from './metricNames'
 import { MeasureCache, type BoxSpec, type Measured, type MeasuredBox } from './measure'
 import type {
   BoxType,
@@ -303,7 +304,7 @@ export const BORDER_SCORING_PARAM: Param = {
 export const METRICS: readonly Metric[] = [
   {
     id: 'aspect-ratio',
-    name: 'Aspect ratio',
+    name: METRIC_NAMES['aspect-ratio'],
     description:
       'Ranks states by how close their bounding boxes are to equal width and height. 1 means they are exactly equal.',
     formula: String.raw`\frac{\min(\text{width}, \text{height})}{\max(\text{width}, \text{height})}`,
@@ -312,7 +313,7 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: 'bbox-fill',
-    name: 'Bounding box fill',
+    name: METRIC_NAMES['bbox-fill'],
     description:
       'Ranks states by how well they fill their bounding boxes. 100% means a state fills its box exactly.',
     formula: String.raw`\frac{\text{state area}}{\text{bounding box area}}`,
@@ -322,7 +323,7 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: 'diagonal-test',
-    name: 'Diagonal test',
+    name: METRIC_NAMES['diagonal-test'],
     description:
       'Ranks states by how close their two “diagonals” come to a square’s, which are equal, at right angles, and cross at both midpoints. The long line joins the state’s two farthest points; the short line is the longest line at right angles to it. Three parts are scored from 0 to 1: the lengths compared, and how near each line crosses the other to its own midpoint. By default they are averaged. 1 is best.',
     // The parts are defined under "Score as", with the selected option; a single part's formula
@@ -336,7 +337,7 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: 'border-vs-square',
-    name: 'Border length vs. ideal square',
+    name: METRIC_NAMES['border-vs-square'],
     description:
       'Ranks states by how close their border length is to the perimeter of a flat square with the state’s area. Very sensitive to coastline detail. Penalizes non-compactness, including spikes, wiggles, islands, and notches. This would benefit circles, more than squares, but there aren’t any states that are more compact than a square. 0 is best.',
     formula: String.raw`\frac{\lvert \text{border length} - 4\sqrt{\text{area}} \rvert}{4\sqrt{\text{area}}}`,
@@ -347,7 +348,7 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: 'bbox-border-vs-square',
-    name: 'Bounding box perimeter vs. ideal square',
+    name: METRIC_NAMES['bbox-border-vs-square'],
     description:
       'Ranks states by how close their bounding box perimeter is to the perimeter of a flat square with the state’s area. 0 is best.',
     // On the globe a box's sides aren't all as long as its width and height (a lat/long box's

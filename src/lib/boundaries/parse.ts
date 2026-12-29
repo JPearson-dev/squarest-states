@@ -4,6 +4,8 @@ import type { GeometryCollection, Topology } from 'topojson-specification'
 import { STATES } from '../states'
 import type { StateBoundary } from '../types'
 import { densify, rewindForD3, toMultiPolygon, unwrapLongitudes } from './normalize'
+import { mainlandOnly } from './mainland'
+import type { BoundarySet } from './source'
 
 interface CensusProperties {
   STUSPS: string
@@ -54,4 +56,14 @@ export function parseBoundaries(
   const missing = STATES.filter((s) => !byCode.has(s.code)).map((s) => s.code)
   if (missing.length) throw new Error(`Boundary data is missing: ${missing.join(', ')}`)
   return STATES.map((s) => byCode.get(s.code)!)
+}
+
+/** A boundary set's states from its file (`calculationPath` or `displayPath`), parsed. */
+export function parseBoundarySet(
+  set: BoundarySet,
+  topology: BoundaryTopology,
+  options: ParseOptions = {},
+): StateBoundary[] {
+  const boundaries = parseBoundaries(topology, options)
+  return set.mainland ? mainlandOnly(boundaries) : boundaries
 }

@@ -1,6 +1,6 @@
 /** Promise-based wrapper around the compute worker, for use from the UI. */
 import type { MultiPolygon } from 'geojson'
-import { BOUNDARY_SOURCE, type ComputeContext, type MetricId, type MetricResult } from '@/lib'
+import { type BoundaryId, type ComputeContext, type MetricId, type MetricResult } from '@/lib'
 import type { WorkerRequest, WorkerResponse } from './protocol'
 
 type Pending = { resolve: (r: WorkerResponse) => void; reject: (e: Error) => void }
@@ -54,12 +54,9 @@ export class ComputeClient {
       this.queued?.reject(err)
       this.queued = undefined
     }
-    // The worker's own location differs from the page's, so resolve the data URL here.
-    const dataUrl = new URL(
-      import.meta.env.BASE_URL + BOUNDARY_SOURCE.calculation.path,
-      location.href,
-    )
-    this.ready = this.send({ type: 'init', id: 0, dataUrl: dataUrl.href }).then((r) => {
+    // The worker's own location differs from the page's, so resolve the site's URL here.
+    const baseUrl = new URL(import.meta.env.BASE_URL, location.href)
+    this.ready = this.send({ type: 'init', id: 0, baseUrl: baseUrl.href }).then((r) => {
       if (r.type !== 'ready') throw new Error(`Unexpected reply: ${r.type}`)
       return { stateCount: r.stateCount, pointCount: r.pointCount, loadMs: r.loadMs }
     })
@@ -108,10 +105,10 @@ export class ComputeClient {
     return { results: r.results, computeMs: r.computeMs }
   }
 
-  /** A state's full-resolution boundary, as used for calculations. */
-  async outline(code: string): Promise<MultiPolygon> {
+  /** A state's full-resolution boundary, as used for calculations (land borders by default). */
+  async outline(code: string, boundary?: BoundaryId): Promise<MultiPolygon> {
     await this.ready
-    const r = await this.send({ type: 'outline', id: 0, code })
+    const r = await this.send({ type: 'outline', id: 0, code, boundary })
     if (r.type !== 'outline') throw new Error(`Unexpected reply: ${r.type}`)
     return r.geometry
   }

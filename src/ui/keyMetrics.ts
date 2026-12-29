@@ -4,10 +4,12 @@
  * summaries ("Box types kept but left out of summaries", "Sensitivity check") aren't used here.
  */
 import {
+  DEFAULT_BOUNDARY,
   defaultParams,
   defaultProjectionParams,
   getMetric,
   getProjection,
+  type BoundaryId,
   type MetricId,
   type ParamValues,
   type ProjectionId,
@@ -24,6 +26,8 @@ export interface KeyRanking {
   detail: string
   /** A sentence or two on what `detail` means, where it's shown (the full table's preview). */
   about?: string
+  /** The states' outlines: land borders if not given. */
+  boundary?: BoundaryId
   metricId: MetricId
   projection: ProjectionId
   /** Every option of the metric and projection, defaults filled in. */
@@ -99,9 +103,10 @@ export const KEY_RANKINGS: readonly KeyRanking[] = [
  */
 export const rankingHref = (k: KeyRanking, state?: string) =>
   routePath(
-    { page: 'rankings', metricId: k.metricId, projection: k.projection },
+    { page: 'rankings', metricId: k.metricId, projection: k.projection, boundary: k.boundary },
     import.meta.env.BASE_URL,
     writeState({
+      boundary: k.boundary ?? DEFAULT_BOUNDARY,
       metricId: k.metricId,
       projection: k.projection,
       params: k.params,

@@ -19,6 +19,7 @@ function load(k: KeyRanking): Promise<KeyRankingResults> {
   if (!p) {
     p = sharedComputeClient()
       .computeEach(k.metricId, {
+        boundary: k.boundary,
         projection: k.projection,
         projectionParams: k.projectionParams,
         params: k.params,

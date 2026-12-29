@@ -108,6 +108,15 @@ describe('areas', () => {
     expect(note).toMatch(/Census land area/)
     expect(areaNote({ details: {} }, 'ground')).toBe('')
   })
+
+  it('compares the area with the Census figures to suit the boundaries', () => {
+    const r = { details: { area: 2 }, groundArea: 2, officialArea: { land: 1, water: 1 } }
+    expect(areaNote(r, 'ground')).toBe(areaNote(r, 'ground', 'land'))
+    expect(areaNote(r, 'ground', 'land')).toMatch(/mostly not coastal or Great Lakes water/)
+    expect(areaNote(r, 'ground', 'lakes')).toMatch(/part of the Great Lakes but mostly not coastal/)
+    expect(areaNote(r, 'ground', 'water')).toMatch(/close to the Census land-plus-water area/)
+    expect(areaNote(r, 'ground', 'mainland')).toMatch(/below the Census land area/)
+  })
 })
 
 describe('diagonal test tips', () => {

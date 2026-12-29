@@ -1,17 +1,19 @@
 /**
- * Picker state <-> URL, so rankings can be linked: metric and projection in the path (see
+ * Picker state <-> URL, so rankings can be linked: metric, projection and boundaries in the path (see
  * `routes.ts`), options and the open state in the query string, all by their public names
  * (`publicNames.ts`). Unknown or invalid values fall back to defaults; defaults, and options not in
  * effect, are left out of the query to keep links short and accurate. Display preferences (units,
  * list length) aren't in the URL: they're stored per browser (see `storedFlag.ts`).
  */
 import {
+  DEFAULT_BOUNDARY,
   STATES,
   choiceValue,
   defaultParams,
   defaultProjectionParams,
   getMetric,
   getProjection,
+  type BoundaryId,
   type MetricId,
   type Param,
   type ParamContext,
@@ -21,6 +23,7 @@ import {
 import { internalValue, publicKey, publicValue } from './publicNames'
 
 export interface PickerState {
+  boundary: BoundaryId
   metricId: MetricId
   projection: ProjectionId
   params: ParamValues
@@ -30,6 +33,7 @@ export interface PickerState {
 }
 
 export const DEFAULT_STATE: Omit<PickerState, 'params' | 'projectionParams'> = {
+  boundary: DEFAULT_BOUNDARY,
   metricId: 'aspect-ratio',
   projection: 'geodesic',
 }
@@ -59,16 +63,21 @@ function writeParams(defs: Param[], ctx: ParamContext, q: URLSearchParams) {
   }
 }
 
-/** The picker state from a ranking page's URL: its query, and the metric and projection from its path. */
+/**
+ * The picker state from a ranking page's URL: its query, and the metric, projection and boundaries
+ * from its path.
+ */
 export function readState(
   q: URLSearchParams,
-  path: { metricId?: MetricId; projection?: ProjectionId } = {},
+  path: { metricId?: MetricId; projection?: ProjectionId; boundary?: BoundaryId } = {},
 ): PickerState {
+  const boundary = path.boundary ?? DEFAULT_STATE.boundary
   const metricId = path.metricId ?? DEFAULT_STATE.metricId
   const projection = path.projection ?? DEFAULT_STATE.projection
   const metric = getMetric(metricId)
   const proj = getProjection(projection)
   return {
+    boundary,
     metricId,
     projection,
     params: readParams(metric.params, defaultParams(metric), q),
@@ -77,7 +86,7 @@ export function readState(
   }
 }
 
-/** The query string for the picker state; the metric and projection go in the path. */
+/** The query string for the picker state; the metric, projection and boundaries go in the path. */
 export function writeState(s: PickerState): URLSearchParams {
   const q = new URLSearchParams()
   writeParams(getMetric(s.metricId).params, { projection: s.projection, values: s.params }, q)

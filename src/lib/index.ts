@@ -47,6 +47,12 @@ export {
 } from './display'
 export {
   BOUNDARY_SOURCE,
+  BOUNDARY_SETS,
+  DEFAULT_BOUNDARY,
+  getBoundarySet,
+  type BoundarySet,
+  mainlandOf,
+  parseBoundarySet,
   parseBoundaries,
   CALCULATION_MAX_SEGMENT_DEGREES,
   countPositions,

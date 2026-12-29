@@ -34,12 +34,13 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 ### Projections, Metrics, and Boundaries
 
 - [x] Sensitivity check (DECISIONS.md, "Sensitivity check").
-- [ ] **Boundaries** options
-  - [ ] Full extent (Ocean EEZ) (most expansive option)
-  - [ ] Full extent (Ocean)
-  - [ ] No Ocean (includes Great Lakes)
+- [x] **Boundaries** options (DECISIONS.md, "Boundary options")
+  - [x] Full extent (Ocean): Census TIGER/Line state boundaries, which run to the territorial-water limit (3 nmi; 9 nmi for TX and FL's Gulf coast) and across the Great Lakes to the Canadian border.
+  - [x] No Ocean (includes Great Lakes): derived from the same two files: land borders plus the TIGER/Line water pieces in the Great Lakes, ocean pieces dropped.
   - [x] Land borders (includes interior water. Excludes Great Lakes and oceans)
-  - [ ] Mainland only (MI keeps UP. HI keeps main islands. Most other islands removed.)
+  - [x] Mainland only: each state's largest part, with exceptions: MI keeps both peninsulas, HI its 8 main islands, NY keeps Long Island (large and populous). Other islands removed, including Kodiak and Alaska's other islands.
+  - Where: the rankings page, as a path segment (`/rankings/<metric>/<projection>/<boundary>/` or similar, with public names), not a query parameter; and the state pages' full table, with a boundary picker beside its projection picker. Key rankings stay on land borders. Drawn outlines match the chosen boundary.
+  - Ocean EEZ moved to Post Launch: no official per-state split.
   - SKIP: Remove interior lakes and waterways. We always (probably) include portions of non-great lakes on the edge of a state. And follow our data sources on where water becomes "land" interior to the state.
 - [ ] Add projections: common ellipsoids
 
@@ -55,6 +56,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Visualizer for gaps between border and box (see ideas.md)
 - [ ] Curvature Visualizer (see ideas.md)
 - [ ] Settings for the modal's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box or the curvature visualizer.
+- [ ] Boundaries option: Full extent (Ocean EEZ), the most expansive. There's no official per-state split of the federal 200 nmi zone, so it would be non-standard; could move to Ideas. Likely source to research: BOEM's OCS administrative boundaries, which extend state lines seaward for revenue sharing (check coverage and licensing).
 - [ ] Glossary: an entry per term with an anchor that hints, tips, descriptions and table headings link to; related terms linked to each other; small diagrams where words struggle; reachable from the header or an icon on tables. Terms and expectations in [draft-content.md](docs/draft-content.md), "Glossary".
 
 ## Ideas

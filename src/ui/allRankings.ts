@@ -4,6 +4,7 @@
  * left out of summaries"); see `inFullTable`.
  */
 import {
+  DEFAULT_BOUNDARY,
   METRICS,
   choiceValue,
   getMetric,
@@ -13,6 +14,7 @@ import {
   movesPole,
   optionLabel,
   paramCombinations,
+  type BoundaryId,
   type BoxType,
   type Metric,
   type MetricId,
@@ -132,12 +134,15 @@ export interface TableGroup {
 }
 
 /**
- * The table's rankings for a view, grouped by metric in the usual order, then by the first option
+ * The table's rankings for a view and boundaries (land borders by default), grouped by metric in the usual order, then by the first option
  * (usually the box type) where there are more. Each ranking's key is its ranking page URL, so it
  * matches a key ranking with the same settings. Its `label` is the metric's name, `detail` all
  * its options (empty for a metric without any), and `about` what they mean, briefly.
  */
-export function tableGroups(view: TableView): TableGroup[] {
+export function tableGroups(
+  view: TableView,
+  boundary: BoundaryId = DEFAULT_BOUNDARY,
+): TableGroup[] {
   const projectionParams = {
     ...defaultProjectionParams(getProjection(view.projection)),
     ...view.projectionParams,
@@ -150,6 +155,7 @@ export function tableGroups(view: TableView): TableGroup[] {
       const names = shownOptions(metric, ctx).map(({ o }) => optionLabel(o, ctx))
       const ranking: KeyRanking = {
         key: '',
+        ...(boundary !== DEFAULT_BOUNDARY && { boundary }),
         label: metric.name,
         detail: names.join(' · '),
         about: aboutOptions(metric, view.projection, params),

@@ -12,6 +12,7 @@ import {
   areaKind,
   getProjection,
   STATES,
+  type BoundaryId,
   type DrawOptions,
   type MetricResult,
   type ParamValues,
@@ -34,6 +35,7 @@ const initial = readState(
   new URLSearchParams(location.search),
   route.page === 'rankings' ? route : {},
 )
+const boundary = ref(initial.boundary)
 const metricId = ref(initial.metricId)
 const projection = ref(initial.projection)
 /** Display preferences: stored per browser, not in the URL (see `storedFlag.ts`). */
@@ -66,9 +68,10 @@ watch(
 )
 
 watch(
-  [metricId, projection, params, projectionParams, selectedCode],
+  [boundary, metricId, projection, params, projectionParams, selectedCode],
   () => {
     const q = writeState({
+      boundary: boundary.value,
       metricId: metricId.value,
       projection: projection.value,
       params: params.value,
@@ -76,7 +79,15 @@ watch(
       selected: selectedCode.value,
     }).toString()
     replaceUrl(
-      hrefOf({ page: 'rankings', metricId: metricId.value, projection: projection.value }, q),
+      hrefOf(
+        {
+          page: 'rankings',
+          metricId: metricId.value,
+          projection: projection.value,
+          boundary: boundary.value,
+        },
+        q,
+      ),
     )
   },
   // Immediately too, so the site's root and partial paths move to the full path.
@@ -84,8 +95,21 @@ watch(
 )
 
 const { ranked, unranked, resultProjection, resultMetric, loading, error, fullOutline } =
-  useRanking(metric, projection, projectionParams, params)
-const { outlines, error: outlineError } = useOutlines()
+  useRanking(boundary, metric, projection, projectionParams, params)
+/**
+ * Outlines for the boundaries the results came from, like the projection below: they lag the
+ * picker while a new set computes, and only those outlines match the results' boxes.
+ */
+const {
+  outlines: loadedOutlines,
+  outlinesBoundary,
+  error: outlineError,
+} = useOutlines(() => resultProjection.value?.boundary ?? boundary.value)
+const outlines = computed(() =>
+  outlinesBoundary.value === resultProjection.value?.boundary
+    ? loadedOutlines.value
+    : new Map<string, MultiPolygon>(),
+)
 
 /** Announced politely while the ranking recomputes after a change, and when it's done. */
 const rankingStatus = ref('')
@@ -147,14 +171,16 @@ const showSideTypes = useStoredFlag('sideTypes')
  * of small states (Rhode Island, Delaware) drawn at modal size, so the modal swaps to this once
  * the worker sends it, thinned to screen resolution.
  */
-const detailOutline = shallowRef<{ code: string; geometry: MultiPolygon }>()
+const detailOutline = shallowRef<{ code: string; boundary: BoundaryId; geometry: MultiPolygon }>()
 watch(
-  selectedCode,
-  (code) => {
-    if (!code || detailOutline.value?.code === code) return
-    fullOutline(code).then(
+  [selectedCode, () => resultProjection.value?.boundary],
+  ([code, b]) => {
+    if (!code || !b || (detailOutline.value?.code === code && detailOutline.value.boundary === b))
+      return
+    fullOutline(code, b).then(
       (geometry) => {
-        if (selectedCode.value === code) detailOutline.value = { code, geometry }
+        if (selectedCode.value === code && resultProjection.value?.boundary === b)
+          detailOutline.value = { code, boundary: b, geometry }
       },
       () => {}, // keep the simplified outline
     )
@@ -166,7 +192,11 @@ const DETAIL_RESOLUTION = 1500
 const selectedDrawing = computed(() => {
   const r = selected.value
   if (!r) return undefined
-  const full = detailOutline.value?.code === r.state.code ? detailOutline.value.geometry : undefined
+  const d = detailOutline.value
+  const full =
+    d?.code === r.state.code && d.boundary === resultProjection.value?.boundary
+      ? d.geometry
+      : undefined
   return full
     ? draw(
         r,
@@ -249,6 +279,7 @@ const resultProjectionInfo = computed(() =>
   <div class="layout">
     <aside>
       <ControlsPanel
+        v-model:boundary="boundary"
         v-model:metric-id="metricId"
         v-model:projection="projection"
         v-model:params="params"
@@ -342,6 +373,7 @@ const resultProjectionInfo = computed(() =>
   </div>
 
   <StateDetail
+    :boundary="resultProjection?.boundary"
     :result="selected || undefined"
     :drawing="selectedDrawing"
     :context="contextDrawing"

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+  BOUNDARY_SETS,
+  getBoundarySet,
   METRICS,
   metricFormula,
   PROJECTIONS,
+  type BoundaryId,
   type Metric,
   type MetricId,
   type ParamValues,
@@ -22,6 +25,7 @@ const props = defineProps<{
   areaSummary?: string
 }>()
 
+const boundary = defineModel<BoundaryId>('boundary', { required: true })
 const metricId = defineModel<MetricId>('metricId', { required: true })
 const projection = defineModel<ProjectionId>('projection', { required: true })
 const params = defineModel<ParamValues>('params', { required: true })
@@ -61,6 +65,14 @@ const formula = computed(() =>
       />
 
       <ParamControls v-model="params" :params="metric.params" :projection="projection" />
+
+      <label>
+        Boundaries
+        <select v-model="boundary">
+          <option v-for="b in BOUNDARY_SETS" :key="b.id" :value="b.id">{{ b.name }}</option>
+        </select>
+      </label>
+      <p class="hint">{{ getBoundarySet(boundary).description }}</p>
     </div>
 
     <!-- A display preference, not part of what's measured, so outside the box and lighter. -->

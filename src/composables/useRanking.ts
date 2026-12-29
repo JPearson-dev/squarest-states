@@ -2,6 +2,7 @@ import { ref, shallowRef, watch, type Ref } from 'vue'
 import {
   rank,
   unavailable,
+  type BoundaryId,
   type Metric,
   type ParamValues,
   type ProjectionId,
@@ -14,6 +15,7 @@ import { sharedComputeClient, type DataInfo } from '@/worker/client'
  * Results from superseded requests are discarded.
  */
 export function useRanking(
+  boundary: Ref<BoundaryId>,
   metric: Ref<Metric>,
   projection: Ref<ProjectionId>,
   projectionParams: Ref<ParamValues>,
@@ -23,8 +25,15 @@ export function useRanking(
 
   const ranked = shallowRef<RankedResult[]>([])
   const unranked = shallowRef<ReturnType<typeof unavailable>>([])
-  /** The projection the current results were computed in (lags the inputs while computing). */
-  const resultProjection = shallowRef<{ projection: ProjectionId; projectionParams: ParamValues }>()
+  /**
+   * The boundaries and projection the current results were computed with (lags the inputs while
+   * computing).
+   */
+  const resultProjection = shallowRef<{
+    boundary: BoundaryId
+    projection: ProjectionId
+    projectionParams: ParamValues
+  }>()
   /** The metric and options the current results were computed with (lag like the projection). */
   const resultMetric = shallowRef<{ metric: Metric; params: ParamValues }>()
   const dataInfo = shallowRef<DataInfo>()
@@ -38,17 +47,22 @@ export function useRanking(
   )
 
   watch(
-    [metric, projection, projectionParams, params],
-    async ([m, p, pps, ps]) => {
+    [boundary, metric, projection, projectionParams, params],
+    async ([b, m, p, pps, ps]) => {
       const request = ++latest
       loading.value = true
       try {
         // Copy params out of Vue's reactive proxy: proxies can't be posted to a worker.
         const projectionParams = { ...pps }
         const params = { ...ps }
-        const { results } = await client.compute(m.id, { projection: p, projectionParams, params })
+        const { results } = await client.compute(m.id, {
+          boundary: b,
+          projection: p,
+          projectionParams,
+          params,
+        })
         if (request !== latest) return
-        resultProjection.value = { projection: p, projectionParams }
+        resultProjection.value = { boundary: b, projection: p, projectionParams }
         resultMetric.value = { metric: m, params }
         ranked.value = rank(results, m.higherIsBetter)
         unranked.value = unavailable(results)
@@ -64,7 +78,7 @@ export function useRanking(
   )
 
   /** A state's full-resolution boundary from the worker, for the detail view. */
-  const fullOutline = (code: string) => client.outline(code)
+  const fullOutline = (code: string, b: BoundaryId) => client.outline(code, b)
 
   return { ranked, unranked, resultProjection, resultMetric, dataInfo, loading, error, fullOutline }
 }

@@ -1,15 +1,24 @@
 <script setup lang="ts">
 /**
- * Every ranking for one projection (see `tableGroups`), under headings for the metric and, where
- * there's more than one option, the first, with the state's rank
- * and score in each. Each row links to the state's details in that ranking. Beside the table, on
+ * Every ranking for one projection and set of boundaries (see `tableGroups`), under headings for
+ * the metric and, where there's more than one option, the first, with the state's rank and score in
+ * each. Each row links to the state's details in that ranking. Beside the table, on
  * screens wide enough and with hover, the row under the pointer or focused is previewed like a
  * "Metrics visualized" card; it stays on the last row so the pointer can move into it. Touch
  * screens get the links alone: the details they lead to show the drawing.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type { MultiPolygon } from 'geojson'
-import type { Metric, State } from '@/lib'
+import {
+  BOUNDARY_SETS,
+  DEFAULT_BOUNDARY,
+  getBoundarySet,
+  type BoundaryId,
+  type Metric,
+  type State,
+} from '@/lib'
+import { useOutlines } from '@/composables/useOutlines'
+import { sharedComputeClient } from '@/worker/client'
 import { followLink } from '@/composables/useRoute'
 import { useRankingResults } from '@/composables/useKeyRankings'
 import {
@@ -26,6 +35,7 @@ import RankingSample from './RankingSample.vue'
 
 const props = defineProps<{
   state: State
+  /** Land-border outlines and the state's full land border, as the page has them already. */
   outlines: ReadonlyMap<string, MultiPolygon>
   fullOutline?: MultiPolygon
   units: Units
@@ -33,7 +43,12 @@ const props = defineProps<{
 
 const viewId = useStoredChoice('state-table-projection', TABLE_VIEW_IDS, 'geodesic')
 const view = computed(() => TABLE_VIEWS.find((v) => v.id === viewId.value) ?? TABLE_VIEWS[0]!)
-const groups = computed(() => tableGroups(view.value))
+const boundary = useStoredChoice<BoundaryId>(
+  'state-table-boundary',
+  BOUNDARY_SETS.map((b) => b.id),
+  DEFAULT_BOUNDARY,
+)
+const groups = computed(() => tableGroups(view.value, boundary.value))
 const rankings = computed(() => tableRankings(groups.value))
 const { results, errors } = useRankingResults(() => rankings.value)
 
@@ -68,12 +83,50 @@ const loading = computed(() =>
 
 /** The previewed row's key; the first row until another is pointed at or focused. */
 const active = ref<string>()
-watch(viewId, () => (active.value = undefined))
-/** The previewed ranking, with the projection added to its options, as the card doesn't say. */
+watch([viewId, boundary], () => (active.value = undefined))
+/**
+ * The previewed ranking, with the projection (and boundaries, unless land borders) added to its
+ * options, as the card doesn't say.
+ */
 const preview = computed(() => {
   const k = rankings.value.find((k) => k.key === active.value) ?? rankings.value[0]
-  return k && { ...k, detail: [k.detail, view.value.label].filter(Boolean).join(' · ') }
+  const boundaries = boundary.value === DEFAULT_BOUNDARY ? '' : getBoundarySet(boundary.value).name
+  return k && { ...k, detail: [k.detail, view.value.label, boundaries].filter(Boolean).join(' · ') }
 })
+
+/** Outlines for the preview, in the table's boundaries: the page's own for land borders. */
+const { outlines: setOutlines, outlinesBoundary } = useOutlines(() => boundary.value)
+const previewOutlines = computed(() =>
+  boundary.value === DEFAULT_BOUNDARY
+    ? props.outlines
+    : outlinesBoundary.value === boundary.value
+      ? setOutlines.value
+      : new Map<string, MultiPolygon>(),
+)
+/** The state's full boundary in the table's boundaries, for the preview's large drawing. */
+const setFullOutline = shallowRef<{ boundary: BoundaryId; geometry: MultiPolygon }>()
+watch(
+  boundary,
+  (b) => {
+    if (b === DEFAULT_BOUNDARY || setFullOutline.value?.boundary === b) return
+    sharedComputeClient()
+      .outline(props.state.code, b)
+      .then(
+        (geometry) => {
+          if (boundary.value === b) setFullOutline.value = { boundary: b, geometry }
+        },
+        () => {}, // keep the simplified outline
+      )
+  },
+  { immediate: true },
+)
+const previewFullOutline = computed(() =>
+  boundary.value === DEFAULT_BOUNDARY
+    ? props.fullOutline
+    : setFullOutline.value?.boundary === boundary.value
+      ? setFullOutline.value.geometry
+      : undefined,
+)
 </script>
 
 <template>
@@ -82,12 +135,20 @@ const preview = computed(() => {
       <div class="main">
         <div class="head">
           <h3>All rankings</h3>
-          <label>
-            Projection
-            <select v-model="viewId">
-              <option v-for="v in TABLE_VIEWS" :key="v.id" :value="v.id">{{ v.label }}</option>
-            </select>
-          </label>
+          <div class="pickers">
+            <label>
+              Projection
+              <select v-model="viewId">
+                <option v-for="v in TABLE_VIEWS" :key="v.id" :value="v.id">{{ v.label }}</option>
+              </select>
+            </label>
+            <label>
+              Boundaries
+              <select v-model="boundary">
+                <option v-for="b in BOUNDARY_SETS" :key="b.id" :value="b.id">{{ b.name }}</option>
+              </select>
+            </label>
+          </div>
         </div>
         <table>
           <caption class="visually-hidden">
@@ -96,6 +157,10 @@ const preview = computed(() => {
             }}'s place in every ranking, measured with
             {{
               view.label
+            }}
+            and
+            {{
+              getBoundarySet(boundary).name.toLowerCase()
             }}
           </caption>
           <thead>
@@ -154,8 +219,8 @@ const preview = computed(() => {
           :state="state"
           :results="results.get(preview.key)"
           :error="errors.get(preview.key)"
-          :outlines="outlines"
-          :full-outline="fullOutline"
+          :outlines="previewOutlines"
+          :full-outline="previewFullOutline"
           :units="units"
         />
       </aside>
@@ -177,6 +242,11 @@ const preview = computed(() => {
 }
 h3 {
   margin: 0;
+}
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 label {
   font-size: 0.9em;

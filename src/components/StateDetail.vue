@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import type {
+  BoundaryId,
   ContextDrawing,
   Metric,
   MetricResult,
@@ -14,6 +15,8 @@ import StateView from './StateView.vue'
 import UnitsToggle from './UnitsToggle.vue'
 
 const props = defineProps<{
+  /** The boundaries the result was measured with: land borders if not given. */
+  boundary?: BoundaryId
   result?: MetricResult & { rank?: number }
   drawing?: StateDrawing
   /** The state on a national map, beside its quantities. */
@@ -199,6 +202,7 @@ function onClose() {
         </div>
       </header>
       <StateView
+        :boundary="boundary"
         :result="result"
         :drawing="drawing"
         :context="context"

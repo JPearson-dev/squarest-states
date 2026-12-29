@@ -91,7 +91,12 @@ export interface Metric {
   params: Param[]
 }
 
+/** Which outline each state has; see `BOUNDARY_SETS`. */
+export type BoundaryId = 'water' | 'lakes' | 'land' | 'mainland'
+
 export interface ComputeContext {
+  /** The states' outlines; land borders if not given. */
+  boundary?: BoundaryId
   projection: ProjectionId
   /** Options for the projection (see `Projection.params`). */
   projectionParams: ParamValues

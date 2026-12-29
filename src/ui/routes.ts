@@ -8,20 +8,29 @@ import {
   getProjection,
   stateBySlug,
   stateSlug,
+  getBoundarySet,
+  type BoundaryId,
   type MetricId,
   type ProjectionId,
   type State,
 } from '@/lib'
-import { METRIC_SLUGS, PROJECTION_SLUGS, metricBySlug, projectionBySlug } from './publicNames'
+import {
+  BOUNDARY_SLUGS,
+  METRIC_SLUGS,
+  PROJECTION_SLUGS,
+  boundaryBySlug,
+  metricBySlug,
+  projectionBySlug,
+} from './publicNames'
 import { DEFAULT_STATE } from './urlState'
 
 /**
- * The ranking page is at `rankings/<metric>/<projection>/`, by public names. Without them (the
- * site's root, `rankings/`, or a metric alone), the page fills in the defaults and moves to its
- * full path.
+ * The ranking page is at `rankings/<metric>/<projection>/<boundaries>/`, by public names. Without
+ * them all (the site's root, `rankings/`, or the first parts only), the page fills in the defaults
+ * and moves to its full path.
  */
 export type Route =
-  | { page: 'rankings'; metricId?: MetricId; projection?: ProjectionId }
+  | { page: 'rankings'; metricId?: MetricId; projection?: ProjectionId; boundary?: BoundaryId }
   | { page: 'states' }
   | { page: 'state'; state: State }
   | { page: 'not-found' }
@@ -42,27 +51,34 @@ export function parseRoute(pathname: string, base: string): Route {
   return state ? { page: 'state', state } : { page: 'not-found' }
 }
 
-function rankingsRoute([m, p, ...rest]: string[]): Route {
+function rankingsRoute([m, p, b, ...rest]: string[]): Route {
   const metricId = m === undefined ? undefined : metricBySlug(m)
   const projection = p === undefined ? undefined : projectionBySlug(p)
-  if (rest.length || (m !== undefined && !metricId) || (p !== undefined && !projection))
+  const boundary = b === undefined ? undefined : boundaryBySlug(b)
+  if (
+    rest.length ||
+    (m !== undefined && !metricId) ||
+    (p !== undefined && !projection) ||
+    (b !== undefined && !boundary)
+  )
     return { page: 'not-found' }
   return {
     page: 'rankings',
     ...(metricId && { metricId }),
     ...(projection && { projection }),
+    ...(boundary && { boundary }),
   }
 }
 
 /**
  * The path of a page under `base`, with a query string if given. The ranking page's always has its
- * metric and projection, defaults filling in for any not given.
+ * metric, projection and boundaries, defaults filling in for any not given.
  */
 export function routePath(route: Exclude<Route, { page: 'not-found' }>, base: string, query = '') {
   const root = base.endsWith('/') ? base : `${base}/`
   const path =
     route.page === 'rankings'
-      ? `${root}rankings/${METRIC_SLUGS[route.metricId ?? DEFAULT_STATE.metricId]}/${PROJECTION_SLUGS[route.projection ?? DEFAULT_STATE.projection]}/`
+      ? `${root}rankings/${METRIC_SLUGS[route.metricId ?? DEFAULT_STATE.metricId]}/${PROJECTION_SLUGS[route.projection ?? DEFAULT_STATE.projection]}/${BOUNDARY_SLUGS[route.boundary ?? DEFAULT_STATE.boundary]}/`
       : route.page === 'states'
         ? `${root}states/`
         : `${root}states/${stateSlug(route.state)}/`
@@ -76,10 +92,19 @@ export function routeTitle(route: Route): string {
   if (route.page === 'state') return `${route.state.name} · ${site}`
   if (route.page === 'not-found') return `Page not found · ${site}`
   if (route.metricId && route.projection)
-    return rankingsTitle(getMetric(route.metricId).name, getProjection(route.projection).name)
+    return rankingsTitle(
+      getMetric(route.metricId).name,
+      getProjection(route.projection).name,
+      route.boundary && route.boundary !== DEFAULT_STATE.boundary
+        ? getBoundarySet(route.boundary).name
+        : undefined,
+    )
   return site
 }
 
-/** A ranking page's title, from its metric's and projection's names. */
-export const rankingsTitle = (metric: string, projection: string) =>
-  `${metric} · ${projection} · Squarest States`
+/**
+ * A ranking page's title, from its metric's, projection's and boundaries' names; the boundaries
+ * only when they aren't the default.
+ */
+export const rankingsTitle = (metric: string, projection: string, boundaries?: string) =>
+  [metric, projection, boundaries, 'Squarest States'].filter(Boolean).join(' · ')

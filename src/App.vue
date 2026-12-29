@@ -65,7 +65,13 @@ const licensesUrl = import.meta.env.BASE_URL + 'third-party-licenses.txt'
     Boundaries: {{ BOUNDARY_SOURCE.name }}, {{ BOUNDARY_SOURCE.year }}, at
     {{ BOUNDARY_SOURCE.calculation.scale }} scale (detail ≈
     {{ BOUNDARY_SOURCE.calculation.detailMeters }} m, land border clipped at the coastline); list
-    outlines {{ BOUNDARY_SOURCE.display.description }}.
+    outlines {{ BOUNDARY_SOURCE.display.description }}. Boundaries with water add each state's water
+    from the {{ BOUNDARY_SOURCE.water.name }} (<a
+      :href="BOUNDARY_SOURCE.water.url"
+      target="_blank"
+      rel="noopener"
+      >source</a
+    >).
     <template v-if="dataInfo">
       {{ dataInfo.pointCount.toLocaleString() }} boundary points, loaded in
       {{ Math.round(dataInfo.loadMs) }} ms.
