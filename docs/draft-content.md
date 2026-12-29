@@ -57,10 +57,69 @@ Details from docs/wikipedia.md that don't change Ohio's numbers but show how the
 
 Context: Some of these might already have hints on them in some places. A glossary can have longer definitions and better place relations between terms. The goal is to be brief but adequately thorough.
 
-- Meridian
-- Parallel
-- Great circle
-- [opposite of great circle]
+What it would do (a later task, not for launch; see TODO.md):
+
+- One entry per term, with an anchor, so hints, hover tips, metric descriptions and table headings can link to it. This would not necessarily replace hover tips, but aggregate terms where they can be reviewed, benefitting someone wanting to see them all at once or relative to each other. Entries link to related terms ("see also", "contrast with"), so the relations live in one place rather than in each hint.
+- Grouped by topic (below), with an alphabetical index if the list gets long.
+- Small diagrams where words struggle: great vs. small circle, the box types, spherical excess, the diagonal test's lines.
+- Says where the site's usage is narrower or looser than the usual one (e.g. "square" on a sphere, "projection" covering the sphere).
+- Reachable from the header or an icon on tables; reuses the existing hover-tip text as the short form of each definition, so the two don't drift.
+
+Terms marked (tip) already have a hover-tip definition (`src/ui/sideLegend.ts`); (hint) are described in an option's hint; (desc) in a metric or projection description.
+
+### On the globe
+
 - Latitude
 - Longitude
+- Meridian (tip)
+- Parallel (tip)
+- Equator
+- Pole; moved pole (boxes drawn around a pole other than the real one) (hint)
+- Antimeridian (why Alaska's Aleutians are shifted)
+- Great circle
+- Small circle (the opposite of a great circle; every parallel but the equator is one)
+- Geodesic (tip): the shortest path; a great-circle arc on a sphere, but not on an ellipsoid
+- Rhumb line (tip): constant compass bearing; straight on Mercator
+- Sphere; ellipsoid (once added)
+- Centroid (used to center the local projection and the moved pole)
+- Graticule (the latitude and longitude lines drawn on maps)
+
+### Maps and projections
+
 - Projection (maybe both for cartography and some math; might cover usage of projection to mean a sphere or ellipsoid)
+- Equal-area
+- Conformal
+- Distortion; map length and map area vs. ground length and area (the [map symbol] values)
+- Standard parallel (hint)
+- Each projection by name (desc): Albers equal-area conic; Lambert azimuthal equal-area (local); Mercator; equirectangular (plate carrée); Albers USA (the state picker only, never for rankings)
+
+### Boxes
+
+- Bounding box
+- Latitude and longitude box (hint)
+- Spherical rectangle (hint); spherical parallelogram (hint); spherical isosceles trapezoid (hint); Saccheri quadrilateral (hint)
+- Line of symmetry
+- Spherical excess (why great-circle boxes have angles over 90°)
+- Orientation: aligned to the map; any angle (smallest area) (hint)
+- Square, on a sphere (no shape has four equal sides and four equal angles; what "square" means for each box) (hint)
+- Box proportions: rectangle or square
+- Widest at one latitude; tallest at one longitude; band (hint)
+
+### Metrics and results
+
+- Aspect ratio (desc)
+- Fill (desc)
+- Diagonal test (desc): long line, short line, crossing parts, average
+- Border length; ideal square (the square with the state's area) (desc)
+- Box perimeter (desc)
+- Compactness (what border length measures, and why circles would win)
+- Score; rank; ties (the extra digit on hover)
+- Sensitive to outline detail (the hint warnings)
+
+### Data
+
+- Boundary data: Census cartographic boundary files; scale (1:500k, 1:5m, 1:20m)
+- Simplified outline (drawing only, not calculations)
+- Parts (islands, peninsulas; all kept)
+- Land and water (clipped at the coastline, but most inland water and some bays included; Great Lakes excluded)
+- Coastline paradox (why border length depends so much on detail)

@@ -54,6 +54,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Visualizer for gaps between border and box (see ideas.md)
 - [ ] Curvature Visualizer (see ideas.md)
 - [ ] Settings for the modal's national map (a dropdown or gear menu), e.g. a different projection with the same bounding box or the curvature visualizer.
+- [ ] Glossary: an entry per term with an anchor that hints, tips, descriptions and table headings link to; related terms linked to each other; small diagrams where words struggle; reachable from the header or an icon on tables. Terms and expectations in [draft-content.md](docs/draft-content.md), "Glossary".
 
 ## Ideas
 
@@ -65,13 +66,10 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Consider showing lines (for relevant metrics like the diagonal test, widest, and widest,tallest) in the modal's minimap.
 - [ ] Make a dedicated Data sources page
 - [ ] Move Data sources and Third-party licenses into a proper footer
-- [ ] Glossary
-  - Maybe add as a page in the header or make accessible with an icon on certain tables. See [draft-content.md](docs/draft-content.md).
 
 ### Pages and Views
 
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
-- [ ] A table with many rankings.
 - [ ] Additional curated analyses.
   - Same exclusions as the per-state view.
 
