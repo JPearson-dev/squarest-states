@@ -70,6 +70,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 ### Pages and Views
 
 - [ ] Side-by-side ranking comparison, with up/down arrows against a secondary metric.
+- [ ] List states by how many metrics they are ranked "well" by. Sort of like a medal table. But with columns like "1st", "Top 5", "Top 10", "Top 25", and "Bottom 10" containing counts. This would effectively be a "sensitivity to definition" summary, but some definitions themselves have sensitivity to small adjustments including search quality.
 - [ ] Additional curated analyses.
   - Same exclusions as the per-state view.
 
