@@ -26,7 +26,7 @@ export interface KeyRanking {
   detail: string
   /** A sentence or two on what `detail` means, where it's shown (the full table's preview). */
   about?: string
-  /** The states' outlines: land borders if not given. */
+  /** The states' outlines: land territory if not given. */
   boundary?: BoundaryId
   metricId: MetricId
   projection: ProjectionId

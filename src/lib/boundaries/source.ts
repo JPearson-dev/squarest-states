@@ -35,32 +35,32 @@ export interface BoundarySet {
 }
 
 /**
- * The outlines states can be measured with, from the most water to the least. Land borders are the
+ * The outlines states can be measured with, from the most water to the least. Land territory is the
  * default. The water sets add each state's water out to its TIGER/Line boundary, with the land
  * file's coastline; built by scripts/build-boundaries.mjs.
  */
 export const BOUNDARY_SETS: readonly BoundarySet[] = [
   {
     id: 'water',
-    name: 'Land and state waters',
+    name: 'Full state territory',
     description:
-      "Out to the state's full boundary: the sea out to 3 nautical miles (9 for Texas and Florida's Gulf coast), and its part of the Great Lakes, to the Canadian border.",
+      "Out to the state's full boundary: the ocean out to 3 nautical miles from the coast (9 off Texas and Florida's Gulf coast), and its part of the Great Lakes, to the Canadian border.",
     calculationPath: 'data/states-water-500k.topo.json',
     displayPath: 'data/states-water-display.topo.json',
   },
   {
     id: 'lakes',
-    name: 'Land and Great Lakes',
+    name: 'No oceans',
     description:
-      "Land borders plus the state's part of the Great Lakes, to the Canadian border. No sea.",
+      "Full state territory without the ocean: land territory plus the state's part of the Great Lakes, to the Canadian border.",
     calculationPath: 'data/states-lakes-500k.topo.json',
     displayPath: 'data/states-lakes-display.topo.json',
   },
   {
     id: 'land',
-    name: 'Land borders',
+    name: 'Land territory',
     description:
-      'Clipped at the coastline, sea and Great Lakes left out. Lakes, rivers and some bays inside the coastline are included.',
+      "The Census Bureau's outline, clipped at the coastline, so the ocean and Great Lakes are left out. Its choices of which lakes, rivers and bays count as inside the coastline are kept.",
     calculationPath: BOUNDARY_SOURCE.calculation.path,
     displayPath: BOUNDARY_SOURCE.display.path,
   },
@@ -68,7 +68,7 @@ export const BOUNDARY_SETS: readonly BoundarySet[] = [
     id: 'mainland',
     name: 'Mainland only',
     description:
-      "Land borders, keeping only each state's largest piece of land, so islands are left out. Michigan keeps both peninsulas and Hawaii its eight main islands.",
+      "Land territory, keeping only each state's largest piece of land, so islands are left out. Michigan keeps both peninsulas and Hawaii its eight main islands.",
     calculationPath: BOUNDARY_SOURCE.calculation.path,
     displayPath: BOUNDARY_SOURCE.display.path,
     mainland: true,

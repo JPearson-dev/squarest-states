@@ -8,6 +8,7 @@ import {
   formatLength,
   formatScore,
   summarize,
+  summaryMapLegend,
 } from '../format'
 import { METRICS } from '@/lib'
 
@@ -106,5 +107,28 @@ describe('formatScore', () => {
 
   it('uses a percent for fill only', () => {
     expect(METRICS.filter((m) => m.percent).map((m) => m.id)).toEqual(['bbox-fill'])
+  })
+})
+
+describe('summaryMapLegend', () => {
+  const box = { boxWidth: 1, boxHeight: 2, area: 3 }
+  it('names just the marked quantities', () => {
+    expect(summaryMapLegend(box, new Set(['boxWidth', 'boxHeight', 'area']))).toBe(
+      'Box width, box height and area are measured on this flat map, not on the globe.',
+    )
+    expect(summaryMapLegend(box, new Set(['boxWidth']))).toBe(
+      'Box width is measured on this flat map, not on the globe.',
+    )
+    expect(
+      summaryMapLegend({ longLine: 1, shortLine: 1 }, new Set(['longLine', 'shortLine'])),
+    ).toBe('Line lengths are measured on this flat map, not on the globe.')
+    expect(summaryMapLegend({ perimeter: 1, area: 2 }, new Set(['perimeter', 'area']))).toBe(
+      'Border length and area are measured on this flat map, not on the globe.',
+    )
+  })
+
+  it('is empty when nothing shown is marked', () => {
+    expect(summaryMapLegend(box, new Set())).toBe('')
+    expect(summaryMapLegend({ area: 1 }, new Set(['boxWidth']))).toBe('')
   })
 })

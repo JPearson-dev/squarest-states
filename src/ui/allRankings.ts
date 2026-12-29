@@ -134,10 +134,11 @@ export interface TableGroup {
 }
 
 /**
- * The table's rankings for a view and boundaries (land borders by default), grouped by metric in the usual order, then by the first option
- * (usually the box type) where there are more. Each ranking's key is its ranking page URL, so it
- * matches a key ranking with the same settings. Its `label` is the metric's name, `detail` all
- * its options (empty for a metric without any), and `about` what they mean, briefly.
+ * The table's rankings for a view and boundaries (land territory by default), grouped by metric in
+ * the usual order, then by the first option (usually the box type) where there are more. Each
+ * ranking's key is its ranking page URL, so it matches a key ranking with the same settings. Its
+ * `label` is the metric's name, `detail` all its options (empty for a metric without any), and
+ * `about` what they mean, briefly.
  */
 export function tableGroups(
   view: TableView,

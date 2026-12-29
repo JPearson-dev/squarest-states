@@ -7,7 +7,7 @@
  * changing the year, resolution, fields or quantization below, and record why in DECISIONS.md.
  *
  * Three boundary sets (see `BOUNDARY_SETS` in `src/lib/boundaries/source.ts`; "mainland only" is
- * derived from the land borders in the app):
+ * derived from the land territory in the app):
  * - land: the cartographic boundary file, clipped at the coastline.
  * - water: land plus each state's water out to its TIGER/Line boundary: the territorial sea (3 nmi;
  *   9 nmi for Texas and Florida's Gulf coast) and its part of the Great Lakes.

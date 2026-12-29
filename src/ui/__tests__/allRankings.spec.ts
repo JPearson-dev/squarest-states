@@ -109,10 +109,10 @@ describe('tableGroups', () => {
     ).toBe(false)
   })
 
-  it('gives each boundary set its own rankings, land borders matching the key rankings', () => {
+  it('gives each boundary set its own rankings, land territory matching the key rankings', () => {
     const land = all('geodesic').map((k) => k.key)
     const lakes = tableRankings(tableGroups(view('geodesic'), 'lakes'))
-    expect(lakes.every((k) => k.boundary === 'lakes' && k.key.includes('/great-lakes/'))).toBe(true)
+    expect(lakes.every((k) => k.boundary === 'lakes' && k.key.includes('/no-oceans/'))).toBe(true)
     expect(lakes.some((k) => land.includes(k.key))).toBe(false)
     expect(tableRankings(tableGroups(view('geodesic'), 'land')).map((k) => k.key)).toEqual(land)
   })

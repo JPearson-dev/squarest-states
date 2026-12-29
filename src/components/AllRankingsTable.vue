@@ -85,7 +85,7 @@ const loading = computed(() =>
 const active = ref<string>()
 watch([viewId, boundary], () => (active.value = undefined))
 /**
- * The previewed ranking, with the projection (and boundaries, unless land borders) added to its
+ * The previewed ranking, with the projection (and boundaries, unless land territory) added to its
  * options, as the card doesn't say.
  */
 const preview = computed(() => {
@@ -94,7 +94,7 @@ const preview = computed(() => {
   return k && { ...k, detail: [k.detail, view.value.label, boundaries].filter(Boolean).join(' · ') }
 })
 
-/** Outlines for the preview, in the table's boundaries: the page's own for land borders. */
+/** Outlines for the preview, in the table's boundaries: the page's own for land territory. */
 const { outlines: setOutlines, outlinesBoundary } = useOutlines(() => boundary.value)
 const previewOutlines = computed(() =>
   boundary.value === DEFAULT_BOUNDARY

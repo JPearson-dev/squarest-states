@@ -95,7 +95,7 @@ export interface Metric {
 export type BoundaryId = 'water' | 'lakes' | 'land' | 'mainland'
 
 export interface ComputeContext {
-  /** The states' outlines; land borders if not given. */
+  /** The states' outlines; land territory if not given. */
   boundary?: BoundaryId
   projection: ProjectionId
   /** Options for the projection (see `Projection.params`). */

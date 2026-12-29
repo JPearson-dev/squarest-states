@@ -39,7 +39,7 @@ function load(id: BoundaryId): Promise<Map<string, MultiPolygon>> {
 }
 
 /**
- * The small simplified outlines of a boundary set (land borders by default), parsed on the main
+ * The small simplified outlines of a boundary set (land territory by default), parsed on the main
  * thread for drawing; shared by every page and fetched once per set. When `boundary` changes, the
  * previous set's outlines stay until the new ones arrive. Failure is non-fatal: rankings still
  * work, just without outlines (`error` says why). Nothing is set if the caller's scope ends first.

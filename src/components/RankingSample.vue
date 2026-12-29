@@ -11,7 +11,9 @@ import { drawState, getMetric, type RankedResult, type State, type StateDrawing 
 import { followLink } from '@/composables/useRoute'
 import type { KeyRankingResults } from '@/composables/useKeyRankings'
 import { rankingHref, sampleRows, type KeyRanking } from '@/ui/keyMetrics'
-import { summaryParts, type Units } from '@/ui/format'
+import { summaryMapLegend, summaryParts, type Units } from '@/ui/format'
+import { mapValuesOf } from '@/ui/areaNote'
+import MapMark from './MapMark.vue'
 import ScoreValue from './ScoreValue.vue'
 import StateOutline from './StateOutline.vue'
 
@@ -71,6 +73,15 @@ const ownDrawing = computed(() => {
   if (!r) return undefined
   return props.fullOutline ? draw(r, LARGE_RESOLUTION, props.fullOutline) : draw(r)
 })
+/** The state's quantities measured on the flat map, marked in its summary (see `mapValuesOf`). */
+const ownMapValues = computed(() =>
+  ownResult.value
+    ? mapValuesOf(ownResult.value, props.ranking.projection, props.ranking.projectionParams)
+    : new Set<never>(),
+)
+const mapLegend = computed(() =>
+  ownResult.value ? summaryMapLegend(ownResult.value.details, ownMapValues.value) : '',
+)
 const metric = computed(() => getMetric(props.ranking.metricId))
 const fullRanking = computed(() => rankingHref(props.ranking))
 /** A state's details in the full ranking. */
@@ -115,9 +126,9 @@ const hotHandlers = (code: string) => ({
           />
         </span>
         <span class="summary">
-          <template v-for="(p, i) in summaryParts(ownResult.details, units)" :key="i"
-            ><template v-if="i"> · </template>{{ p.text }}</template
-          >
+          <template v-for="(p, i) in summaryParts(ownResult.details, units, ownMapValues)" :key="i"
+            ><template v-if="i"> · </template>{{ p.text }}<MapMark v-if="p.map"
+          /></template>
         </span>
       </a>
       <p v-else-if="reason" class="notice">Not ranked: {{ reason }}</p>
@@ -166,6 +177,7 @@ const hotHandlers = (code: string) => ({
           </li>
         </template>
       </ol>
+      <p v-if="mapLegend" class="legend"><MapMark bare /> {{ mapLegend }}</p>
     </template>
   </section>
 </template>
@@ -271,6 +283,11 @@ h3 small {
   .chevron {
     display: block;
   }
+}
+.legend {
+  margin: 0.5rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.8em;
 }
 .notice {
   color: var(--color-text-muted);

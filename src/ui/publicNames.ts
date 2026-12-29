@@ -25,8 +25,8 @@ export const PROJECTION_SLUGS: Record<ProjectionId, string> = {
 }
 
 export const BOUNDARY_SLUGS: Record<BoundaryId, string> = {
-  water: 'state-waters',
-  lakes: 'great-lakes',
+  water: 'full-territory',
+  lakes: 'no-oceans',
   land: 'land',
   mainland: 'mainland',
 }

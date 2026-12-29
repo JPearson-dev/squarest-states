@@ -105,7 +105,7 @@ export class ComputeClient {
     return { results: r.results, computeMs: r.computeMs }
   }
 
-  /** A state's full-resolution boundary, as used for calculations (land borders by default). */
+  /** A state's full-resolution boundary, as used for calculations (land territory by default). */
   async outline(code: string, boundary?: BoundaryId): Promise<MultiPolygon> {
     await this.ready
     const r = await this.send({ type: 'outline', id: 0, code, boundary })

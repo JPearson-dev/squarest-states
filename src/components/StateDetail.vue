@@ -15,7 +15,7 @@ import StateView from './StateView.vue'
 import UnitsToggle from './UnitsToggle.vue'
 
 const props = defineProps<{
-  /** The boundaries the result was measured with: land borders if not given. */
+  /** The boundaries the result was measured with: land territory if not given. */
   boundary?: BoundaryId
   result?: MetricResult & { rank?: number }
   drawing?: StateDrawing

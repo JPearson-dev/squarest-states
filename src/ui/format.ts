@@ -88,6 +88,28 @@ export function summaryParts(
   return parts
 }
 
+/**
+ * A legend for `summaryParts`' map marks, naming just the marked quantities: "Box width, box
+ * height and area are measured on this flat map, not on the globe." Empty if none are marked.
+ */
+export function summaryMapLegend(d: ResultDetails, map = NONE): string {
+  const names: string[] = []
+  if (d.boxWidth !== undefined && d.boxHeight !== undefined) {
+    if (map.has('boxWidth')) names.push('box width')
+    if (map.has('boxHeight')) names.push('box height')
+  } else if (d.longLine !== undefined && d.shortLine !== undefined) {
+    if (map.has('longLine') || map.has('shortLine')) names.push('line lengths')
+  } else if (d.perimeter !== undefined && map.has('perimeter')) names.push('border length')
+  if (d.area !== undefined && map.has('area')) names.push('area')
+  if (!names.length) return ''
+  const list =
+    names.length === 1
+      ? names[0]!
+      : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  const plural = names.length > 1 || names[0] === 'line lengths'
+  return `${list[0]!.toUpperCase()}${list.slice(1)} ${plural ? 'are' : 'is'} measured on this flat map, not on the globe.`
+}
+
 /** `summaryParts` as text, with map values marked "(map)". */
 export function summarize(d: ResultDetails, units: Units, map = NONE): string {
   return summaryParts(d, units, map)
