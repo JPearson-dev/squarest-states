@@ -65,6 +65,8 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 - [ ] Consider showing lines (for relevant metrics like the diagonal test, widest, and widest,tallest) in the modal's minimap.
 - [ ] Make a dedicated Data sources page
 - [ ] Move Data sources and Third-party licenses into a proper footer
+- [ ] Glossary
+  - Maybe add as a page in the header or make accessible with an icon on certain tables. See [draft-content.md](docs/draft-content.md).
 
 ### Pages and Views
 

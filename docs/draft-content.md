@@ -52,3 +52,15 @@ Details from docs/wikipedia.md that don't change Ohio's numbers but show how the
   - Compared with measured north–south and east–west extents, the median difference is 9% [TODO: link to the methodology page, once it exists].
 - **2026: NETSTATE goes offline.** Last archived 2026-05-16; its pages returned errors by 2026-12-01.
 - [TODO: a proposal on Wikipedia, if made (docs/wikipedia.md, "Proposing an Update")]
+
+## Glossary
+
+Context: Some of these might already have hints on them in some places. A glossary can have longer definitions and better place relations between terms. The goal is to be brief but adequately thorough.
+
+- Meridian
+- Parallel
+- Great circle
+- [opposite of great circle]
+- Latitude
+- Longitude
+- Projection (maybe both for cartography and some math; might cover usage of projection to mean a sphere or ellipsoid)
