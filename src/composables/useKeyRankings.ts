@@ -1,6 +1,6 @@
-import { onScopeDispose, shallowRef } from 'vue'
+import { onScopeDispose, shallowRef, watch } from 'vue'
 import { getMetric, rank, unavailable, type RankedResult } from '@/lib'
-import { KEY_RANKINGS, type KeyRanking } from '@/ui/keyMetrics'
+import { KEY_RANKINGS, rankingQuery, type KeyRanking } from '@/ui/keyMetrics'
 import { sharedComputeClient } from '@/worker/client'
 
 export interface KeyRankingResults {
@@ -8,10 +8,14 @@ export interface KeyRankingResults {
   unranked: ReturnType<typeof unavailable>
 }
 
-/** Each key ranking's results, computed once per page load and shared by every state's page. */
+/**
+ * Each ranking's results, computed once per page load and shared by every state's page. Keyed by
+ * the ranking page query, so a key ranking and a table row with the same settings share one.
+ */
 const computed = new Map<string, Promise<KeyRankingResults>>()
 function load(k: KeyRanking): Promise<KeyRankingResults> {
-  let p = computed.get(k.key)
+  const id = rankingQuery(k)
+  let p = computed.get(id)
   if (!p) {
     p = sharedComputeClient()
       .computeEach(k.metricId, {
@@ -23,33 +27,54 @@ function load(k: KeyRanking): Promise<KeyRankingResults> {
         ranked: rank(results, getMetric(k.metricId).higherIsBetter),
         unranked: unavailable(results),
       }))
-    computed.set(k.key, p)
-    p.catch(() => computed.delete(k.key)) // retried on the next page that asks
+    computed.set(id, p)
+    p.catch(() => computed.delete(id)) // retried on the next page that asks
   }
   return p
 }
 
 /**
- * The key rankings' results by key, filled in as each finishes (they're computed in order), and
- * an error message for any that failed.
+ * Results for the rankings `list` returns, by each one's `key`, filled in as each finishes (they're
+ * computed in order), and an error message for any that failed. When the list changes, rankings
+ * not asked for yet are computed too; results already in stay.
  */
-export function useKeyRankings() {
+export function useRankingResults(list: () => readonly KeyRanking[]) {
   const results = shallowRef(new Map<string, KeyRankingResults>())
   const errors = shallowRef(new Map<string, string>())
+  const asked = new Set<string>()
   let active = true
   onScopeDispose(() => (active = false))
-  for (const k of KEY_RANKINGS)
-    load(k).then(
-      (r) => {
-        if (active) results.value = new Map(results.value).set(k.key, r)
-      },
-      (err) => {
-        if (active)
-          errors.value = new Map(errors.value).set(
-            k.key,
-            err instanceof Error ? err.message : String(err),
-          )
-      },
-    )
+  watch(
+    list,
+    (rankings) => {
+      for (const k of rankings) {
+        if (asked.has(k.key)) continue
+        asked.add(k.key)
+        load(k).then(
+          (r) => {
+            if (!active) return
+            results.value = new Map(results.value).set(k.key, r)
+            if (errors.value.has(k.key)) {
+              const e = new Map(errors.value)
+              e.delete(k.key)
+              errors.value = e
+            }
+          },
+          (err) => {
+            asked.delete(k.key) // asked again if the list comes back to it
+            if (active)
+              errors.value = new Map(errors.value).set(
+                k.key,
+                err instanceof Error ? err.message : String(err),
+              )
+          },
+        )
+      }
+    },
+    { immediate: true },
+  )
   return { results, errors }
 }
+
+/** The key rankings' results by key (see `useRankingResults`). */
+export const useKeyRankings = () => useRankingResults(() => KEY_RANKINGS)

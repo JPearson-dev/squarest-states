@@ -15,6 +15,7 @@ export {
   defaultParams,
   carryParams,
   availableOptions,
+  paramCombinations,
   choiceValue,
   metricFormula,
   isWidest,

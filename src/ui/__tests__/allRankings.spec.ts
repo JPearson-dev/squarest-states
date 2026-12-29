@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { KEY_RANKINGS, rankingQuery } from '../keyMetrics'
+import { TABLE_VIEWS, inSummaries, tableGroups } from '../allRankings'
+import { readState } from '../urlState'
+
+const view = (id: string) => TABLE_VIEWS.find((v) => v.id === id)!
+const all = (id: string) => tableGroups(view(id)).flatMap((g) => g.rankings)
+
+describe('inSummaries', () => {
+  it('leaves out what DECISIONS.md keeps out of summaries', () => {
+    // A lat/long box at any angle moves the pole; the one-line-of-symmetry type.
+    expect(
+      inSummaries('aspect-ratio', 'geodesic', { boxType: 'bounds', orientation: 'rotated' }),
+    ).toBe(false)
+    expect(
+      inSummaries('bbox-fill', 'geodesic', { boxType: 'trapezoid', orientation: 'aligned' }),
+    ).toBe(false)
+    // Aspect ratio with a widest box turned; fill with the same box stays.
+    expect(
+      inSummaries('aspect-ratio', 'albers', { boxType: 'widest', orientation: 'rotated' }),
+    ).toBe(false)
+    expect(
+      inSummaries('aspect-ratio', 'albers', { boxType: 'widest-both', orientation: 'rotated' }),
+    ).toBe(false)
+    expect(inSummaries('bbox-fill', 'albers', { boxType: 'widest', orientation: 'rotated' })).toBe(
+      true,
+    )
+    // The diagonal test by one crossing part; lengths alone stays.
+    expect(inSummaries('diagonal-test', 'local', { diagonalScore: 'longCrossing' })).toBe(false)
+    expect(inSummaries('diagonal-test', 'local', { diagonalScore: 'shortCrossing' })).toBe(false)
+    expect(inSummaries('diagonal-test', 'local', { diagonalScore: 'lengths' })).toBe(true)
+  })
+
+  it('keeps a flat bounding box at any angle, whose pole stays put', () => {
+    expect(
+      inSummaries('aspect-ratio', 'albers', { boxType: 'bounds', orientation: 'rotated' }),
+    ).toBe(true)
+  })
+})
+
+describe('tableGroups', () => {
+  it('has unique keys that are each ranking’s own query', () => {
+    for (const v of TABLE_VIEWS) {
+      const rankings = all(v.id)
+      expect(new Set(rankings.map((k) => k.key)).size).toBe(rankings.length)
+      for (const k of rankings) {
+        expect(k.key).toBe(rankingQuery(k))
+        const s = readState(new URLSearchParams(k.key))
+        expect([s.metricId, s.projection]).toEqual([k.metricId, k.projection])
+        expect(s.projectionParams).toEqual(k.projectionParams)
+      }
+    }
+  })
+
+  it('includes every key ranking on the sphere', () => {
+    const keys = new Set(all('geodesic').map((k) => k.key))
+    for (const k of KEY_RANKINGS) expect(keys.has(rankingQuery(k))).toBe(true)
+  })
+
+  it('names each ranking by its options, and a metric without any by nothing', () => {
+    const groups = tableGroups(view('albers'))
+    const border = groups.find((g) => g.metric.id === 'border-vs-square')!
+    expect(border.rankings.map((k) => k.detail)).toEqual([''])
+    const fill = groups.find((g) => g.metric.id === 'bbox-fill')!
+    expect(fill.rankings.map((k) => k.detail)).toContain(
+      'Bounding box · Square · Aligned to the map',
+    )
+  })
+
+  it('tells the two equirectangular views apart', () => {
+    const a = all('equirectangular').map((k) => k.key)
+    const b = all('equirectangular-centroid').map((k) => k.key)
+    expect(a.some((k) => b.includes(k))).toBe(false)
+  })
+})

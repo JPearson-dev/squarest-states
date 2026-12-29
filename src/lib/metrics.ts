@@ -35,6 +35,29 @@ export const optionLabel = (
 export const availableOptions = (p: Extract<Param, { kind: 'choice' }>, ctx: ParamContext) =>
   p.options.filter((o) => o.available?.(ctx) ?? true)
 
+/**
+ * Every combination of a group's options that the UI can show, without duplicates: hidden
+ * options keep their default, and choices offer only the options available here.
+ */
+export function paramCombinations(defs: readonly Param[], projection: ProjectionId): ParamValues[] {
+  let combos: ParamValues[] = [{}]
+  for (const def of defs) {
+    const next: ParamValues[] = []
+    for (const values of combos) {
+      const ctx = { projection, values }
+      const choices =
+        def.visible && !def.visible(ctx)
+          ? [def.default]
+          : def.kind === 'boolean'
+            ? [false, true]
+            : availableOptions(def, ctx).map((o) => o.value)
+      for (const v of choices) next.push({ ...values, [def.key]: v })
+    }
+    combos = next
+  }
+  return combos
+}
+
 /** A choice's value in effect here: the chosen one if it applies, else the default. */
 /** A metric's formula with these options, if it shows one (see `Metric.formula`). */
 export function metricFormula(m: Metric, ctx: ParamContext): string | undefined {

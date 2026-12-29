@@ -23,7 +23,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
   - [x] Navigate to a state with: map-based picker, state name list, link from ranking list or modal
   - [x] Path URLs: the build writes a copy of `index.html` for each page and a `404.html` (DECISIONS.md, "Pages and state pages").
   - [x] Key rankings table, and samples with maps and similarly ranked states
-  - [ ] A comprehensive table: rank and value for many rankings, options (e.g. a fixed set of inputs), hover for the map view and other states' values, click through to the ranking's modal; a pattern for mobile.
+  - [x] A comprehensive table: rank and value for every ranking in one projection, a preview on hover, rows link to the ranking's details (DECISIONS.md, "Pages and state pages").
   - [ ] Swap the key rankings' sphere for an ellipsoid once added.
   - [x] Draw small states (Rhode Island, Delaware) from the full-resolution outline in the samples, as the modal does.
   - Exclude: one-line-of-symmetry box type & any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries"); aspect ratio with a widest box turned to any angle, and the diagonal test scored by one crossing part (DECISIONS.md, "Sensitivity check").

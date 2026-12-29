@@ -19,10 +19,10 @@ import {
   type BoundaryTopology,
 } from '../src/lib/boundaries'
 import { MeasureCache } from '../src/lib/measure'
-import { METRICS, availableOptions, computeMetric } from '../src/lib/metrics'
+import { METRICS, computeMetric, paramCombinations as combinations } from '../src/lib/metrics'
 import { PROJECTIONS } from '../src/lib/projections'
 import { rank } from '../src/lib/ranking'
-import type { Param, ParamValues, ProjectionId, StateBoundary } from '../src/lib/types'
+import type { ParamValues, StateBoundary } from '../src/lib/types'
 
 const YEAR = 2024
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -74,29 +74,6 @@ async function topology(scale: string): Promise<BoundaryTopology> {
     ].join(' '),
   )
   return JSON.parse(String(out['out.json']))
-}
-
-/**
- * Every combination of a group's options that the UI can show, without duplicates: hidden
- * options keep their default, and choices offer only the options available here.
- */
-function combinations(defs: readonly Param[], projection: ProjectionId): ParamValues[] {
-  let combos: ParamValues[] = [{}]
-  for (const def of defs) {
-    const next: ParamValues[] = []
-    for (const values of combos) {
-      const ctx = { projection, values }
-      const choices =
-        def.visible && !def.visible(ctx)
-          ? [def.default]
-          : def.kind === 'boolean'
-            ? [false, true]
-            : availableOptions(def, ctx).map((o) => o.value)
-      for (const v of choices) next.push({ ...values, [def.key]: v })
-    }
-    combos = next
-  }
-  return combos
 }
 
 const describe = (values: ParamValues) =>

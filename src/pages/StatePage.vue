@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A state's page: where it ranks in the key rankings (`KEY_RANKINGS`), as a table, then each
- * ranking drawn with a few of the states around it.
+ * ranking drawn with a few of the states around it, then every ranking for one projection.
  */
 import { computed, shallowRef } from 'vue'
 import type { MultiPolygon } from 'geojson'
@@ -14,6 +14,7 @@ import { useStoredChoice } from '@/ui/storedFlag'
 import { formatScore } from '@/ui/format'
 import UsMap from '@/components/UsMap.vue'
 import RankingSample from '@/components/RankingSample.vue'
+import AllRankingsTable from '@/components/AllRankingsTable.vue'
 import { sharedComputeClient } from '@/worker/client'
 
 const props = defineProps<{ state: State }>()
@@ -128,6 +129,13 @@ const loading = computed(() => rows.value.some((r) => r.loading && !r.error))
         :units="units"
       />
     </div>
+
+    <AllRankingsTable
+      :state="state"
+      :outlines="outlines"
+      :full-outline="fullOutline"
+      :units="units"
+    />
   </article>
 </template>
 
