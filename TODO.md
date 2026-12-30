@@ -48,6 +48,9 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
 
 - [ ] Build-time precomputation of metric results (the site keeps capability for computing live as well), for a faster first load or for expensive metrics.
   - [ ] Use pre-calculated values to improve loading speed and ensure the results aren't skipped by indexers
+  - [ ] Effort level: a quick mode for live computation (today's approach) and a thorough mode for committed values, which refines great-circle boxes and the diagonal test on the ellipsoid instead of keeping the sphere's (DECISIONS.md, "Ellipsoid"). Precalculate every ellipsoid ranking, so the page never mixes quick and thorough results. Roughly 15 s per box type for all states, too slow live.
+    - Proposed definitions on the ellipsoid, where the sphere's equivalent properties come apart: rectangle = four equal angles; parallelogram = opposite sides equal; trapezoid and Saccheri = their base-and-legs construction (geodesic base, equal geodesic legs at the base's prescribed angles); diagonal test = farthest pair and the line at right angles to it, both found on the ellipsoid.
+    - Expected effect: each box meets its definition exactly (today off by up to 0.57° and 0.5% when turned); scores barely change (estimated around 0.001%, not yet measured). Update the labels, hints and detail note, which now say the shapes were found on the sphere.
 - [ ] SEO: meta description and social preview tags (`og:title`, `og:description`, an image), so shared links look good.
 - [ ] SEO: canonical pages per configuration
 
