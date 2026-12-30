@@ -173,6 +173,22 @@ function boxNoteText(
       `The box's sides are ${projection === 'ellipsoid' ? 'geodesics' : 'great-circle arcs'}, ` +
       "the shortest paths on the globe; a four-sided shape like that can't have four right " +
       'angles there. '
+    if (projection === 'ellipsoid') {
+      const found = {
+        rectangle: 'a rectangle, with four equal angles and two lines of symmetry',
+        parallelogram: 'a parallelogram, symmetric through its center',
+        trapezoid: 'an isosceles trapezoid, symmetric about a line through its center',
+        saccheri: 'a Saccheri quadrilateral, with right angles along its base',
+      }[box.sides]
+      const list = (xs: string[]) => `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`
+      return (
+        opening +
+        `This one was found on the sphere as ${found}, then measured on the ellipsoid between ` +
+        `the same corners, where angles and sides that are equal on the sphere can differ ` +
+        `slightly. Going around the box, its angles are ${list(a.map(angle))} and its sides ` +
+        `${list(l.map(length))}. ${bimedians}`
+      )
+    }
     switch (box.sides) {
       case 'rectangle': {
         const [along, across] = box.widthAlongFirst ? [l[0]!, l[1]!] : [l[1]!, l[0]!]

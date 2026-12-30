@@ -67,6 +67,30 @@ describe('boxNote', () => {
     expect(parts.find((p) => p.text === '90.1°')?.title).toBe('90.099°')
   })
 
+  it('lists an ellipsoid box’s own angles and sides rather than calling them equal', () => {
+    const box = {
+      kind: 'spherical' as const,
+      sides: 'rectangle' as const,
+      ring: [],
+      corners: [],
+      center: [-82, 28] as [number, number],
+      angles: [90.12, 90.61, 90.13, 90.6],
+      lengths: [450e3, 620e3, 451e3, 619e3],
+      widthAlongFirst: true,
+    }
+    const note = boxNote(
+      { box, center: [-82, 28], details: { boxWidth: 452e3, boxHeight: 623e3 } },
+      'ellipsoid',
+      { orientation: 'rotated', boxType: 'rectangle' },
+      'metric',
+    )
+    expect(note).toContain("The box's sides are geodesics")
+    expect(note).toContain('found on the sphere as a rectangle')
+    expect(note).toContain('angles are 90.1°, 90.6°, 90.1° and 90.6°')
+    expect(note).toContain('sides 450 km, 620 km, 451 km and 619 km')
+    expect(note).not.toContain('four equal angles of')
+  })
+
   it('names the moved pole of a rotated lat/long box', () => {
     const box = {
       kind: 'lonlat' as const,

@@ -17,6 +17,7 @@ import {
   computeMetric,
   defaultParams,
   getMetric,
+  optionLabel,
   paramLabel,
 } from '../metrics'
 import { globeLengths } from '../globeLengths'
@@ -438,6 +439,18 @@ describe('metrics on real states', () => {
       expect(at('ellipsoid', 'widest')).toEqual(['aligned'])
       expect(at('ellipsoid', 'rectangle')).toEqual(['aligned', 'rotated'])
       expect(at('geodesic', 'bounds')).toEqual(['aligned', 'rotated'])
+    })
+
+    it('names great-circle types by geodesics there, saying they were found on the sphere', () => {
+      const boxType = getMetric('aspect-ratio').params.find((p) => p.key === 'boxType')!
+      if (boxType.kind !== 'choice') throw new Error('choice expected')
+      const rect = boxType.options.find((o) => o.value === 'rectangle')!
+      const at = (projection: ProjectionId) => ({ projection, values: {} })
+      expect(optionLabel(rect, at('ellipsoid'))).toBe('Geodesics, four equal angles')
+      expect(optionLabel(rect, at('geodesic'))).toBe('Great circles, four equal angles')
+      const hint = (p: ProjectionId) => (typeof rect.hint === 'function' ? rect.hint(at(p)) : '')
+      expect(hint('ellipsoid')).toContain('Found as this shape on the sphere')
+      expect(hint('geodesic')).toContain('A spherical rectangle')
     })
 
     it('measures great-circle boxes’ corners and the diagonal lines on the ellipsoid', () => {

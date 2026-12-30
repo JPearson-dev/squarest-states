@@ -82,6 +82,19 @@ const squareAllowed = (ctx: ParamContext) => {
   return t === 'bounds' || t === 'rectangle'
 }
 
+/** What the great-circle types' sides are: on the ellipsoid they're measured as its geodesics. */
+const sideLines = (ctx: ParamContext) =>
+  ctx.projection === 'ellipsoid' ? 'Geodesics' : 'Great circles'
+/**
+ * On the ellipsoid, great-circle boxes are found on the sphere and measured between the same
+ * corners (see `EllipsoidMeasured`), so what's equal on the sphere is only nearly equal: by up to
+ * 0.57° and 0.5% for turned boxes (Florida, Texas), 0.09° aligned.
+ */
+const foundOnSphere = (ctx: ParamContext) =>
+  ctx.projection === 'ellipsoid'
+    ? ' Found as this shape on the sphere, then measured on the ellipsoid, where its equal angles and sides can differ by up to about 0.6° and 0.5%.'
+    : ''
+
 /**
  * The kind of box. Named "Box shape" when it's the only box control shown, and "Box type" beside
  * "Box proportions" (rectangle or square), so neither name could be read as the other. Shown
@@ -112,26 +125,30 @@ const boxTypeParam = (withProportions: boolean, widest: 'none' | 'width' | 'both
       },
       {
         value: 'rectangle',
-        label: 'Great circles, four equal angles',
-        hint: 'A spherical rectangle: four equal angles that are slightly over 90°, and two lines of symmetry.',
+        label: (ctx) => `${sideLines(ctx)}, four equal angles`,
+        hint: (ctx) =>
+          `A ${ctx.projection === 'ellipsoid' ? 'rectangle of geodesics' : 'spherical rectangle'}: four equal angles that are slightly over 90°, and two lines of symmetry.${foundOnSphere(ctx)}`,
         available: is3D,
       },
       {
         value: 'parallelogram',
-        label: 'Great circles, opposite angles equal',
-        hint: 'A spherical parallelogram: symmetric through its center, with angles free to lean.',
+        label: (ctx) => `${sideLines(ctx)}, opposite angles equal`,
+        hint: (ctx) =>
+          `A ${ctx.projection === 'ellipsoid' ? 'parallelogram of geodesics' : 'spherical parallelogram'}: symmetric through its center, with angles free to lean.${foundOnSphere(ctx)}`,
         available: is3D,
       },
       {
         value: 'trapezoid',
-        label: 'Great circles, one line of symmetry',
-        hint: 'An isosceles trapezoid: two bases, equal legs, and equal angles at each base.',
+        label: (ctx) => `${sideLines(ctx)}, one line of symmetry`,
+        hint: (ctx) =>
+          `An isosceles trapezoid: two bases, equal legs, and equal angles at each base.${foundOnSphere(ctx)}`,
         available: is3D,
       },
       {
         value: 'saccheri',
-        label: 'Great circles, two right angles',
-        hint: 'A Saccheri quadrilateral: right angles along its base, and two equal angles over 90° opposite it.',
+        label: (ctx) => `${sideLines(ctx)}, two right angles`,
+        hint: (ctx) =>
+          `A Saccheri quadrilateral: right angles along its base, and two equal angles over 90° opposite it.${foundOnSphere(ctx)}`,
         available: is3D,
       },
       ...(widest === 'none'

@@ -7,7 +7,7 @@ export const PROJECTIONS: readonly Projection[] = [
     id: 'ellipsoid',
     name: 'Ellipsoid (3D)',
     description:
-      "Measure on the globe itself, as the WGS 84 ellipsoid: slightly flattened at the poles, the standard model for GPS and survey data (the Census Bureau's GRS 80 matches it to a fraction of a millimeter). Boxes can follow latitude and longitude lines or great circles; the detail view says how each one's width and height are measured.",
+      "Measure on the globe itself, as the WGS 84 ellipsoid: slightly flattened at the poles, the standard model for GPS and survey data (the Census Bureau's GRS 80 matches it to a fraction of a millimeter). Boxes can follow latitude and longitude lines or geodesics (shortest paths); the detail view says how each one's width and height are measured.",
     equalArea: true,
     params: [],
   },
