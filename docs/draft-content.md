@@ -80,7 +80,7 @@ Terms marked (tip) already have a hover-tip definition (`src/ui/sideLegend.ts`);
 - Small circle (the opposite of a great circle; every parallel but the equator is one)
 - Geodesic (tip): the shortest path; a great-circle arc on a sphere, but not on an ellipsoid
 - Rhumb line (tip): constant compass bearing; straight on Mercator
-- Sphere; ellipsoid (once added)
+- Sphere; ellipsoid (WGS 84; GRS 80 and NAD 83 as the Census data's)
 - Centroid (used to center the local projection and the moved pole)
 - Graticule (the latitude and longitude lines drawn on maps)
 

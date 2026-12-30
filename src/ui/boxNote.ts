@@ -5,6 +5,7 @@
  */
 import {
   EARTH_RADIUS_M,
+  parallelLength,
   albersDistortion,
   isRotated,
   type GlobeLength,
@@ -147,8 +148,11 @@ function boxNoteText(
     const south = Math.min(...lats)
     const north = Math.max(...lats)
     const mid = (south + north) / 2
+    // Parallels shrink with cos latitude on the sphere; on the ellipsoid, with its own lengths.
+    const along = (φ: number) =>
+      projection === 'ellipsoid' ? parallelLength(φ, 1) : Math.cos(φ * RAD)
     const at = (φ: number) => {
-      const width = (details.boxWidth! * Math.cos(φ * RAD)) / Math.cos(mid * RAD)
+      const width = (details.boxWidth! * along(φ)) / along(mid)
       return mark(formatLength(width, units), exactLength(width, units))
     }
     return (
@@ -166,8 +170,9 @@ function boxNoteText(
     const bimedians =
       'Box width and height are measured along the lines joining the midpoints of opposite sides.'
     const opening =
-      "The box's sides are great-circle arcs, the shortest paths on the globe; a four-sided shape " +
-      "like that can't have four right angles on a sphere. "
+      `The box's sides are ${projection === 'ellipsoid' ? 'geodesics' : 'great-circle arcs'}, ` +
+      "the shortest paths on the globe; a four-sided shape like that can't have four right " +
+      'angles there. '
     switch (box.sides) {
       case 'rectangle': {
         const [along, across] = box.widthAlongFirst ? [l[0]!, l[1]!] : [l[1]!, l[0]!]
@@ -281,7 +286,7 @@ function boxNoteText(
       : "the map's horizontal"
     const caveat =
       'On a flat map this is a visual comparison: no flat projection keeps lengths true along ' +
-      'every row. Sphere (3D) measures it along real parallels.'
+      'every row. The 3D views measure it along real parallels.'
     if (box.type === 'widest' || !column)
       return (
         `Box width is the widest straight line across this map between the state's outermost ` +
@@ -397,7 +402,7 @@ function diagonalNote(
     `its midpoint. Here the short line crosses the long one ${onLong}. ${onShort} There's no ` +
     `box: the state can stick out past the kite the lines make.` +
     (box.flat
-      ? ' On a flat map these are map lengths and directions; Sphere (3D) measures them on the globe.'
+      ? ' On a flat map these are map lengths and directions; the 3D views measure them on the globe.'
       : '')
   )
 }

@@ -6,7 +6,7 @@
  */
 import { geoDistance } from 'd3-geo'
 import { EARTH_RADIUS_M, makeProjection } from './geometry'
-import { projectionOptions } from './projections'
+import { isGlobe, projectionOptions } from './projections'
 import type { MetricResult, ParamValues, ProjectionId } from './types'
 
 type Point = [x: number, y: number]
@@ -71,7 +71,7 @@ export function globeLengths(
       boxHeight: meridian === undefined ? undefined : { along: meridian, straight: meridian },
     }
   }
-  if (projection === 'geodesic' || !result.center) return
+  if (isGlobe(projection) || !result.center) return
   if (box?.kind !== 'planar' && !((box?.kind === 'band' || box?.kind === 'lines') && box.flat))
     return
   const proj = makeProjection(

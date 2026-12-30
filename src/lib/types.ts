@@ -23,7 +23,8 @@ export interface StateBoundary {
   waterArea: number
 }
 
-export type ProjectionId = 'geodesic' | 'local' | 'albers' | 'mercator' | 'equirectangular'
+export type ProjectionId =
+  'ellipsoid' | 'geodesic' | 'local' | 'albers' | 'mercator' | 'equirectangular'
 
 export interface Projection {
   id: ProjectionId

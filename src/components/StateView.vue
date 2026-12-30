@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import {
   areaKind,
   globeLengths,
+  isGlobe,
   measurementNote,
   optionLabel,
   paramLabel,
@@ -163,7 +164,7 @@ const measuredIn = computed(() => projectionLabel(props.projectionInfo, props.pr
       >
         with TIGER/Line water boundaries</template
       ><template v-if="boundary === 'mainland'">, mainland only</template
-      ><template v-if="projectionInfo.id === 'geodesic'"
+      ><template v-if="isGlobe(projectionInfo.id)"
         >; 3D has no flat map, so {{ drawn ? "they're" : "it's" }} drawn in the local
         projection</template
       >.<template v-if="drawing?.markers.length">

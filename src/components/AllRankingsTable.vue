@@ -41,7 +41,7 @@ const props = defineProps<{
   units: Units
 }>()
 
-const viewId = useStoredChoice('state-table-projection', TABLE_VIEW_IDS, 'geodesic')
+const viewId = useStoredChoice('state-table-projection', TABLE_VIEW_IDS, 'ellipsoid')
 const view = computed(() => TABLE_VIEWS.find((v) => v.id === viewId.value) ?? TABLE_VIEWS[0]!)
 const boundary = useStoredChoice<BoundaryId>(
   'state-table-boundary',

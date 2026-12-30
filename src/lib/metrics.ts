@@ -1,6 +1,7 @@
 import { diagonalParts } from './geometry'
 import { METRIC_NAMES } from './metricNames'
 import { MeasureCache, type BoxSpec, type Measured, type MeasuredBox } from './measure'
+import { isGlobe } from './projections'
 import type {
   BoxType,
   ComputeContext,
@@ -17,7 +18,7 @@ import type {
   WidestType,
 } from './types'
 
-const is3D = ({ projection }: ParamContext) => projection === 'geodesic'
+const is3D = ({ projection }: ParamContext) => isGlobe(projection)
 const GREAT_CIRCLE_TYPES: readonly BoxType[] = [
   'rectangle',
   'parallelogram',
@@ -73,7 +74,7 @@ export function choiceValue(p: Extract<Param, { kind: 'choice' }>, ctx: ParamCon
 /** The box type in effect: 3D-only types count as the bounding box on flat maps. */
 const typeOf = ({ projection, values }: ParamContext): BoxType => {
   const t = (values.boxType as BoxType | undefined) ?? 'bounds'
-  return projection !== 'geodesic' && GREAT_CIRCLE_TYPES.includes(t) ? 'bounds' : t
+  return !isGlobe(projection) && GREAT_CIRCLE_TYPES.includes(t) ? 'bounds' : t
 }
 /** Squares are only defined for boxes with two mirror axes, and not for widest boxes. */
 const squareAllowed = (ctx: ParamContext) => {
@@ -194,10 +195,20 @@ const ROTATED_HINTS: Partial<Record<BoxType, string>> = {
     'Rows and columns follow the parallels and meridians of a pole moved 90° from the state’s centroid, turned to whichever direction gives width × height its smallest value on the globe. Keeps the real pole if it does better.',
 }
 
+/**
+ * Whether the box can turn. Lat/long and widest boxes turn by moving their pole, which has no
+ * counterpart on the ellipsoid (see `EllipsoidMeasured`), so there they're only aligned.
+ */
+const canTurn = (ctx: ParamContext) => {
+  const t = typeOf(ctx)
+  return !(ctx.projection === 'ellipsoid' && (t === 'bounds' || isWidest(t)))
+}
+
 const ORIENTATION_PARAM: Param = {
   kind: 'choice',
   key: 'orientation',
   label: 'Box orientation',
+  visible: canTurn,
   options: [
     {
       value: 'aligned',
@@ -213,6 +224,7 @@ const ORIENTATION_PARAM: Param = {
     {
       value: 'rotated',
       label: 'Any angle (smallest area)',
+      available: canTurn,
       hint: (ctx) => {
         const t = typeOf(ctx)
         if (is3D(ctx)) return ROTATED_HINTS[t] ?? ''
@@ -355,7 +367,7 @@ export const METRICS: readonly Metric[] = [
     // width is measured along its middle parallel, and the others' sides are great circles), so
     // its perimeter is measured directly.
     formula: ({ projection }) =>
-      String.raw`\frac{\lvert ${projection === 'geodesic' ? String.raw`\text{box perimeter}` : String.raw`2 \cdot \text{width} + 2 \cdot \text{height}`} - 4\sqrt{\text{area}} \rvert}{4\sqrt{\text{area}}}`,
+      String.raw`\frac{\lvert ${isGlobe(projection) ? String.raw`\text{box perimeter}` : String.raw`2 \cdot \text{width} + 2 \cdot \text{height}`} - 4\sqrt{\text{area}} \rvert}{4\sqrt{\text{area}}}`,
     higherIsBetter: false,
     params: [boxTypeParam(false, 'none'), ORIENTATION_PARAM],
   },
@@ -366,8 +378,8 @@ export const paramLabel = (p: Param, ctx: ParamContext) =>
   typeof p.label === 'function' ? p.label(ctx) : p.label
 
 /**
- * Whether a metric's boxes are lat/long boxes free to move their pole (3D, latitude and longitude
- * lines, any angle), which can give surprising shapes.
+ * Whether a metric's boxes are lat/long boxes free to move their pole (the sphere, latitude and
+ * longitude lines, any angle), which can give surprising shapes.
  */
 export function movesPole(metric: Metric, projection: ProjectionId, params: ParamValues): boolean {
   return (

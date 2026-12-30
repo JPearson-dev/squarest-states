@@ -35,7 +35,7 @@ export interface PickerState {
 export const DEFAULT_STATE: Omit<PickerState, 'params' | 'projectionParams'> = {
   boundary: DEFAULT_BOUNDARY,
   metricId: 'aspect-ratio',
-  projection: 'geodesic',
+  projection: 'ellipsoid',
 }
 
 function readParams(defs: Param[], defaults: ParamValues, q: URLSearchParams): ParamValues {

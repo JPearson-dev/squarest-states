@@ -4,10 +4,18 @@ import type { ParamValues, Projection, ProjectionId, ResultDetails } from './typ
 /** Ordered roughly from "truest shape" to "most distorted". See DECISIONS.md for rationale. */
 export const PROJECTIONS: readonly Projection[] = [
   {
+    id: 'ellipsoid',
+    name: 'Ellipsoid (3D)',
+    description:
+      "Measure on the globe itself, as the WGS 84 ellipsoid: slightly flattened at the poles, the standard model for GPS and survey data (the Census Bureau's GRS 80 matches it to a fraction of a millimeter). Boxes can follow latitude and longitude lines or great circles; the detail view says how each one's width and height are measured.",
+    equalArea: true,
+    params: [],
+  },
+  {
     id: 'geodesic',
     name: 'Sphere (3D)',
     description:
-      "Measure on the globe itself, with no flattening. Boxes can follow latitude and longitude lines or great circles; the detail view says how each one's width and height are measured.",
+      "Measure on the globe as a sphere of Earth's mean radius (6,371 km), with no flattening. Simpler than the ellipsoid, and within 0.6% of it. Boxes can follow latitude and longitude lines or great circles; the detail view says how each one's width and height are measured.",
     equalArea: true,
     params: [],
   },
@@ -56,6 +64,9 @@ export const PROJECTIONS: readonly Projection[] = [
   },
 ]
 
+/** Whether a projection measures on the globe (3D) rather than on a flat map. */
+export const isGlobe = (id: ProjectionId) => id === 'ellipsoid' || id === 'geodesic'
+
 export function getProjection(id: ProjectionId): Projection {
   const p = PROJECTIONS.find((p) => p.id === id)
   if (!p) throw new Error(`Unknown projection: ${id}`)
@@ -99,7 +110,7 @@ export function mapQuantities(
   params: ParamValues,
   rotated = false,
 ): ReadonlySet<keyof ResultDetails> {
-  if (id === 'geodesic') return new Set()
+  if (isGlobe(id)) return new Set()
   const keys = new Set<keyof ResultDetails>([
     'perimeter',
     'boxWidth',

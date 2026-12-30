@@ -1,7 +1,7 @@
 /** Helpers shared by the drawing modules: bounds, rounding, path data and projecting. */
 import type { GeoProjection } from 'd3-geo'
 import { makeProjection, type Point } from '../geometry'
-import { projectionOptions } from '../projections'
+import { isGlobe, projectionOptions } from '../projections'
 import type { ParamValues, ProjectionId, ResultBox } from '../types'
 
 /** Boxes with corners and sides to label (a widest box's band and the diagonal test's lines have neither). */
@@ -55,7 +55,7 @@ export function displayProjection(
   center: [number, number],
   projectionParams: ParamValues,
 ): GeoProjection {
-  if (projection === 'geodesic') return makeProjection('local', center)
+  if (isGlobe(projection)) return makeProjection('local', center)
   return makeProjection(projection, center, projectionOptions(projection, projectionParams))
 }
 

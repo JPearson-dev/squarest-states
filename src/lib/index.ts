@@ -3,6 +3,7 @@ export { STATES, stateSlug, stateBySlug } from './states'
 export {
   PROJECTIONS,
   getProjection,
+  isGlobe,
   defaultProjectionParams,
   projectionOptions,
   measurementNote,
@@ -67,3 +68,4 @@ export {
   isRotated,
   type PlanarShape,
 } from './geometry'
+export { parallelLength } from './geometry/wgs84'

@@ -70,7 +70,7 @@ describe.each(['/', '/square-states/'])('routes under base %s', (base) => {
 
   it('adds a query string when given', () => {
     expect(routePath({ page: 'rankings' }, base, 'state=OH')).toBe(
-      `${base}rankings/aspect-ratio/sphere/land/?state=OH`,
+      `${base}rankings/aspect-ratio/ellipsoid/land/?state=OH`,
     )
   })
 
@@ -88,7 +88,7 @@ describe.each(['/', '/square-states/'])('routes under base %s', (base) => {
     ).toBe(`${base}rankings/border-length/sphere/full-territory/`)
     // Defaults fill in.
     expect(routePath({ page: 'rankings', metricId: 'bbox-fill' }, base)).toBe(
-      `${base}rankings/box-fill/sphere/land/`,
+      `${base}rankings/box-fill/ellipsoid/land/`,
     )
   })
 

@@ -83,14 +83,25 @@ const densify = ([a, z]: readonly [Point, Point]): Point[] =>
 
 /**
  * The box for exterior rings of [lon, lat] degrees, around the real pole or, `rotated`, the
- * best pole 90° from `center` (the state's centroid) if that does better.
+ * best pole 90° from `center` (the state's centroid) if that does better. `rows` replaces the
+ * sphere's conversion between a row's longitude span and its length (and `width` is then in its
+ * units), for measuring rows on the ellipsoid; it isn't used to turn the rows.
  */
 export function sphericalWidest(
   rings: readonly (readonly [number, number])[][],
   center: [number, number],
-  { both, rotated }: { both: boolean; rotated: boolean },
+  {
+    both,
+    rotated,
+    rows,
+  }: {
+    both: boolean
+    rotated: boolean
+    rows?: { scale: (φ: number) => number; unscale: (w: number, φ: number) => number }
+  },
 ): SphericalWidest {
-  const opts = options(both)
+  if (rows && rotated) throw new Error('Rows can only be rescaled along the real parallels')
+  const opts = rows ? { both, ...rows } : options(both)
   // When turning, aligned is measured without the band's outline (240 rows and a taut string),
   // drawn only if it wins; the turned box (usually the winner) is drawn as it's measured.
   const aligned = widestBox(rings as Point[][], rotated ? { ...opts, outline: false } : opts)

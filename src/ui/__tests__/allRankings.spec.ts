@@ -74,8 +74,8 @@ describe('tableGroups', () => {
     }
   })
 
-  it('includes every key ranking on the sphere', () => {
-    const keys = new Set(all('geodesic').map((k) => k.key))
+  it('includes every key ranking on the ellipsoid', () => {
+    const keys = new Set(all('ellipsoid').map((k) => k.key))
     for (const k of KEY_RANKINGS) expect(keys.has(rankingHref(k))).toBe(true)
   })
 
@@ -110,11 +110,23 @@ describe('tableGroups', () => {
   })
 
   it('gives each boundary set its own rankings, land territory matching the key rankings', () => {
-    const land = all('geodesic').map((k) => k.key)
-    const lakes = tableRankings(tableGroups(view('geodesic'), 'lakes'))
+    const land = all('ellipsoid').map((k) => k.key)
+    const lakes = tableRankings(tableGroups(view('ellipsoid'), 'lakes'))
     expect(lakes.every((k) => k.boundary === 'lakes' && k.key.includes('/no-oceans/'))).toBe(true)
     expect(lakes.some((k) => land.includes(k.key))).toBe(false)
-    expect(tableRankings(tableGroups(view('geodesic'), 'land')).map((k) => k.key)).toEqual(land)
+    expect(tableRankings(tableGroups(view('ellipsoid'), 'land')).map((k) => k.key)).toEqual(land)
+  })
+
+  it('offers no turned lat/long or widest boxes on the ellipsoid, where the pole can’t move', () => {
+    const ell = all('ellipsoid')
+    const turned = (k: (typeof ell)[number]) =>
+      k.params.orientation === 'rotated' &&
+      (k.params.boxType === 'bounds' || String(k.params.boxType).startsWith('widest'))
+    expect(ell.some(turned)).toBe(false)
+    expect(all('geodesic').some(turned)).toBe(true)
+    // Great-circle boxes still turn.
+    expect(ell.some((k) => k.params.orientation === 'rotated')).toBe(true)
+    expect(inFullTable('bbox-fill', 'ellipsoid', { boxType: 'trapezoid' })).toBe(false)
   })
 
   it('tells the two equirectangular views apart', () => {

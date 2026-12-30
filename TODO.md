@@ -1,6 +1,6 @@
 # TODO
 
-The **initial** scope has been reached in terms of ranking. Remaining **launch** features are mainly boundaries, ellipsoids, exposition/contextualization, and SEO.
+The **initial** scope has been reached in terms of ranking. Remaining **launch** features are mainly exposition/contextualization and SEO.
 
 ## Launch
 
@@ -24,7 +24,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
   - [x] Path URLs: the build writes a copy of `index.html` for each page and a `404.html` (DECISIONS.md, "Pages and state pages").
   - [x] Key rankings table, and samples with maps and similarly ranked states
   - [x] A comprehensive table: rank and value for every ranking in one projection, a preview on hover, rows link to the ranking's details (DECISIONS.md, "Pages and state pages").
-  - [ ] Swap the key rankings' sphere for an ellipsoid once added.
+  - [x] Swap the key rankings' sphere for an ellipsoid once added.
   - [x] Draw small states (Rhode Island, Delaware) from the full-resolution outline in the samples, as the modal does.
   - Exclude: one-line-of-symmetry box type & any box whose pole can move (DECISIONS.md, "Box types kept but left out of summaries"); aspect ratio with a widest box turned to any angle, and the diagonal test scored by one crossing part (DECISIONS.md, "Sensitivity check").
 - [ ] A methodology description per metric: the calculation, pros and cons, and why it may differ from other "squarest states" lists.
@@ -42,7 +42,7 @@ The **initial** scope has been reached in terms of ranking. Remaining **launch**
   - Where: the rankings page, as a path segment (`/rankings/<metric>/<projection>/<boundary>/` or similar, with public names), not a query parameter; and the state pages' full table, with a boundary picker beside its projection picker. Key rankings stay on land territory. Drawn outlines match the chosen boundary.
   - Ocean EEZ moved to Post Launch: no official per-state split, and not state territory.
   - SKIP: Remove interior lakes and waterways. We always (probably) include portions of non-great lakes on the edge of a state. And follow our data sources on where water becomes "land" interior to the state.
-- [ ] Add projections: common ellipsoids
+- [x] Add projections: common ellipsoids (WGS 84 only: the others wouldn't change a shown digit; DECISIONS.md, "Ellipsoid")
 
 ### Performance and SEO
 

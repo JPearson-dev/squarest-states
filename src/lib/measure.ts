@@ -31,6 +31,19 @@ import {
   type Box,
   type Point,
 } from './geometry'
+import {
+  ellipsoidAngle,
+  ellipsoidArea,
+  ellipsoidDistance,
+  ellipsoidMidpoint,
+  ellipsoidPerimeter,
+  ellipsoidRingArea,
+  latLongBoxArea,
+  meridianHalfSpan,
+  meridianLength,
+  parallelLength,
+  parallelSpan,
+} from './geometry/ellipsoid'
 import { projectionOptions } from './projections'
 import type {
   BoxType,
@@ -92,7 +105,7 @@ class FlatMeasured implements Measured {
 
   constructor(
     geometry: StateBoundary['geometry'],
-    id: Exclude<ProjectionId, 'geodesic'>,
+    id: Exclude<ProjectionId, 'geodesic' | 'ellipsoid'>,
     params: ParamValues,
   ) {
     this.center = projectionCenter(geometry)
@@ -322,6 +335,175 @@ class SphericalMeasured implements Measured {
   }
 }
 
+/**
+ * Measured on the WGS 84 ellipsoid. Lat/long boxes and widest boxes along the real parallels are
+ * found on it directly: their sides are the same meridians and parallels, measured with the
+ * ellipsoid's lengths (and squares squared with them). Great-circle boxes and the diagonal test's
+ * lines are found on the sphere, then measured on the ellipsoid between the same corners and ends
+ * with its geodesics: finding them there would move them by far less than the outline's detail.
+ * A moved pole has no counterpart on the ellipsoid, so boxes that move it count as aligned, the
+ * option's default (the UI doesn't offer it here).
+ */
+class EllipsoidMeasured implements Measured {
+  private _area?: number
+  private _perimeter?: number
+  private readonly boxes = new Map<string, MeasuredBox>()
+
+  constructor(
+    private readonly geometry: StateBoundary['geometry'],
+    private readonly sphere: SphericalMeasured,
+  ) {}
+
+  get center() {
+    return this.sphere.center
+  }
+
+  get area() {
+    return (this._area ??= ellipsoidArea(this.geometry))
+  }
+
+  get perimeter() {
+    return (this._perimeter ??= ellipsoidPerimeter(this.geometry))
+  }
+
+  box({ rotated, square, type }: BoxSpec): MeasuredBox {
+    if (type === 'bounds' || isWidest(type)) rotated = false
+    if (type !== 'bounds' && type !== 'rectangle') square = false
+    const key = `${type}|${rotated}|${square}`
+    let cached = this.boxes.get(key)
+    if (!cached) {
+      cached =
+        type === 'bounds'
+          ? this.latLong(square)
+          : isWidest(type)
+            ? this.widest(type)
+            : this.greatCircle(type, rotated, square)
+      this.boxes.set(key, cached)
+    }
+    return cached
+  }
+
+  private get rings() {
+    return this.geometry.coordinates.map((poly) => poly[0] ?? []) as [number, number][][]
+  }
+
+  /** The sphere's aligned box has the same extent; only lengths (and squaring) differ. */
+  private latLong(square: boolean): MeasuredBox {
+    const found = this.sphere.box({ rotated: false, square: false, type: 'bounds' }).shape
+    if (found.kind !== 'lonlat') throw new Error('Expected a lat/long box')
+    const [nw, ne, se] = found.corners as [[number, number], [number, number], [number, number]]
+    let [λ0, λ1, φ0, φ1] = [nw[0], ne[0], se[1], nw[1]]
+    const φm = (φ0 + φ1) / 2
+    if (square) {
+      const width = parallelLength(φm, λ1 - λ0)
+      const height = meridianLength(φ0, φ1)
+      const λm = (λ0 + λ1) / 2
+      if (width < height) {
+        const half = parallelSpan(φm, height) / 2
+        ;[λ0, λ1] = [λm - half, λm + half]
+      } else {
+        const half = meridianHalfSpan(φm, width)
+        ;[φ0, φ1] = [φm - half, φm + half]
+      }
+    }
+    const Δλ = λ1 - λ0
+    const height = meridianLength(φ0, φ1)
+    const ring: [number, number][] = []
+    const steps = 32
+    for (let i = 0; i <= steps; i++) ring.push([λ0 + (Δλ * i) / steps, φ1])
+    for (let i = 1; i < 8; i++) ring.push([λ1, φ1 - ((φ1 - φ0) * i) / 8])
+    for (let i = 0; i <= steps; i++) ring.push([λ1 - (Δλ * i) / steps, φ0])
+    for (let i = 1; i < 8; i++) ring.push([λ0, φ0 + ((φ1 - φ0) * i) / 8])
+    ring.push(ring[0]!)
+    return {
+      width: parallelLength(φm, Δλ),
+      height,
+      area: latLongBoxArea(φ0, φ1, Δλ),
+      perimeter: 2 * height + parallelLength(φ0, Δλ) + parallelLength(φ1, Δλ),
+      shape: {
+        kind: 'lonlat',
+        ring,
+        corners: [
+          [λ0, φ1],
+          [λ1, φ1],
+          [λ1, φ0],
+          [λ0, φ0],
+        ],
+      },
+    }
+  }
+
+  /**
+   * Rows weighted by the ellipsoid's parallel lengths, so the widest row and the band's width are
+   * the ellipsoid's; heights along its meridians. The band's area is width × height here too, as
+   * it's equally wide (on the ground) at every latitude.
+   */
+  private widest(type: WidestType): MeasuredBox {
+    const both = type === 'widest-both'
+    const rings = this.rings
+    const b = sphericalWidest(rings, this.center, {
+      both,
+      rotated: false,
+      rows: {
+        scale: (φ) => parallelLength(φ, 1),
+        unscale: (w, φ) => parallelSpan(φ, w),
+      },
+    })
+    let height: number
+    if (both) {
+      const column = b.lines[1]!
+      height = meridianLength(column[0]![1], column[column.length - 1]![1])
+    } else {
+      let [lo, hi] = [Infinity, -Infinity]
+      for (const r of rings) for (const [, φ] of r) [lo, hi] = [Math.min(lo, φ), Math.max(hi, φ)]
+      height = meridianLength(lo, hi)
+    }
+    return {
+      width: b.width,
+      height,
+      ...(both ? {} : { area: b.width * height }),
+      shape: { kind: 'band', type, flat: false, ring: b.ring, lines: b.lines, angle: 0 },
+    }
+  }
+
+  /** The sphere's box, with sides as the ellipsoid's geodesics between its corners. */
+  private greatCircle(type: GreatCircleType, rotated: boolean, square: boolean): MeasuredBox {
+    const found = this.sphere.box({ rotated, square, type })
+    const shape = found.shape
+    if (shape.kind !== 'spherical') throw new Error('Expected a great-circle box')
+    const c = shape.corners
+    const next = (i: number) => c[(i + 1) % 4]!
+    const lengths = c.map((p, i) => ellipsoidDistance(p, next(i)))
+    const mid = c.map((p, i) => ellipsoidMidpoint(p, next(i)))
+    // Width joins the midpoints of the sides it doesn't run alongside.
+    const across = (i: number) => ellipsoidDistance(mid[i]!, mid[i + 2]!)
+    const [width, height] = shape.widthAlongFirst ? [across(1), across(0)] : [across(0), across(1)]
+    return {
+      width,
+      height,
+      area: ellipsoidRingArea(c),
+      perimeter: lengths.reduce((a, b) => a + b, 0),
+      shape: {
+        ...shape,
+        angles: c.map((p, i) => ellipsoidAngle(c[(i + 3) % 4]!, p, next(i))),
+        lengths,
+      },
+    }
+  }
+
+  private _diagonals?: MeasuredDiagonals
+  /** The sphere's lines, measured between the same ends. */
+  diagonals(): MeasuredDiagonals {
+    if (!this._diagonals) {
+      const d = this.sphere.diagonals()
+      const length = (l: [number, number][]) => ellipsoidDistance(l[0]!, l[l.length - 1]!)
+      const [long, short] = (d.shape as Extract<ResultBox, { kind: 'lines' }>).lines
+      this._diagonals = { ...d, long: length(long!), short: length(short!) }
+    }
+    return this._diagonals
+  }
+}
+
 export class MeasureCache {
   private readonly entries = new Map<string, Measured>()
 
@@ -333,7 +515,12 @@ export class MeasureCache {
       m =
         projection === 'geodesic'
           ? new SphericalMeasured(boundary.geometry)
-          : new FlatMeasured(boundary.geometry, projection, projectionParams)
+          : projection === 'ellipsoid'
+            ? new EllipsoidMeasured(
+                boundary.geometry,
+                this.get(boundary, 'geodesic', {}) as SphericalMeasured,
+              )
+            : new FlatMeasured(boundary.geometry, projection, projectionParams)
       this.entries.set(key, m)
     }
     return m

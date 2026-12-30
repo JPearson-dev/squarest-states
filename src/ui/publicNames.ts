@@ -17,6 +17,7 @@ export const METRIC_SLUGS: Record<MetricId, string> = {
 }
 
 export const PROJECTION_SLUGS: Record<ProjectionId, string> = {
+  ellipsoid: 'ellipsoid',
   geodesic: 'sphere',
   local: 'local',
   albers: 'albers',

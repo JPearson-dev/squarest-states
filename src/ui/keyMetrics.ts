@@ -55,11 +55,11 @@ function keyRanking(
 }
 
 /**
- * In the order shown. All on the sphere for now (an ellipsoid later); that isn't said on the page,
- * but each links to the ranking page with its full settings.
+ * In the order shown. All on the ellipsoid; that isn't said on the page, but each links to the
+ * ranking page with its full settings.
  */
 export const KEY_RANKINGS: readonly KeyRanking[] = [
-  keyRanking('aspect', 'Aspect ratio', 'Latitude and longitude box', 'aspect-ratio', 'geodesic', {
+  keyRanking('aspect', 'Aspect ratio', 'Latitude and longitude box', 'aspect-ratio', 'ellipsoid', {
     boxType: 'bounds',
     orientation: 'aligned',
   }),
@@ -68,7 +68,7 @@ export const KEY_RANKINGS: readonly KeyRanking[] = [
     'Rectangular fill',
     'Latitude and longitude rectangle',
     'bbox-fill',
-    'geodesic',
+    'ellipsoid',
     { boxType: 'bounds', boxShape: 'rectangle', orientation: 'aligned' },
   ),
   keyRanking(
@@ -76,7 +76,7 @@ export const KEY_RANKINGS: readonly KeyRanking[] = [
     'Square fill',
     'Latitude and longitude square',
     'bbox-fill',
-    'geodesic',
+    'ellipsoid',
     { boxType: 'bounds', boxShape: 'square', orientation: 'aligned' },
   ),
   keyRanking(
@@ -84,7 +84,7 @@ export const KEY_RANKINGS: readonly KeyRanking[] = [
     'Aspect ratio, widest',
     'Widest at one latitude; height is the full north–south extent',
     'aspect-ratio',
-    'geodesic',
+    'ellipsoid',
     { boxType: 'widest', orientation: 'aligned' },
   ),
   keyRanking(
@@ -92,7 +92,7 @@ export const KEY_RANKINGS: readonly KeyRanking[] = [
     'Aspect ratio, widest and tallest',
     'Widest at one latitude, tallest at one longitude',
     'aspect-ratio',
-    'geodesic',
+    'ellipsoid',
     { boxType: 'widest-both', orientation: 'aligned' },
   ),
 ]

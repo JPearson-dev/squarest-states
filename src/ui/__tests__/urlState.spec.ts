@@ -16,7 +16,7 @@ describe('URL state', () => {
   it('uses defaults for an empty query, and writes nothing for defaults', () => {
     const s = readState(new URLSearchParams())
     expect(s.metricId).toBe('aspect-ratio')
-    expect(s.projection).toBe('geodesic')
+    expect(s.projection).toBe('ellipsoid')
     expect(writeState(s).toString()).toBe('')
   })
 

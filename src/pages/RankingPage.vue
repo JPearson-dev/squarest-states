@@ -10,6 +10,7 @@ import {
   getMetric,
   movesPole,
   areaKind,
+  isGlobe,
   getProjection,
   STATES,
   type BoundaryId,
@@ -241,7 +242,14 @@ const poleMoves = computed(
     ),
 )
 /** Whether the shown widest boxes may turn their rows (any angle). */
-const widestTurned = computed(() => resultMetric.value?.params.orientation === 'rotated')
+const widestTurned = computed(() => {
+  const m = resultMetric.value
+  const p = resultProjection.value
+  const def = m?.metric.params.find((d) => d.key === 'orientation')
+  if (!p || def?.kind !== 'choice') return false
+  // The option counts as aligned where it doesn't apply (on the ellipsoid; see `canTurn`).
+  return choiceValue(def, { projection: p.projection, values: m!.params }) === 'rotated'
+})
 /** The widest-box type of the shown results, if they use one (see `boxTypeParam`). */
 const widestType = computed(() => {
   const m = resultMetric.value
@@ -253,7 +261,11 @@ const widestType = computed(() => {
   return t === 'widest' || t === 'widest-both' ? t : undefined
 })
 /** Whether the shown values are measured on the globe (3D). */
-const onGlobe = computed(() => resultProjection.value?.projection === 'geodesic')
+const onGlobe = computed(() => {
+  const p = resultProjection.value?.projection
+  return p !== undefined && isGlobe(p)
+})
+const onEllipsoid = computed(() => resultProjection.value?.projection === 'ellipsoid')
 /** Sidebar note for the picked projection; the range only once its results are in. */
 const areaSummary = computed(() => {
   if (areaKind(projection.value, projectionParams.value) !== 'map') return undefined
@@ -341,7 +353,7 @@ const resultProjectionInfo = computed(() =>
           On a flat map, this compares a state's
           {{ widestType === 'widest' ? 'full height' : 'longest column' }} with its widest row
           across the map. No flat projection keeps lengths true along every row, so treat it as a
-          visual comparison; Sphere (3D) measures it along real parallels and meridians.
+          visual comparison; the 3D views measure it along real parallels and meridians.
         </p>
         <RankingList
           v-if="ranked.length"
@@ -355,12 +367,18 @@ const resultProjectionInfo = computed(() =>
           :class="{ stale: loading }"
           @select="selectedCode = $event"
         />
-        <p v-if="ranked.length && onGlobe" class="globe-note">
-          Globe measurements treat the Earth as a sphere with its mean radius (6,371 km). The
-          standard for measuring areas and distances like these is an ellipsoid (WGS 84 or GRS 80),
-          slightly flattened at the poles; on it, areas would be about 0.3% smaller (Hawaii) to 0.6%
-          larger (Alaska) and lengths within 0.5%. Fill changes much less, since a state and its box
-          scale together, and width-to-height ratios by at most 0.6%.
+        <p v-if="ranked.length && onEllipsoid" class="globe-note">
+          Measured on the WGS 84 ellipsoid, the standard for areas and distances like these.
+          Latitude and longitude boxes and widest rows are found on it directly. Great-circle boxes
+          and the diagonal test's lines are placed on the sphere, then measured on the ellipsoid
+          between the same corners and ends.
+        </p>
+        <p v-else-if="ranked.length && onGlobe" class="globe-note">
+          Globe measurements here treat the Earth as a sphere with its mean radius (6,371 km).
+          Ellipsoid (3D) uses the standard WGS 84 ellipsoid, slightly flattened at the poles; on it,
+          areas are about 0.3% smaller (Hawaii) to 0.6% larger (Alaska) and lengths within 0.5%.
+          Fill changes much less, since a state and its box scale together, and width-to-height
+          ratios by at most 0.6%.
         </p>
         <details v-if="unranked.length" class="unranked" :open="!ranked.length">
           <summary>Not ranked ({{ unranked.length }})</summary>

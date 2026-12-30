@@ -10,6 +10,7 @@ import {
   getMetric,
   defaultProjectionParams,
   getProjection,
+  isGlobe,
   isWidest,
   movesPole,
   optionLabel,
@@ -33,6 +34,7 @@ export interface TableView {
 }
 
 export const TABLE_VIEWS: readonly TableView[] = [
+  { id: 'ellipsoid', label: 'Ellipsoid (3D)', projection: 'ellipsoid', projectionParams: {} },
   { id: 'geodesic', label: 'Sphere (3D)', projection: 'geodesic', projectionParams: {} },
   { id: 'local', label: 'Local (per state)', projection: 'local', projectionParams: {} },
   { id: 'albers', label: 'Albers (US map)', projection: 'albers', projectionParams: {} },
@@ -61,7 +63,7 @@ export function inFullTable(metricId: MetricId, projection: ProjectionId, params
   const metric = getMetric(metricId)
   if (movesPole(metric, projection, params)) return false
   const hasBoxType = metric.params.some((p) => p.key === 'boxType')
-  return !(hasBoxType && projection === 'geodesic' && params.boxType === 'trapezoid')
+  return !(hasBoxType && isGlobe(projection) && params.boxType === 'trapezoid')
 }
 
 /**

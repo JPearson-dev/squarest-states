@@ -15,10 +15,10 @@ import type { MultiPolygon } from 'geojson'
 import type { ProjectionId } from '../types'
 import type { PlanarShape, Point } from './planar'
 
-/** Mean Earth radius (IUGG), meters. Spherical model; ellipsoid effects are well under 1%. */
+/** Mean Earth radius (IUGG), meters, for the sphere and flat maps (the ellipsoid has its own). */
 export const EARTH_RADIUS_M = 6_371_008.8
 
-export type FlatProjectionId = Exclude<ProjectionId, 'geodesic'>
+export type FlatProjectionId = Exclude<ProjectionId, 'geodesic' | 'ellipsoid'>
 
 export interface ProjectionOptions {
   /**

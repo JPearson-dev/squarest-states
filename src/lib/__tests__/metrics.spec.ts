@@ -375,6 +375,87 @@ describe('metrics on real states', () => {
     expect(r!.box?.kind === 'planar' && r!.box.corners).toHaveLength(4)
     expect(r!.center).toHaveLength(2)
   })
+
+  describe('on the ellipsoid', () => {
+    const states = ['AK', 'HI', 'CO', 'FL'].map((c) => boundaries.find((b) => b.state.code === c)!)
+    const on = (projection: ProjectionId, b: StateBoundary) => cache.get(b, projection, {})
+
+    it('measures areas 0.3% smaller (Hawaii) to 0.6% larger (Alaska) than the sphere', () => {
+      const ratio = (code: string) => {
+        const b = states.find((s) => s.state.code === code)!
+        return on('ellipsoid', b).area / on('geodesic', b).area
+      }
+      expect(ratio('AK')).toBeCloseTo(1.0063, 3)
+      expect(ratio('HI')).toBeCloseTo(0.9971, 3)
+      // Colorado's land area is 268,4xx km² in the Census figures; its outline has a few lakes.
+      expect(on('ellipsoid', co).area / co.landArea).toBeGreaterThan(1)
+      expect(on('ellipsoid', co).area / co.landArea).toBeLessThan(1.006)
+    })
+
+    it('keeps every box within 1% of the sphere’s, and the same shape', () => {
+      const specs = [
+        { type: 'bounds', rotated: false, square: false },
+        { type: 'bounds', rotated: false, square: true },
+        { type: 'widest', rotated: false, square: false },
+        { type: 'widest-both', rotated: false, square: false },
+        { type: 'rectangle', rotated: true, square: false },
+        { type: 'saccheri', rotated: false, square: false },
+      ] as const
+      for (const b of states)
+        for (const spec of specs) {
+          const e = on('ellipsoid', b).box(spec)
+          const g = on('geodesic', b).box(spec)
+          if ('unavailable' in e || 'unavailable' in g) throw new Error('unavailable')
+          // Widest-and-tallest has no box, so no area or perimeter on either.
+          const keys = (['width', 'height', 'area', 'perimeter'] as const).filter(
+            (k) => g[k] !== undefined,
+          )
+          expect(keys.every((k) => e[k] !== undefined)).toBe(true)
+          for (const k of keys) expect(Math.abs(e[k]! / g[k]! - 1)).toBeLessThan(0.01)
+          expect(e.shape.kind).toBe(g.shape.kind)
+        }
+    })
+
+    it('squares lat/long boxes with its own lengths', () => {
+      for (const b of states) {
+        const sq = on('ellipsoid', b).box({ type: 'bounds', rotated: false, square: true })
+        if ('unavailable' in sq) throw new Error('unavailable')
+        expect(sq.width / sq.height).toBeCloseTo(1, 9)
+      }
+    })
+
+    it('keeps lat/long and widest boxes aligned, as a moved pole has no counterpart there', () => {
+      const e = on('ellipsoid', co)
+      expect(e.box({ type: 'bounds', rotated: true, square: false })).toBe(
+        e.box({ type: 'bounds', rotated: false, square: false }),
+      )
+      const aspect = getMetric('aspect-ratio')
+      const orientation = aspect.params.find((p) => p.key === 'orientation')!
+      if (orientation.kind !== 'choice') throw new Error('choice expected')
+      const at = (projection: ProjectionId, boxType: string) =>
+        availableOptions(orientation, { projection, values: { boxType } }).map((o) => o.value)
+      expect(at('ellipsoid', 'bounds')).toEqual(['aligned'])
+      expect(at('ellipsoid', 'widest')).toEqual(['aligned'])
+      expect(at('ellipsoid', 'rectangle')).toEqual(['aligned', 'rotated'])
+      expect(at('geodesic', 'bounds')).toEqual(['aligned', 'rotated'])
+    })
+
+    it('measures great-circle boxes’ corners and the diagonal lines on the ellipsoid', () => {
+      const e = on('ellipsoid', co).box({ type: 'rectangle', rotated: true, square: false })
+      if ('unavailable' in e || e.shape.kind !== 'spherical') throw new Error('spherical expected')
+      // Still nearly four equal angles a little over 90°, summing to more than 360°.
+      for (const a of e.shape.angles) expect(a).toBeCloseTo(90, 0)
+      expect(e.shape.angles.reduce((s, a) => s + a, 0)).toBeGreaterThan(360)
+      expect(e.perimeter).toBeCloseTo(
+        e.shape.lengths.reduce((s, l) => s + l, 0),
+        6,
+      )
+      const d = on('ellipsoid', co).diagonals()
+      const g = on('geodesic', co).diagonals()
+      expect(d.crossOnLong).toBe(g.crossOnLong)
+      expect(Math.abs(d.long / g.long - 1)).toBeLessThan(0.005)
+    })
+  })
 })
 
 describe('box option names', () => {
